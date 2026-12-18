@@ -1,6 +1,12 @@
 @import "tailwindcss";
 @source "../";
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -21,6 +27,7 @@
 }
 
 body {
+  min-width: 20rem;
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
@@ -37,6 +44,14 @@ body {
     url("/images/eba-hub-office.png");
   color: var(--eba-ivory);
   text-align: center;
+}
+
+@media (max-width: 44rem) {
+  .eba-office {
+    background-image:
+      linear-gradient(180deg, rgb(5 16 12 / 18%) 15%, rgb(5 16 12 / 39%) 63%, rgb(5 16 12 / 72%)),
+      url("/images/eba-hub-office-mobile.webp");
+  }
 }
 
 .eba-home {

@@ -9,15 +9,16 @@ test('Today includes the whole Lagos day, not just future meetings',()=>{
  assert.equal(range.from,'2030-11-19T23:00:00.000Z');assert.equal(range.to,'2030-11-20T23:00:00.000Z');
  const midnight=model.viewRange('today',new Date('2030-11-20T23:30:00Z'));assert.equal(midnight.start,'2030-11-21');
 });
-test('Actual meeting queries include every meeting for CEO/Admin while unspecified roles stay participant-scoped',async()=>{
+test('Actual meeting queries preserve manager-wide reads and scope Employee to explicit invitations',async()=>{
  const server=load('src/app/dashboard/calendar/server.ts',{'server-only':{},'../../../lib/staff-auth':{}});
  const filters=[];let missing=false,columns;
- const query={select(c){columns=c;return this},or(filter){filters.push(filter);return this},eq(){return this},gt(){return this},lt(){return this},order(){return this},limit(){return this},overrideTypes:async()=>({data:[],error:missing&&columns.includes(',audience')?{code:'42703',message:'audience missing'}:null})};
+ const query={select(c){columns=c;return this},contains(field,value){filters.push([field,value]);return this},eq(){return this},gt(){return this},lt(){return this},order(){return this},limit(){return this},overrideTypes:async()=>({data:[],error:missing&&columns.includes(',audience')?{code:'42703',message:'audience missing'}:null})};
  const client={from:()=>query};
  await server.loadMeetings(client,'fixture','today',200,'CEO');assert.equal(filters.length,0);
  await server.loadMeetings(client,'fixture','today',200,'Admin');assert.equal(filters.length,0);
+ await server.loadMeetings(client,'fixture','today',200,'HOD');assert.equal(filters.length,0);
  missing=true;await server.loadMeetings(client,'fixture','today',200,'CEO');assert.equal(filters.length,0);
- await server.loadMeetings(client,'fixture','today',200);assert.match(filters.at(-1),/organizer_id.eq.fixture,attendee_ids/);
+ await server.loadMeetings(client,'fixture','today',200,'Employee');assert.deepEqual(filters.at(-1),['attendee_ids',['fixture']]);
 });
 test('Company visibility SQL preserves private invitations and does not enable HOD/Employee access',()=>{
  const sql=fs.readFileSync(path.join(root,'supabase/migrations/20261117151000_calendar_company_visibility.sql'),'utf8');
@@ -58,19 +59,31 @@ test('Game invitations produce a private deduplicated bell row without public ch
 test('Notification chime is louder and plays only for new unread IDs after user interaction',async()=>{
  const effects=[],listeners=new Map(),storage=new Map(),tones=[];
  class Audio {constructor(){this.state='suspended';this.currentTime=0;this.destination={}}resume(){this.state='running';return Promise.resolve()}createOscillator(){tones.push('tone');return {frequency:{},connect(){},start(){},stop(){},disconnect(){}}}createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(value){assert.equal(value,.48)},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}}}}
- const globals={document:global.document,AudioContext:global.AudioContext,sessionStorage:global.sessionStorage};
- global.document={addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener(){}};global.AudioContext=Audio;global.sessionStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
+ const globals={document:global.document,AudioContext:global.AudioContext,sessionStorage:global.sessionStorage,localStorage:global.localStorage};const navigatorDescriptor=Object.getOwnPropertyDescriptor(global,'navigator');
+ global.document={visibilityState:'visible',hasFocus:()=>true,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener(){}};global.AudioContext=Audio;global.sessionStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};global.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};Object.defineProperty(global,'navigator',{configurable:true,value:{vibrate(){}}});
  try{const {NotificationChime}=load('src/app/dashboard/notifications/notification-chime.tsx',{react:{useEffect:fn=>effects.push(fn)}});
  const render=id=>{effects.length=0;NotificationChime({latestUnreadId:id});effects[1]()};
  NotificationChime({latestUnreadId:0});effects[0]();effects[1]();assert.equal(tones.length,0);
  listeners.get('pointerdown')();await Promise.resolve();render(10);assert.equal(tones.length,4);render(10);render(0);assert.equal(tones.length,4);render(11);assert.equal(tones.length,8);
- }finally{Object.assign(global,globals)}
+ }finally{Object.assign(global,globals);if(navigatorDescriptor)Object.defineProperty(global,'navigator',navigatorDescriptor);else delete global.navigator}
 });
-test('Overview renders all today records and missing imported Meet links are labelled honestly',()=>{
+test('Overview renders exactly one meeting, formats the additional count, and labels missing imported Meet links honestly',()=>{
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
  const {UpcomingMeetings}=load('src/app/dashboard/calendar/upcoming-meetings.tsx',{'next/link':({children})=>React.createElement('a',null,children),'./meet-status':{MeetStatus:()=>null}});
- const meetings=Array.from({length:5},(_,i)=>({...event(),id:String(i),title:'Today meeting '+i,starts_at:'2030-11-20T11:00:00Z'}));
- const html=renderToStaticMarkup(React.createElement(UpcomingMeetings,{initial:{ready:true,meetings}}));for(let i=0;i<2;i++)assert(html.includes('Today meeting '+i));for(let i=2;i<5;i++)assert(!html.includes('Today meeting '+i));
+ const meetings=Array.from({length:5},(_,i)=>({...event(),id:String(i),title:'Today meeting '+i,starts_at:'2030-11-20T11:00:00Z',ends_at:'2030-11-20T12:00:00Z',status:'scheduled'}));
+ const render=(todayCount,first=meetings[0])=>renderToStaticMarkup(React.createElement(UpcomingMeetings,{initial:{ready:true,meetings: first?[first,...meetings.slice(1)]:[],todayCount},view:'upcoming'}));
+ const html=render(3);assert(html.includes('Today meeting 0'));for(let i=1;i<5;i++)assert(!html.includes('Today meeting '+i));assert(html.includes('You have 3 other meetings today.'));
+ assert.match(render(2),/You have 2 other meetings today\./);assert.match(render(1),/You have 1 other meeting today\./);assert.doesNotMatch(render(0),/other meetings? today/);
+ const unavailable=renderToStaticMarkup(React.createElement(UpcomingMeetings,{initial:{ready:true,meetings:[meetings[0]],todayCount:null,todayCountError:true},view:'upcoming'}));assert.match(unavailable,/Other meetings today could not be counted\./);
+ const {isUnendedMeetingToday,otherMeetingsTodayCount}=model;
+ const now=new Date('2030-11-20T22:30:00Z');
+ const ongoing={...meetings[0],starts_at:'2030-11-20T22:00:00Z',ends_at:'2030-11-20T22:45:00Z'};
+ const ended={...meetings[0],ends_at:'2030-11-20T22:29:00Z'};
+ const cancelled={...meetings[0],status:'cancelled'};
+ const crossesLagosMidnight={...meetings[0],starts_at:'2030-11-20T22:45:00Z',ends_at:'2030-11-20T23:15:00Z'};
+ const afterLagosMidnight={...meetings[0],starts_at:'2030-11-20T23:15:00Z',ends_at:'2030-11-21T00:15:00Z'};
+ assert(isUnendedMeetingToday(ongoing,now));assert(!isUnendedMeetingToday(ended,now));assert(!isUnendedMeetingToday(cancelled,now));assert(isUnendedMeetingToday(crossesLagosMidnight,now));assert(!isUnendedMeetingToday(afterLagosMidnight,now));
+ assert.equal(otherMeetingsTodayCount(4,ongoing,now),3);assert.equal(otherMeetingsTodayCount(4,ended,now),4);
  const {meetPresentation}=require('../src/app/dashboard/calendar/meet-model.ts');assert.equal(meetPresentation({source:'google',status:'scheduled',sync_status:'synced',starts_at:'2030-11-20T11:00:00Z',ends_at:'2030-11-20T12:00:00Z'},Date.parse('2030-11-20T11:00:00Z')).label,'No Meet link in Google');
 });
 test('Audience endpoint denies a company-viewing CEO and saves only the organizer with a version',async()=>{
@@ -84,8 +97,8 @@ test('Audience endpoint denies a company-viewing CEO and saves only the organize
 test('Actual bell renders private game invitation link and mark-read controls',async()=>{
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
  const room='12345678-1234-4234-8234-123456789abc';const query={select(){return this},order(){return this},limit(){return this},overrideTypes:async()=>({data:[{id:50,game_room_id:room,read_at:null,created_at:'2030-11-20T11:00:00Z'}],error:null}),is:async()=>({count:1,error:null})};
- const {NotificationBell}=load('src/app/dashboard/notifications/bell.tsx',{'next/link':({href,children})=>React.createElement('a',{href:typeof href==='string'?href:href.pathname},children),'../../../lib/staff-auth':{createStaffClient:async()=>({from:()=>query})},'../navigation':{DashboardIcon:()=>null},'./controls':{NotificationUpdates:()=>null,MarkRead:({label})=>React.createElement('button',null,label)}});
- const html=renderToStaticMarkup(await NotificationBell({role:'Admin'}));assert.match(html,/invited to a game/);assert(html.includes('/dashboard/games?room='+room));assert.match(html,/Mark read/);assert(!html.includes('New direct message'));
+ const {NotificationBell}=load('src/app/dashboard/notifications/bell.tsx',{'next/link':({href,children})=>React.createElement('a',{href:typeof href==='string'?href:href.pathname},children),'../../../lib/staff-auth':{createStaffClient:async()=>({from:()=>query,auth:{getUser:async()=>({data:{user:{id:'fixture-user'}}})}})},'../navigation':{DashboardIcon:()=>null},'./controls':{NotificationUpdates:()=>null,MarkRead:({label})=>React.createElement('button',null,label)}});
+ const html=renderToStaticMarkup(await NotificationBell({role:'Admin'}));assert.match(html,/game challenge/);assert(html.includes('href="/dashboard/games#game-challenges"'));assert(!html.includes(room));assert.match(html,/Mark read/);assert(!html.includes('New direct message'));
 });
 test('Overview avatar enrichment reads only participants of already authorized meetings',async()=>{
  const server=load('src/app/dashboard/calendar/server.ts',{'server-only':{},'../../../lib/staff-auth':{}});

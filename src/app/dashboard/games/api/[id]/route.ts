@@ -33,9 +33,11 @@ export async function POST(request: Request, context: Context) {
   try {
     const body = await readPayload(request);
     requireRule(typeof body.requestId === "string" && uuidPattern.test(body.requestId), "Invalid request ID.");
-    const { data: duplicate, error: duplicateError } = await admin.from("game_requests").select("room_id").eq("actor_id", auth.user.id).eq("request_id", body.requestId).maybeSingle();
-    requireRule(!duplicateError, "Move log unavailable.");
-    if (duplicate) { requireRule(duplicate.room_id === id, "Request ID already used."); return Response.json({ ok: true }, { headers: noStore }); }
+    if (body.command === "accept-invitation" || body.command === "decline-invitation") {
+      const { data, error } = await admin.rpc("games_challenge_respond", { p_actor: auth.user.id, p_request: body.requestId, p_room: id, p_decision: body.command === "accept-invitation" ? "accept" : "decline" });
+      requireRule(!error, "Challenge response could not be saved.");
+      return Response.json({ status: data }, { headers: noStore });
+    }
     if (["join", "leave", "invite"].includes(String(body.command))) {
       requireRule(body.command !== "invite" || (typeof body.user === "string" && uuidPattern.test(body.user)), "Enter the invited member’s user ID.");
       const { error } = await admin.rpc("games_lobby_command", { p_actor: auth.user.id, p_room: id, p_request: body.requestId, p_command: body.command, p_payload: { user: body.user } });
@@ -49,7 +51,20 @@ export async function POST(request: Request, context: Context) {
       requireRule(!error, "Presence could not be updated.");
       return Response.json({ ok: true }, { headers: noStore });
     }
-    requireRule(Number.isInteger(body.version) && body.version === room.version, "The room changed. Refresh before moving.");
+    requireRule(Number.isInteger(body.version), "Refresh the room before acting.");
+    const requestPayload = body.command === "move"
+      ? { command: body.command, version: body.version, move: body.move }
+      : { command: body.command, version: body.version };
+    const { data: duplicate, error: bindingError } = await admin.rpc("games_request_check", {
+      p_actor: auth.user.id, p_request: body.requestId, p_room: id, p_action: "commit", p_payload: requestPayload,
+    });
+    requireRule(!bindingError, "Request ID already used for another action or payload.");
+    if (duplicate === true) {
+      const { data: currentRoom } = await admin.from("game_rooms").select("*").eq("id", id).maybeSingle();
+      requireRule(Boolean(currentRoom), "Room unavailable.");
+      const currentMatch = await readMatch(admin, currentRoom as GameRoom);
+      return Response.json({ view: publicMatch(currentRoom as GameRoom, currentMatch, auth.user.id) }, { headers: noStore });
+    }
     let state = match.state, round = room.round;
     if (body.command === "start") {
       requireRule(room.status === "waiting" && room.host_id === auth.user.id && match.players.length >= 2, "Only the host can start with at least two players.");
@@ -77,7 +92,7 @@ export async function POST(request: Request, context: Context) {
     }
     if (state?.result && !state.result.names) state.result.names = match.players.map((player) => player.display_name);
     if (state?.result && !state.result.participants) state.result.participants = match.players.map((player) => ({ userId: player.user_id, seat: player.seat }));
-    const { data, error } = await admin.rpc("games_commit", { p_actor: auth.user.id, p_room: id, p_request: body.requestId, p_version: room.version, p_state: state, p_status: state?.result ? "finished" : "active", p_round: round });
+    const { data, error } = await admin.rpc("games_commit", { p_actor: auth.user.id, p_room: id, p_request: body.requestId, p_version: body.version, p_state: state, p_status: state?.result ? "finished" : "active", p_round: round, p_request_payload: requestPayload });
     if (error || data !== true) return Response.json({ error: "Another action arrived first. Refresh and try again." }, { status: 409, headers: noStore });
     const committedRoom = { ...room, version: room.version + 1, round, status: state?.result ? "finished" as const : "active" as const, result: state?.result ?? null };
     return Response.json({ ok: true, view: publicMatch(committedRoom, { ...match, state }, auth.user.id) }, { headers: noStore });

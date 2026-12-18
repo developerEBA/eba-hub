@@ -2,6 +2,25 @@ import "server-only";
 import { calendarAdmin } from "../calendar/server";
 
 export type PlanAssignee = { user_id: string; display_name: string; department: string };
+export type PlanSubmitter = { display_name: string; role: string };
+
+export async function loadPlanSubmitters(ids: string[]): Promise<Record<string, PlanSubmitter>> {
+  const admin = calendarAdmin();
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!admin || !unique.length) return {};
+  const [profiles, memberships] = await Promise.all([
+    admin.from("connect_profiles").select("user_id,display_name").in("user_id", unique).limit(1000),
+    admin.from("staff_memberships").select("user_id,role").eq("status", "active").in("user_id", unique).limit(1000),
+  ]);
+  if (profiles.error || memberships.error) return {};
+  return Object.fromEntries(unique.flatMap((id) => {
+    const profile = profiles.data?.find((row) => row.user_id === id);
+    const membership = memberships.data?.find((row) => row.user_id === id);
+    if (!profile?.display_name || !membership?.role) return [];
+    const role = membership.role === "staff" ? "Employee" : membership.role === "hod" ? "HOD" : membership.role === "admin" ? "Admin" : membership.role === "ceo" ? "CEO" : membership.role;
+    return [[id, { display_name: profile.display_name, role } satisfies PlanSubmitter]];
+  }));
+}
 
 export async function loadPlanAssignees(departments: string[]): Promise<{ ready: boolean; people: PlanAssignee[] }> {
   const admin = calendarAdmin();

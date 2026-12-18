@@ -30,6 +30,16 @@ test('Week views use Monday boundaries in Lagos, including year rollover',()=>{
   assert.equal(model.viewRange('next',now).from,'2026-11-22T23:00:00.000Z');
   assert.equal(model.viewRange('week',new Date('2027-01-01T12:00:00Z')).start,'2026-12-28');
   assert.equal(model.viewRange('upcoming',now).from,now.toISOString());
+  assert.equal(model.viewRange('week',now,'2026-12-07').start,'2026-12-07');
+  assert.equal(model.viewRange('week',now,'2026-02-30').start,'2026-11-16');
+});
+test('Requested calendar periods validate their date and past joining status is concise',()=>{
+  const { meetPresentation } = require(base+'/meet-model.ts');
+  const expired = { id:'00000000-0000-4000-8000-000000000020', status:'scheduled', starts_at:'2026-11-15T08:00:00.000Z', ends_at:'2026-11-15T09:00:00.000Z', join_url:'https://meet.google.com/abc-defg-hij' };
+  const status = meetPresentation(expired,Date.parse('2026-11-16T08:00:00.000Z'));
+  assert.equal(status.label,'Ended');
+  assert.equal(status.url,null);
+  assert.doesNotMatch(fs.readFileSync(base+'/meet-status.tsx','utf8'),/state\.link&&!state\.url&&<button[^>]*disabled/);
 });
 test('One-off and inclusive weekly recurrence keep Lagos times and durations',()=>{
   assert.equal(model.weeklyDates(model.validateInput(input,now)).length,1);
@@ -101,8 +111,11 @@ test('Calendar and meeting details stay Meet setup pending; Overview uses the sa
   const directory={ready:true,departments:[],people:[{user_id:admin,display_name:'Admin fixture',role:'admin',departments:[]},{user_id:ceo,display_name:'CEO fixture',role:'ceo',departments:[]}]};
   const initial={meetings:[meeting],ready:true,error:null,truncated:false};
   const calendar=renderToStaticMarkup(React.createElement(CalendarClient,{userId:admin,initial,directory}));
-  for(const label of ['This Week','Next Week','Upcoming','Africa/Lagos','Meet setup pending'])assert(calendar.includes(label));
+  for(const label of ['Today','Previous week','Next week','Upcoming','Week','Agenda','Lagos time','Meet setup pending'])assert(calendar.includes(label));
   assert(calendar.includes(`data-meeting-id="${meeting.id}"`));assert(!calendar.includes('Join Google Meet'));
+  assert(!calendar.includes('Organizing'));
+  assert(!calendar.includes('Join links appear after Google Meet'));
+  assert(!calendar.includes('Opens at scheduled start'));
   const details=renderToStaticMarkup(React.createElement(MeetingDialog,{meeting,userId:ceo,directory,onClose(){},onSaved(){}}));
   assert(details.includes('Meet setup pending'));assert(details.includes('Only the organizer can edit or cancel this meeting.'));
   assert(!details.includes('>Edit meeting</button>'));assert(!details.includes('>Cancel meeting</button>'));

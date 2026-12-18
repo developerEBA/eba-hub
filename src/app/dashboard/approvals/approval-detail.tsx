@@ -38,11 +38,11 @@ export function formatTimestamp(value: string) {
   }).format(new Date(value));
 }
 
-function fileUrl(id: string, name: string, preview = false) {
-  return "/dashboard/approvals/attachments/" + id + "?name=" + encodeURIComponent(name) + (preview ? "&preview=1" : "");
+function fileUrl(id: string, name: string, preview = false, attachmentBase = "/dashboard/approvals/attachments") {
+  return attachmentBase + "/" + id + "?name=" + encodeURIComponent(name) + (preview ? "&preview=1" : "");
 }
 
-export function ApprovalDetail({ request, canDecide = true }: { request: RequestDetail; canDecide?: boolean }) {
+export function ApprovalDetail({ request, canDecide = true, attachmentBase = "/dashboard/approvals/attachments" }: { request: RequestDetail; canDecide?: boolean; attachmentBase?: string }) {
   const externalUrl = validatedExternalUrl(request.external_url);
   const files = request.attachment_names.filter(isAttachmentName);
   const preview = request.request_type === "graphics"
@@ -73,13 +73,13 @@ export function ApprovalDetail({ request, canDecide = true }: { request: Request
         department: request.department_plans.department, period: request.department_plans.period_kind, date: request.department_plans.period_start,
       } }}>{request.department_plans.title}</Link></p>}
       {preview && (
-        <Image className="eba-approvals__preview" src={fileUrl(request.id, preview, true)}
+        <Image className="eba-approvals__preview" src={fileUrl(request.id, preview, true, attachmentBase)}
           alt="Submitted design preview" width={900} height={360} unoptimized />
       )}
       {files.length > 0 && (
         <ul className="eba-approvals__files" aria-label="Private attachments">
           {files.map((name) => (
-            <li key={name}><span>{name}</span><a href={fileUrl(request.id, name)}>Download</a></li>
+            <li key={name}><span>{name}</span><a href={fileUrl(request.id, name, false, attachmentBase)}>Download</a></li>
           ))}
         </ul>
       )}

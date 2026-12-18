@@ -1,0 +1,57 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type DailyVibe = { message?: string | null; category?: string; date?: string; show?: boolean };
+function lagosDate() {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  return `${parts.find(part => part.type === "year")?.value}-${parts.find(part => part.type === "month")?.value}-${parts.find(part => part.type === "day")?.value}`;
+}
+
+export function GoodVibesDashboardEntry({ userId }: { userId: string }) {
+  const [vibe, setVibe] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    const date = lagosDate(), key = `eba-good-vibes-daily:${userId}:${date}`;
+    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "claimed"); }
+    catch { /* The database still guarantees one message per user and Lagos date. */ }
+    void fetch("/api/good-vibes/entry", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" })
+      .then(async response => response.ok ? await response.json() as DailyVibe : null)
+      .then(result => { if (!cancelled && result?.show && result.message && result.date === date) setVibe(result.message); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!vibe) return;
+    const timeout = window.setTimeout(() => setVibe(null), 10_000);
+    return () => window.clearTimeout(timeout);
+  }, [vibe]);
+
+  if (!vibe) return null;
+  return <aside className="eba-good-vibes" role="status" aria-live="polite">
+    <button type="button" aria-label="Dismiss message of the day" onClick={() => setVibe(null)}>×</button>
+    <p>Message of the day</p><span>{vibe}</span>
+  </aside>;
+}
+
+export function GoodVibesPreference() {
+  const [muted, setMuted] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => { void fetch("/api/good-vibes/preferences", { credentials: "same-origin" }).then(async response => {
+    if (!response.ok) throw Error(); const result = await response.json() as { muted: boolean }; setMuted(result.muted);
+  }).catch(() => setError("Preference is unavailable.")); }, []);
+  async function update(value: boolean) {
+    setBusy(true); setError("");
+    try {
+      const response = await fetch("/api/good-vibes/preferences", { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ muted: value }) });
+      if (!response.ok) throw Error(); setMuted(value);
+    } catch { setError("Could not save your preference. Try again."); }
+    finally { setBusy(false); }
+  }
+  return <section className="eba-good-vibes-preference" aria-labelledby="good-vibes-preference-title">
+    <div><h2 id="good-vibes-preference-title">Good Vibes notifications</h2><p>Optional encouragement and playful challenges, separate from work alerts.</p>{error && <p role="status">{error}</p>}</div>
+    <button type="button" role="switch" aria-checked={muted === false} disabled={busy || muted === null} onClick={() => void update(!muted)}>{muted === null ? "Loading…" : muted ? "Muted" : "On"}</button>
+  </section>;
+}

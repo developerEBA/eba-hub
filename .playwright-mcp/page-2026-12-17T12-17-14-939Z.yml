@@ -1,0 +1,36 @@
+- generic [ref=f2e2]:
+  - complementary "Dashboard navigation" [ref=f2e3]:
+    - button "Expand dashboard sidebar" [ref=f2e5] [cursor=pointer]:
+      - generic [aria-hidden] [ref=f2e6]: E
+    - navigation "Dashboard" [ref=f2e9]:
+      - link "Overview Overview" [ref=f2e10] [cursor=pointer]:
+        - /url: "#"
+        - generic [ref=f2e13]: Overview
+        - text: Overview
+      - link "Projects Projects" [ref=f2e14] [cursor=pointer]:
+        - /url: "#"
+        - generic [ref=f2e17]: Projects
+        - text: Projects
+      - link "Calendar Calendar" [ref=f2e18] [cursor=pointer]:
+        - /url: "#"
+        - generic [ref=f2e21]: Calendar
+        - text: Calendar
+      - link "Settings Settings" [ref=f2e22] [cursor=pointer]:
+        - /url: "#"
+        - generic [ref=f2e25]: Settings
+        - text: Settings
+    - generic [ref=f2e26]:
+      - link "AB" [ref=f2e27] [cursor=pointer]:
+        - /url: "#"
+      - button "Sign out" [ref=f2e29] [cursor=pointer]: ↪
+  - generic [ref=f2e30]:
+    - banner [ref=f2e31]:
+      - button "Open dashboard navigation" [ref=f2e32] [cursor=pointer]:
+        - text: ☰
+        - generic [ref=f2e33]: Open menu
+      - button "Notifications" [ref=f2e35] [cursor=pointer]: 🔔
+    - main [ref=f2e36]:
+      - generic [ref=f2e37]:
+        - heading "Projects" [level=1] [ref=f2e38]
+        - paragraph [ref=f2e39]: Sidebar layout preview using the shared dashboard stylesheet.
+        - paragraph [ref=f2e40]: Dashboard content resizes beside the sidebar. Resize this page to check mobile overlay behavior.

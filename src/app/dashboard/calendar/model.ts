@@ -50,12 +50,25 @@ export function addDays(date: string, days: number) {
   const value = new Date(date + "T12:00:00Z"); value.setUTCDate(value.getUTCDate() + days);
   return value.toISOString().slice(0, 10);
 }
-export function viewRange(view: CalendarView, now = new Date()) {
+export function viewRange(view: CalendarView, now = new Date(), requestedWeekStart?: string) {
   const today = lagosDate(now), day = new Date(today + "T12:00:00Z").getUTCDay();
-  const monday = addDays(today, -((day + 6) % 7));
+  const currentMonday = addDays(today, -((day + 6) % 7));
+  const validWeekStart = typeof requestedWeekStart === "string" && /^\d{4}-\d{2}-\d{2}$/.test(requestedWeekStart)
+    && Number.isFinite(Date.parse(requestedWeekStart + "T12:00:00Z"))
+    && new Date(requestedWeekStart + "T12:00:00Z").toISOString().slice(0, 10) === requestedWeekStart;
+  const monday = validWeekStart ? requestedWeekStart : currentMonday;
   const start = view === "upcoming" || view === "today" ? today : addDays(monday, view === "next" ? 7 : 0);
   const end = view === "upcoming" ? addDays(today, 366) : addDays(start, view === "today" ? 1 : 7);
   return { start, end, from: view === "upcoming" ? now.toISOString() : lagosToISO(start + "T00:00"), to: lagosToISO(end + "T00:00") };
+}
+export function isUnendedMeetingToday(meeting:Pick<Meeting,"status"|"starts_at"|"ends_at">,now=new Date()) {
+  const range=viewRange("today",now),start=new Date(meeting.starts_at).valueOf(),end=new Date(meeting.ends_at).valueOf();
+  return meeting.status==="scheduled"&&Number.isFinite(start)&&Number.isFinite(end)
+    &&end>now.valueOf()&&start<new Date(range.to).valueOf()&&end>new Date(range.from).valueOf();
+}
+export function otherMeetingsTodayCount(total:number|null|undefined,displayed:Meeting|undefined,now=new Date()) {
+  if(typeof total!=="number"||!Number.isFinite(total))return null;
+  return Math.max(0,total-(displayed&&isUnendedMeetingToday(displayed,now)?1:0));
 }
 export function validateInput(value: Record<string, unknown>, now = new Date()): MeetingInput {
   const title = typeof value.title === "string" ? value.title.trim() : "";

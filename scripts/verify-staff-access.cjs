@@ -243,6 +243,21 @@ function acceptanceFixture() {
       staffHeaders: {},
       trustedOrigin: () => true,
       hashInvite: () => "fixture-hash",
+      staffAdmin: () => ({
+        from: (table) => {
+          assert.equal(table, "staff_access_invites");
+          const query = {
+            select: () => query,
+            eq: (column, value) => {
+              assert.equal(column, "token_hash");
+              assert.equal(value, "fixture-hash");
+              return query;
+            },
+            maybeSingle: async () => ({ data: { status: state, expires_at: new Date(now >= 2000 ? now - 1 : Date.now() + 3600000).toISOString() }, error: null }),
+          };
+          return query;
+        },
+      }),
       staffRPC: async (action, actor) => {
         calls.push(action);
         if (state !== "pending" || now >= 2000) throw Error("Unavailable");
@@ -282,6 +297,7 @@ function acceptanceFixture() {
             token_hash: "fixture-auth-hash",
             type: "invite",
             password: "fixture-password-long",
+            passwordConfirmation: "fixture-password-long",
           }),
         }),
       ),
@@ -309,7 +325,7 @@ test("Injected invitation-clock expiry, revocation and identity mismatch deny me
     if (scenario === "expired") f.now = 2000;
     if (scenario === "revoked") f.state = "revoked";
     if (scenario === "mismatch") f.mismatch = true;
-    assert.equal((await f.post()).status, 409);
+    assert.equal((await f.post()).status, scenario === "mismatch" ? 409 : 410);
     assert(!f.member);
     assert(!f.calls.includes("password"));
     assert.equal(f.calls.at(-1), "clear");
@@ -433,12 +449,168 @@ test("Directory errors retain only safe server diagnostic categories; response p
 
 test("Delete confirmation keeps server failures visible inside the open modal", () => {
   const ui = fs.readFileSync(root + "/src/app/dashboard/settings/staff-access-card.tsx", "utf8");
-  assert.match(ui, /function DeleteMemberConfirmation\(\{name,pending,error,onCancel,onConfirm\}/);
-  assert.match(ui, /<p className="staff-confirm-error" role="alert">\{error\}<\/p>/);
+  assert.match(ui, /function DeleteMemberConfirmation\(\{[\s\S]*?\bname,[\s\S]*?\bpending,[\s\S]*?\berror,[\s\S]*?\bonCancel,[\s\S]*?\bonConfirm,/);
+  assert.match(ui, /<p className="staff-confirm-error" role="alert">\s*\{error\}\s*<\/p>/);
   assert.match(
     ui,
-    /error=\{error\} onCancel=\{\(\)=>\{setDeleteConfirm\(null\);setError\(""\)\}\}/,
+    /error=\{error\}[\s\S]*?onCancel=\{\(\)\s*=>\s*\{\s*setDeleteConfirm\(null\);\s*setError\(""\);\s*\}\}/,
   );
+  assert.match(ui, /action:\s*"delete_member"[\s\S]*?version:\s*deleteConfirm\.version[\s\S]*?confirm:\s*true/);
+  assert.match(ui, /onClick=\{onCancel\}/);
+  assert.match(ui, /setNotice\(result\.message\)[\s\S]*?setDeleteConfirm\(null\)[\s\S]*?await refresh\(\)/);
+  assert.match(ui, /catch \(e\) \{[\s\S]*?setError\([\s\S]*?e instanceof Error \? e\.message/);
+});
+
+test("Confirmed staff removal passes the dialog safeguard to the database RPC", async () => {
+  const f = serviceFixture();
+  try {
+    const result = await f.server.manageStaff("delete_member", id, { id, version: 7, confirm: true });
+    assert.deepEqual(f.calls.at(-1), {
+      name: "staff_access_delete_member",
+      args: { p_actor: id, p_data: { id, version: 7, confirm: true } },
+    });
+    assert.match(result.message, /removed[\s\S]*preserved/);
+    await assert.rejects(
+      () => f.server.manageStaff("delete_member", id, { id, version: 7, confirm: false }),
+      /Confirm staff removal first/,
+    );
+    assert.equal(f.calls.length, 1, "unconfirmed request must not reach the RPC");
+  } finally {
+    f.restore();
+  }
+});
+
+test("Staff settings API denies non-Admins and forwards confirmed Admin requests", async () => {
+  const calls = [];
+  let role = "CEO";
+  const route = load("src/app/dashboard/settings/staff/route.ts", {
+    "../../../../lib/staff-access/server": {
+      staffActor: async () => ({ id, role }),
+      staffHeaders: {},
+      trustedOrigin: () => true,
+      manageStaff: async (...args) => {
+        calls.push(args);
+        return { message: "Staff membership and department assignments removed." };
+      },
+    },
+  });
+  const request = () => new Request("http://localhost/dashboard/settings/staff", {
+    method: "POST",
+    headers: { origin: "http://localhost", "content-type": "application/json" },
+    body: JSON.stringify({ action: "delete_member", id, version: 2, confirm: true }),
+  });
+  const denied = await route.POST(request());
+  assert.equal(denied.status, 403);
+  assert.equal(calls.length, 0);
+  role = "Admin";
+  const accepted = await route.POST(request());
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(calls, [["delete_member", id, { action: "delete_member", id, version: 2, confirm: true }]]);
+});
+
+test("Staff removal database failures are sanitized and preserve the confirmation modal", async () => {
+  const before = { url: process.env.NEXT_PUBLIC_SUPABASE_URL, key: process.env.SUPABASE_SECRET_KEY };
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://fixture.invalid";
+  process.env.SUPABASE_SECRET_KEY = "fixture";
+  const db = { rpc: () => ({ abortSignal: async () => ({ data: null, error: { code: "XX000", message: "PRIVATE_DATABASE_DETAIL" } }) }) };
+  const service = load("src/lib/staff-access/server.ts", {
+    "server-only": {},
+    "@supabase/supabase-js": { createClient: () => db },
+    "../staff-auth": {},
+  });
+  try {
+    await assert.rejects(
+      () => service.manageStaff("delete_member", id, { id, version: 1, confirm: true }),
+      (error) => {
+        assert(!error.message.includes("PRIVATE_DATABASE_DETAIL"));
+        return true;
+      },
+    );
+  } finally {
+    for (const [key, value] of Object.entries({ NEXT_PUBLIC_SUPABASE_URL: before.url, SUPABASE_SECRET_KEY: before.key })) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
+});
+
+test("Deactivation cleanup attempts Auth ban, outbox suppression and subscription removal independently", async () => {
+  const service = load("src/lib/staff-access/server.ts", {
+    "server-only": {}, "@supabase/supabase-js": { createClient: () => ({}) }, "../staff-auth": {},
+  });
+  const calls = [];
+  const db = {
+    auth: { admin: { updateUserById: async () => { calls.push("ban"); throw Error("network"); } } },
+    from(table) {
+      assert.ok(["web_push_outbox", "web_push_subscriptions"].includes(table));
+      return {
+        update() { return { eq() { return { in: async () => { calls.push("outbox"); return { error: { code: "XX000" } }; } }; } }; },
+        delete() { return { eq: async () => { calls.push("subscriptions"); return { error: null }; } }; },
+      };
+    },
+  };
+  const result = await service.cleanupDeactivatedStaff(db, id);
+  assert.deepEqual(calls.sort(), ["ban", "outbox", "subscriptions"]);
+  assert.deepEqual(result, { authBan: false, queuedPush: false, subscriptions: true, complete: false });
+});
+
+test("Reactivation restores prior Auth ban before membership and preserves second-level remaining duration", async () => {
+  const source = fs.readFileSync(root + "/src/lib/staff-access/server.ts", "utf8");
+  const branch = source.slice(source.indexOf('if (action === "reactivate")'), source.indexOf('if (\n    !["update"'));
+  assert.ok(branch.indexOf("updateUserById") < branch.indexOf('staffRPC("reactivate"'), "Auth failure leaves membership inactive for safe retry");
+  assert.match(branch, /deactivation_prior_ban/);
+  assert.match(branch, /remainingSeconds/);
+  assert.match(source, /Previously issued JWTs expire normally/);
+  assert.doesNotMatch(branch, /auth\.admin\.signOut/);
+
+  const before = { url: process.env.NEXT_PUBLIC_SUPABASE_URL, key: process.env.SUPABASE_SECRET_KEY };
+  process.env.NEXT_PUBLIC_SUPABASE_URL = "https://fixture.invalid";
+  process.env.SUPABASE_SECRET_KEY = "fixture";
+  let prior = new Date(Date.now() + 15 * 60_000).toISOString();
+  const calls = [];
+  const db = {
+    from(table) {
+      assert.equal(table, "staff_memberships");
+      return { select: (columns) => {
+        assert.equal(columns, "deactivation_prior_ban");
+        return { eq: (_column, userId) => {
+          assert.equal(userId, id);
+          return { maybeSingle: async () => ({ data: { deactivation_prior_ban: prior }, error: null }) };
+        } };
+      } };
+    },
+    auth: { admin: { updateUserById: async (userId, update) => { calls.push(["auth", userId, update]); return { error: null }; } } },
+    rpc: (name, args) => ({ abortSignal: async () => { calls.push(["rpc", name, args]); return { data: { ok: true }, error: null }; } }),
+  };
+  const service = load("src/lib/staff-access/server.ts", {
+    "server-only": {}, "@supabase/supabase-js": { createClient: () => db }, "../staff-auth": {},
+  });
+  try {
+    await service.manageStaff("reactivate", "admin", { id, version: 3 });
+    assert.equal(calls[0][0], "auth");
+    assert.equal(calls[0][2].ban_duration.endsWith("s"), true);
+    assert.equal(calls[1][0], "rpc");
+    prior = new Date(Date.now() - 10_000).toISOString();
+    calls.length = 0;
+    await service.manageStaff("reactivate", "admin", { id, version: 4 });
+    assert.equal(calls[0][2].ban_duration, "none");
+    assert.equal(calls[1][0], "rpc");
+  } finally {
+    for (const [key, value] of Object.entries({ NEXT_PUBLIC_SUPABASE_URL: before.url, SUPABASE_SECRET_KEY: before.key })) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});
+
+test("Removal SQL preserves Auth and historical records while deleting only Hub membership data", () => {
+  const sql = fs.readFileSync(root + "/supabase/migrations/20261126110000_staff_directory_delete.sql", "utf8");
+  assert.match(sql, /m\.role='admin'[\s\S]*?a\.email_confirmed_at is not null/);
+  assert.match(sql, /p_data->>'confirm' is distinct from 'true'/i);
+  assert.match(sql, /delete from public\.staff_department_assignments where user_id=target/i);
+  assert.match(sql, /delete from public\.staff_access_profiles where user_id=target/i);
+  assert.match(sql, /delete from public\.staff_memberships where user_id=target/i);
+  assert.doesNotMatch(sql, /delete\s+from\s+auth\.users/i);
+  assert.doesNotMatch(sql, /delete\s+from\s+public\.(?:messages|plans|approval|history)/i);
 });
 
 test("Actual directory adapter reports the SQLSTATE without leaking provider payloads and validates successful response shape", async () => {

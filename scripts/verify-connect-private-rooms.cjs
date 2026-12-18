@@ -22,7 +22,7 @@ const legacy = (readers) => ({ type: 'legacy_shared', readers });
 
 function fixtureCanRead(user, room) {
   if (!user || user.status !== 'active' || !user.companyEmail || !user.hasConnectProfile) return false;
-  if (user.role !== 'ceo' && user.role !== 'admin') return false;
+  if (!['ceo', 'admin', 'hod', 'staff'].includes(user.role)) return false;
   if (room.type === 'general') return true;
   if (room.type === 'dm') return room.members.includes(user.id);
   if (room.type === 'department') return ['ceo', 'admin'].includes(user.role)
@@ -75,22 +75,23 @@ function load(file, stubs) {
   } finally { Module._load = original; }
 }
 
-test('Department access fixtures cover assignment, outsider, executive oversight, reassignment and deactivation', () => {
-  assert.equal(fixtureCanRead(assignedStaff, department('graphics')), false, 'Employee/HOD dashboard and Connect rollout remains gated');
-  assert.equal(fixtureCanRead(outsider, department('graphics')), false, 'HOD cannot use direct Connect APIs before rollout');
+test('Department access fixtures cover Employee assignment, outsider, executive oversight, reassignment and deactivation', () => {
+  assert.equal(fixtureCanRead(assignedStaff, department('graphics')), true, 'Employee reads their current assigned department');
+  assert.equal(fixtureCanRead(outsider, department('graphics')), false, 'HOD cannot read a department outside current assignment');
   assert.equal(fixtureCanRead(admin, department('graphics')), true, 'Admin oversight bypasses department assignment');
   assert.equal(fixtureCanRead(ceo, department('marketing')), true, 'CEO oversight bypasses department assignment');
-  const futureRolloutCanRead = (user, room) => user.status === 'active' && user.companyEmail && user.hasConnectProfile
-    && (['ceo', 'admin'].includes(user.role) || (['staff', 'hod'].includes(user.role) && user.departments.includes(room.department)));
-  assert.equal(futureRolloutCanRead(assignedStaff, department('graphics')), true);
-  assert.equal(futureRolloutCanRead({ ...assignedStaff, departments: ['events'] }, department('graphics')), false, 'Reassignment revokes room access');
-  assert.equal(futureRolloutCanRead({ ...assignedStaff, status: 'inactive' }, department('graphics')), false, 'Deactivation revokes room access');
+  assert.equal(fixtureCanRead({ ...assignedStaff, departments: ['events'] }, department('graphics')), false, 'Reassignment revokes room access');
+  assert.equal(fixtureCanRead({ ...assignedStaff, status: 'inactive' }, department('graphics')), false, 'Deactivation revokes room access');
+  assert.equal(fixtureCanRead({ ...assignedStaff, companyEmail: false }, department('graphics')), false, 'Unverified account is denied');
 });
 
 test('General and DMs keep their existing access shape; legacy history is snapshot-read-only', () => {
   assert.equal(fixtureCanRead(admin, general), true);
+  assert.equal(fixtureCanRead(assignedStaff, general), true, 'Employee can read General');
   assert.equal(fixtureCanRead({ ...admin, id: 'other' }, dm(['admin', 'partner'])), false);
   assert.equal(fixtureCanRead({ ...admin, id: 'partner' }, dm(['admin', 'partner'])), true);
+  assert.equal(fixtureCanRead({ ...assignedStaff, id: 'staff' }, dm(['staff', 'partner'])), true, 'Employee can read participant DM');
+  assert.equal(fixtureCanRead({ ...assignedStaff, id: 'other-staff' }, dm(['staff', 'partner'])), false, 'Unrelated Employee cannot read DM');
   assert.equal(fixtureCanRead(admin, legacy(['admin'])), true);
   assert.equal(fixtureCanRead({ ...admin, id: 'new-admin' }, legacy(['admin'])), false);
   assert.match(migration, /room_type='legacy_shared'.*archived_at is not null/s);
@@ -104,6 +105,10 @@ test('Database gate, room policy, and roster RPC use real memberships and assign
   assert.match(migration, /connect_department_members\(room uuid\)/);
   assert.match(migration, /connect_can_read\(room\)/);
   assert.match(migration, /grant execute on function public\.connect_department_members\(uuid\) to authenticated/);
+  const employeeMigration = read('supabase/migrations/20261217000600_employee_connect_access.sql');
+  assert.match(employeeMigration, /m\.role in\('ceo','admin','hod','staff'\)/);
+  assert.match(employeeMigration, /email_confirmed_at is not null[\s\S]*deleted_at is null/);
+  assert.match(employeeMigration, /connect_can_read\(uuid\),eba_private\.connect_can_write\(uuid\) to authenticated,service_role/);
 });
 
 test('Every content path is room-scoped: messages, mentions, receipts, notifications, and private media', () => {
@@ -128,10 +133,17 @@ test('Every content path is room-scoped: messages, mentions, receipts, notificat
 
 test('Department UI uses authorized database rooms and labels private/archive states', () => {
   const page = read('src/app/dashboard/connect/page.tsx');
+  const navigation = read('src/app/dashboard/navigation.tsx');
   assert.match(page, /room_type,department,archived_at/);
   assert.match(page, /room_type === "department"/);
   assert.match(page, /Private department room/);
   assert.match(page, /Archived shared history/);
+  assert.match(page, /<h1 id="connect-title">Messages<\/h1>/);
+  assert.match(page, /<h2 id="connect-direct">Direct Messages<\/h2>/);
+  assert.match(page, /<h2 id="connect-groups">Company &amp; Departments<\/h2>/);
+  assert.ok(page.indexOf('>EBA General<') < page.indexOf('{departmentRooms.map'));
+  assert.match(page, /<details className="eba-connect__legacy">/);
+  assert.match(navigation, /key: "connect", label: "Messages", href: "\/dashboard\/connect"/);
   assert.match(page, /connect_department_members/);
   assert.match(page, /canSend=\{!archived/);
 });
@@ -140,22 +152,39 @@ test('Actual history and protected media handlers deny an outsider who knows the
   const id = '00000000-0000-4000-8000-000000000042';
   const room = { id, type: 'department', department: 'graphics' };
   const { GET: history } = load('src/app/dashboard/connect/history/route.ts', {
-    '../../access': { requireHodDashboardAccess: async () => ({ client: clientFixture(outsider, room).client, user: outsider }) },
+    '../../access': { requireOverviewAccess: async () => ({ client: clientFixture(outsider, room).client, user: outsider }) },
   });
   const deniedHistory = await history(new Request(`http://localhost/dashboard/connect/history?chat=${id}&before=15`));
   assert.equal(deniedHistory.status, 404);
   const allowed = await load('src/app/dashboard/connect/history/route.ts', {
-    '../../access': { requireHodDashboardAccess: async () => ({ client: clientFixture(admin, room).client, user: admin }) },
+    '../../access': { requireOverviewAccess: async () => ({ client: clientFixture(admin, room).client, user: admin }) },
   }).GET(new Request(`http://localhost/dashboard/connect/history?chat=${id}&before=15`));
   assert.equal(allowed.status, 200);
   assert.equal((await allowed.json()).messages[0].body, 'fixture message');
 
   const deniedStorage = clientFixture(outsider, room);
   const { GET: attachment } = load('src/app/dashboard/connect/attachments/[id]/route.ts', {
-    '../../../access': { requireHodDashboardAccess: async () => ({ client: deniedStorage.client }) },
+    '../../../access': { requireOverviewAccess: async () => ({ client: deniedStorage.client }) },
   });
   assert.equal((await attachment(new Request('http://localhost/file'), { params: Promise.resolve({ id: '15' }) })).status, 404);
   assert.equal(deniedStorage.downloads(), 0, 'RLS denial happens before private object download');
+});
+
+test('Active Employee can read assigned department history and remains denied outside it', async () => {
+  const id = '00000000-0000-4000-8000-000000000042';
+  const assignedRoom = { id, type: 'department', department: 'graphics' };
+  const employee = { ...assignedStaff, id: 'staff' };
+  const allowed = load('src/app/dashboard/connect/history/route.ts', {
+    '../../access': { requireOverviewAccess: async () => ({ client: clientFixture(employee, assignedRoom).client, user: employee }) },
+  });
+  const result = await allowed.GET(new Request(`http://localhost/dashboard/connect/history?chat=${id}&before=15`));
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).messages[0].body, 'fixture message');
+  const outside = { ...employee, departments: ['events'] };
+  const denied = load('src/app/dashboard/connect/history/route.ts', {
+    '../../access': { requireOverviewAccess: async () => ({ client: clientFixture(outside, assignedRoom).client, user: outside }) },
+  });
+  assert.equal((await denied.GET(new Request(`http://localhost/dashboard/connect/history?chat=${id}&before=15`))).status, 404);
 });
 
 test('Actual Connect send/read/edit handlers keep current CEO/Admin gate and preserve General/DM behavior', async () => {
@@ -163,7 +192,7 @@ test('Actual Connect send/read/edit handlers keep current CEO/Admin gate and pre
   const room = { id, type: 'department', department: 'graphics' };
   const outsiderFixture = clientFixture(outsider, room);
   const actions = load('src/app/dashboard/connect/actions.ts', {
-    '../access': { requireHodDashboardAccess: async () => ({ client: outsiderFixture.client, user: outsider }) },
+    '../access': { requireOverviewAccess: async () => ({ client: outsiderFixture.client, user: outsider }) },
   });
   const form = new FormData(); form.set('conversation', id); form.set('clientId', '00000000-0000-4000-8000-000000000099'); form.set('body', 'blocked'); form.set('kind', 'text');
   assert.match(await actions.sendConnectMessage(null, form), /could not be sent/i);

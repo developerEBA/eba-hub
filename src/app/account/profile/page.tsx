@@ -15,7 +15,7 @@ export default async function AccountProfilePage() {
   if (!actor) redirect("/sign-in");
   return <main className="account-profile-page">
     <header><div className="account-profile-page__brand"><EbaWordmark/><span>ENI BRAND ARCHITECT</span></div><form action={signOutStaff}><button type="submit">Sign out</button></form></header>
-    <section className="account-profile-page__intro"><p>ACCOUNT SETTINGS</p><h1>Your profile</h1><span>Profile access only · Employee and HOD dashboards are not released.</span></section>
+    <section className="account-profile-page__intro"><p>ACCOUNT SETTINGS</p><h1>Your profile</h1><span>Manage your own profile and account details.</span></section>
     <AccountProfileForm/>
   </main>;
 }

@@ -47,28 +47,31 @@ test('Management action validates content and serializes calls through the authe
 
 test('Recipient next endpoint returns only the scoped RPC result and fails closed for inactive sessions',async()=>{
  const value={id:'10000000-0000-4000-8000-000000000009',revision:2,title:'Scoped',body:'Authorized text'};
- const loaded=load('src/app/dashboard/announcements/api/next/route.ts',{'../../../access':{requireHodDashboardAccess:async()=>({client:{rpc:async()=>({data:value,error:null})}})}});
+ const loaded=load('src/app/dashboard/announcements/api/next/route.ts',{'../../../access':{requireOverviewAccess:async()=>({client:{rpc:async()=>({data:value,error:null})}})}});
  const response=await loaded.GET();assert.equal(response.status,200);assert.equal((await response.json()).announcement.body,'Authorized text');assert.match(response.headers.get('cache-control'),/no-store/);
- const denied=load('src/app/dashboard/announcements/api/next/route.ts',{'../../../access':{requireHodDashboardAccess:async()=>{throw Error('inactive')}}});
+ const denied=load('src/app/dashboard/announcements/api/next/route.ts',{'../../../access':{requireOverviewAccess:async()=>{throw Error('inactive')}}});
  assert.equal((await denied.GET()).status,401);
 });
 
 test('Acknowledgement endpoint checks origin, validates input, and delegates live access and idempotence to the database',async()=>{
- const calls=[];const loaded=load('src/app/dashboard/announcements/api/acknowledge/route.ts',{'../../../access':{requireHodDashboardAccess:async()=>({client:{rpc:async(name,args)=>{calls.push({name,args});return{data:true,error:null}}}})}});
+ const calls=[];const loaded=load('src/app/dashboard/announcements/api/acknowledge/route.ts',{'../../../access':{requireOverviewAccess:async()=>({client:{rpc:async(name,args)=>{calls.push({name,args});return{data:true,error:null}}}})}});
  const request=new Request('https://hub.invalid/dashboard/announcements/api/acknowledge',{method:'POST',headers:{origin:'https://hub.invalid','content-type':'application/json'},body:JSON.stringify({id:'10000000-0000-4000-8000-000000000009',revision:2})});
  assert.equal((await loaded.POST(request)).status,200);assert.equal(calls[0].name,'announcement_acknowledge');assert.equal(calls[0].args.p_revision,2);
  const invalid=new Request('https://hub.invalid/dashboard/announcements/api/acknowledge',{method:'POST',headers:{origin:'https://hub.invalid','content-type':'application/json'},body:JSON.stringify({id:'bad',revision:2})});assert.equal((await loaded.POST(invalid)).status,400);
- const denied=load('src/app/dashboard/announcements/api/acknowledge/route.ts',{'../../../access':{requireHodDashboardAccess:async()=>({client:{rpc:async()=>({data:null,error:{message:'ineligible'}})}})}});
+ const denied=load('src/app/dashboard/announcements/api/acknowledge/route.ts',{'../../../access':{requireOverviewAccess:async()=>({client:{rpc:async()=>({data:null,error:{message:'ineligible'}})}})}});
  const deniedReq=new Request('https://hub.invalid/dashboard/announcements/api/acknowledge',{method:'POST',headers:{origin:'https://hub.invalid','content-type':'application/json'},body:JSON.stringify({id:'10000000-0000-4000-8000-000000000009',revision:2})});assert.equal((await denied.POST(deniedReq)).status,409);
 });
 
 test('Management navigation and presentation keep active routes, author actions, recipient metadata and accessible responsive controls',()=>{
- const navigation=read('src/app/dashboard/navigation.tsx'),manager=read('src/app/dashboard/announcements/manager.tsx'),prompt=read('src/app/dashboard/announcements/prompt.tsx'),history=read('src/app/dashboard/announcements/history/page.tsx'),css=read('src/app/dashboard/dashboard.css');
- assert.match(navigation,/key: "calendar"[\s\S]*?key: "announcements", label: "Announcements"[\s\S]*?M3 11/);
- assert.match(manager,/const own=item\.author_id===currentUserId/);assert.match(manager,/own&&item\.status==="draft"/);assert.match(manager,/own&&item\.status==="published"/);
- assert.match(manager,/aria-current=\{view===key\?"page":undefined\}/);assert.match(manager,/Search title/);assert.match(manager,/Audience<select/);
- assert.match(manager,/You have unsaved changes/);assert.match(manager,/dialog ref=\{panel\}/);assert.match(manager,/Confirm publish/);
+ const navigation=read('src/app/dashboard/navigation.tsx'),manager=read('src/app/dashboard/announcements/manager.tsx'),prompt=read('src/app/dashboard/announcements/prompt.tsx'),history=read('src/app/dashboard/announcements/history/page.tsx'),historyList=read('src/app/dashboard/announcements/history-list.tsx'),css=read('src/app/dashboard/dashboard.css');
+ assert.match(navigation,/key: "overview",[\s\S]*?key: "announcements", label: "Announcements"[\s\S]*?M3 11/);
+ assert.match(manager,/const own = item\.author_id === currentUserId/);assert.match(manager,/own && item\.status !== "archived"/);assert.match(manager,/own && item\.status === "draft"/);assert.match(manager,/own && item\.status === "published"/);
+ assert.match(manager,/aria-current=\{view === key \? "page" : undefined\}/);assert.match(manager,/Search title/);assert.match(manager,/Audience\s*<select/);
+ assert.match(manager,/eba-announcements__history-button[\s\S]*?href="\/dashboard\/announcements\/history"/);assert.match(manager,/canPublish = own && item\.status === "draft"/);assert.match(manager,/canArchive = own && item\.status === "published"/);
+ assert.match(manager,/eba-announcements__row-title-group/);assert.match(historyList,/href="\/dashboard\/announcements" aria-label="Back to Announcements" title="Back to Announcements"/);assert.match(history,/showBack/);
+ assert.match(manager,/You have unsaved changes/);assert.match(manager,/dialog\s+ref=\{panel\}/);assert.match(manager,/Confirm publish/);
  assert.match(prompt,/From EBA Hub/);assert.match(prompt,/Published \{dateTime\.format/);assert.match(prompt,/Got it/);
- assert.match(history,/section="announcements"/);assert.match(history,/RECIPIENT VIEW/);
+ assert.match(history,/section="announcements"/);assert.match(historyList,/RECIPIENT VIEW/);
  assert.match(css,/--announcement-green:#063c2d/);assert.match(css,/--announcement-yellow:#fde342/);assert.match(css,/\.eba-announcements__panel \{ inset:0; width:100vw/);
+ assert.match(css,/grid-template-columns:auto minmax\(8rem,1\.05fr\) minmax\(14rem,2\.15fr\)/);assert.match(css,/grid-template-areas:"heading actions" "preview meta"/);assert.match(css,/font-size:\.875rem; line-height:1\.3/);
 });

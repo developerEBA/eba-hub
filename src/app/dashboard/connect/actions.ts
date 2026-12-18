@@ -2,12 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireHodDashboardAccess } from "../access";
+import { requireOverviewAccess } from "../access";
 import { isConversationId } from "./model";
 import { audioTypes, isSticker, maxAudioBytes } from "./media";
 
 export async function openDirectMessage(_previous: string | null, form: FormData) {
-  const { client } = await requireHodDashboardAccess();
+  const { client } = await requireOverviewAccess();
   const recipient = form.get("recipient");
   if (!isConversationId(recipient)) return "Conversation unavailable.";
 
@@ -17,7 +17,7 @@ export async function openDirectMessage(_previous: string | null, form: FormData
 }
 
 export async function sendConnectMessage(_previous: string | null, form: FormData) {
-  const { client, user } = await requireHodDashboardAccess();
+  const { client, user } = await requireOverviewAccess();
   const conversation = form.get("conversation");
   const clientId = form.get("clientId");
   const kind = form.get("kind") ?? "text";
@@ -52,14 +52,21 @@ export async function sendConnectMessage(_previous: string | null, form: FormDat
 }
 
 export async function readConnectChat(room: string, throughId: number) {
-  const { client } = await requireHodDashboardAccess();
+  const { client } = await requireOverviewAccess();
   if (!isConversationId(room) || !Number.isSafeInteger(throughId) || throughId < 1) return false;
   const { error } = await client.rpc("connect_read_chat", { room, through_id: throughId });
   return !error;
 }
 
+export async function setConnectChatActive(room: string, active: boolean) {
+  const { client } = await requireOverviewAccess();
+  if (!isConversationId(room) || typeof active !== "boolean") return false;
+  const { error } = await client.rpc("connect_set_active_chat", { room, is_active: active });
+  return !error;
+}
+
 export async function changeConnectMessage(id: number, operation: "edit" | "delete", replacement: string) {
-  const { client } = await requireHodDashboardAccess();
+  const { client } = await requireOverviewAccess();
   if (!Number.isSafeInteger(id) || id < 1 || !["edit", "delete"].includes(operation)) {
     return "Message unavailable.";
   }

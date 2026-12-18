@@ -25,4 +25,4 @@ select 'Private storage bucket' as prerequisite,
          then 'PRESENT' else 'MISSING OR NOT PRIVATE' end as state;
 
 select 'Current migration candidate' as information,
-       '20261125100000_hod_dashboard_access.sql; never edit or rerun applied migrations' as detail;
+       '20261216000100_calendar_executive_meeting_policy.sql; forward-only; never edit or rerun applied migrations' as detail;

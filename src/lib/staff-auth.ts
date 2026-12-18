@@ -59,7 +59,7 @@ export async function getStaffRole(
 }
 
 export type ActiveAccountRole = "CEO" | "Admin" | "Employee" | "HOD";
-export type DashboardRole = "CEO" | "Admin" | "HOD";
+export type DashboardRole = "CEO" | "Admin" | "HOD" | "Employee";
 
 export async function getActiveAccountRole(
   client: NonNullable<Awaited<ReturnType<typeof createStaffClient>>>,
@@ -110,4 +110,26 @@ export async function getHodDashboardAccess(
   ];
   if (assignmentsError || departments.length === 0) return null;
   return { role: "HOD" as const, departments };
+}
+
+export async function getEmployeeDashboardAccess(
+  client: NonNullable<Awaited<ReturnType<typeof createStaffClient>>>,
+  user: { id: string; email?: string; email_confirmed_at?: string | null },
+) {
+  if (!user.email_confirmed_at || !user.email || !/^[^@]+@enibrand\.com$/i.test(user.email)) return null;
+  const role = await getActiveAccountRole(client, user);
+  return role === "Employee" ? ("Employee" as const) : null;
+}
+
+export async function getEmployeeCalendarAccess(
+  client: NonNullable<Awaited<ReturnType<typeof createStaffClient>>>,
+  user: { id: string; email?: string; email_confirmed_at?: string | null },
+) {
+  if ((await getEmployeeDashboardAccess(client, user)) !== "Employee") return null;
+  try {
+    const prerequisite = await client.rpc("calendar_employee_access");
+    return !prerequisite.error && prerequisite.data === true ? ("Employee" as const) : null;
+  } catch {
+    return null;
+  }
 }

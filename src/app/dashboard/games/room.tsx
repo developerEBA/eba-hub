@@ -74,6 +74,10 @@ export function GameRoomClient({
     const initial = setTimeout(refresh, 0);
     const events = new EventSource(`/dashboard/games/events?room=${id}`);
     events.addEventListener("refresh", refresh);
+    events.addEventListener("access-revoked", () => {
+      events.close();
+      setError("Your Hub access changed. Sign in again to continue.");
+    }, { once: true });
     const poll = setInterval(refresh, 5000);
     const clock = setInterval(() => {
       setNow(Date.now() + skew.current);
@@ -246,7 +250,7 @@ export function GameRoomClient({
             </div>
           ) : view.room.status === "waiting" ? (
             <div className="lounge-waiting">
-              <h2>Good company. A little competition.</h2>
+              <h2>Waiting for players</h2>
               <p>
                 {view.players.length} of {view.room.capacity} seats filled.{" "}
                 {host ? "Start with at least two players." : "Waiting for the host to start."}
@@ -406,9 +410,6 @@ export function GameRoomClient({
               </p>
             ))}
           </details>
-          <p className="lounge-social-note">
-            Just for fun. Game results never affect employee performance or recognition.
-          </p>
         </aside>
       </div>
     </section>

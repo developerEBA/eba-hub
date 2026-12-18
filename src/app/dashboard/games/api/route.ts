@@ -5,7 +5,7 @@ import { gamesAdmin, gamesAuth, loadLounge, noStore, readPayload } from "../serv
 export async function GET() {
   const auth = await gamesAuth();
   if (!auth) return Response.json({ error: "Sign in with an active Hub account." }, { status: 401, headers: noStore });
-  return Response.json(await loadLounge(auth.client,auth.role,auth.departments), { headers: noStore });
+  return Response.json(await loadLounge(auth.client,auth.user.id), { headers: noStore });
 }
 export async function POST(request: Request) {
   const auth = await gamesAuth();
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       const { error } = await admin.from("game_nights").insert({ id: body.requestId, title, starts_at: new Date(time).toISOString(), games, created_by: auth.user.id });
       if (error) {
         const { data: existing } = await admin.from("game_nights").select("id").eq("id", body.requestId).eq("created_by", auth.user.id).maybeSingle();
-        if (!existing) throw new Error("Session could not be scheduled. Check the migration.");
+        if (!existing) throw new Error("Session could not be scheduled. Try again.");
       }
       return Response.json({ session: body.requestId }, { headers: noStore });
     }
@@ -33,6 +33,17 @@ export async function POST(request: Request) {
       const { error } = await admin.from("game_nights").update({ status: body.status }).eq("id", body.session);
       if (error) throw new Error("Session could not be updated.");
       return Response.json({ ok: true }, { headers: noStore });
+    }
+    if (body.command === "challenge") {
+      const targets = Array.isArray(body.users) ? body.users : typeof body.user === "string" ? [body.user] : [];
+      const groupGame = body.game === "ludo" || body.game === "trivia";
+      if (!isMultiplayerGame(body.game) || targets.length < 1 || targets.length > (groupGame ? 3 : 1) || new Set(targets).size !== targets.length || !targets.every((id) => typeof id === "string" && uuidPattern.test(id))) throw new Error("Choose eligible colleagues and a multiplayer game.");
+      if (body.game === "chess" && !chessAvailable()) throw new Error("Chess is being prepared.");
+      const { data, error } = targets.length === 1
+        ? await admin.rpc("games_challenge_create", { p_actor: auth.user.id, p_request: body.requestId, p_game: body.game, p_target: targets[0] })
+        : await admin.rpc("games_challenge_create_group", { p_actor: auth.user.id, p_request: body.requestId, p_game: body.game, p_targets: targets });
+      if (error || typeof data !== "string") throw new Error("Challenge could not be sent. Check colleague eligibility and game setup.");
+      return Response.json({ challenged: data }, { headers: noStore });
     }
     if (body.command !== "create" || !isMultiplayerGame(body.game)) throw new Error("Choose a multiplayer game.");
     if (body.game === "chess" && !chessAvailable()) throw new Error("Install chess.js@1.4.0 on the server first.");

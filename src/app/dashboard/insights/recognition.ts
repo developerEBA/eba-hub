@@ -41,7 +41,7 @@ export function loadPublishedPeriodRecognition(
   client: Awaited<ReturnType<typeof requireDashboardAccess>>["client"],
   periodStart: string,
 ) {
-  const types = ["employee_month", "teamwork_month", "most_improved_month"];
+  const types = ["employee_month"];
   return Promise.all(types.map((awardType) => client.from("period_recognition_results")
     .select("award_type,period_start,outcome,nomination_id,result_label,public_reason,published_at")
     .eq("award_type", awardType).eq("period_start", periodStart).maybeSingle()));

@@ -7,14 +7,18 @@ insert into auth.users(id,instance_id,aud,role,email,encrypted_password,email_co
  ('f1000000-0000-4000-8000-000000000002','00000000-0000-0000-0000-000000000000','authenticated','authenticated','monthly-admin-fixture@enibrand.com','',now(),'{}','{"full_name":"Fixture Admin"}',now(),now()),
  ('f1000000-0000-4000-8000-000000000003','00000000-0000-0000-0000-000000000000','authenticated','authenticated','monthly-staff-one-fixture@enibrand.com','',now(),'{}','{"full_name":"Fixture One"}',now(),now()),
  ('f1000000-0000-4000-8000-000000000004','00000000-0000-0000-0000-000000000000','authenticated','authenticated','monthly-staff-two-fixture@enibrand.com','',now(),'{}','{"full_name":"Fixture Two"}',now(),now()),
- ('f1000000-0000-4000-8000-000000000005','00000000-0000-0000-0000-000000000000','authenticated','authenticated','monthly-staff-three-fixture@enibrand.com','',now(),'{}','{"full_name":"Fixture Three"}',now(),now()) on conflict(id) do nothing;
+ ('f1000000-0000-4000-8000-000000000005','00000000-0000-0000-0000-000000000000','authenticated','authenticated','monthly-staff-three-fixture@enibrand.com','',now(),'{}','{"full_name":"Fixture Three"}',now(),now()),
+ ('f1000000-0000-4000-8000-000000000006','00000000-0000-0000-0000-000000000000','authenticated','authenticated','monthly-hod-fixture@enibrand.com','',now(),'{}','{"full_name":"Fixture HOD"}',now(),now()) on conflict(id) do nothing;
 insert into public.staff_memberships(user_id,role,status) values
  ('f1000000-0000-4000-8000-000000000001','ceo','active'),
  ('f1000000-0000-4000-8000-000000000002','admin','active'),
  ('f1000000-0000-4000-8000-000000000003','staff','active'),
  ('f1000000-0000-4000-8000-000000000004','staff','active'),
- ('f1000000-0000-4000-8000-000000000005','staff','active')
+ ('f1000000-0000-4000-8000-000000000005','staff','active'),
+ ('f1000000-0000-4000-8000-000000000006','hod','active')
 on conflict(user_id) do update set role=excluded.role,status=excluded.status;
+insert into public.staff_department_assignments(user_id,department)
+values ('f1000000-0000-4000-8000-000000000006','development') on conflict do nothing;
 
 set local role authenticated;
 select set_config('request.jwt.claim.role','authenticated',true);
@@ -116,13 +120,63 @@ begin
   perform set_config('request.jwt.claim.sub',admin_id::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',admin_id,'role','authenticated')::text,true);
   if not public.period_recognition_review('employee_month',no_award_month,null,'Impact','Contribution','Evidence') then raise exception 'Admin no-award review failed'; end if;
-  begin perform public.period_recognition_publish('employee_month',no_award_month,null,'Admin no-award'); raise exception 'Admin published no-award'; exception when insufficient_privilege then null; end;
+  if not public.period_recognition_publish('employee_month',no_award_month,null,'Admin agreed no-award result') then raise exception 'Admin could not publish agreed no-award'; end if;
   perform set_config('request.jwt.claim.sub',ceo::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',ceo,'role','authenticated')::text,true);
-  if not public.period_recognition_publish('employee_month',no_award_month,null,'Agreed no-award result') then raise exception 'CEO could not publish agreed no-award'; end if;
-  if public.period_recognition_publish('employee_month',no_award_month,null,'Repeated no-award') then raise exception 'Repeated no-award publication created a result'; end if;
+  if public.period_recognition_publish('employee_month',no_award_month,null,'CEO repeated no-award') then raise exception 'CEO repeated publication created a result'; end if;
   if not exists(select 1 from public.period_recognition_results where award_type='employee_month' and period_start=no_award_month and outcome='no_award') then raise exception 'No-award result missing from published history'; end if;
 end;
 $$;
+
+-- The SECURITY DEFINER winner-profile RPC must not publish a result before its
+-- publication timestamp exists. Management retains access during that phase.
+reset role;
+alter table public.period_recognition_results alter column published_at drop not null;
+update public.period_recognition_results
+set published_at=null
+where award_type='employee_month'
+  and period_start=date_trunc('month',(now() at time zone 'Africa/Lagos')-interval '1 month')::date;
+
+set local role authenticated;
+select set_config('request.jwt.claim.role','authenticated',true);
+do $$ declare n integer; begin
+  perform set_config('request.jwt.claim.sub','f1000000-0000-4000-8000-000000000003',true);
+  perform set_config('request.jwt.claims','{"sub":"f1000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+  select count(*) into n from public.period_recognition_winner_profiles('employee_month',date_trunc('month',(now() at time zone 'Africa/Lagos')-interval '1 month')::date);
+  if n<>0 then raise exception 'Employee retrieved unpublished winner profiles'; end if;
+
+  perform set_config('request.jwt.claim.sub','f1000000-0000-4000-8000-000000000006',true);
+  perform set_config('request.jwt.claims','{"sub":"f1000000-0000-4000-8000-000000000006","role":"authenticated"}',true);
+  select count(*) into n from public.period_recognition_winner_profiles('employee_month',date_trunc('month',(now() at time zone 'Africa/Lagos')-interval '1 month')::date);
+  if n<>0 then raise exception 'HOD retrieved unpublished winner profiles'; end if;
+
+  perform set_config('request.jwt.claim.sub','f1000000-0000-4000-8000-000000000001',true);
+  perform set_config('request.jwt.claims','{"sub":"f1000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+  select count(*) into n from public.period_recognition_winner_profiles('employee_month',date_trunc('month',(now() at time zone 'Africa/Lagos')-interval '1 month')::date);
+  if n=0 then raise exception 'CEO lost access to unpublished winner profiles'; end if;
+
+  perform set_config('request.jwt.claim.sub','f1000000-0000-4000-8000-000000000002',true);
+  perform set_config('request.jwt.claims','{"sub":"f1000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+  select count(*) into n from public.period_recognition_winner_profiles('employee_month',date_trunc('month',(now() at time zone 'Africa/Lagos')-interval '1 month')::date);
+  if n=0 then raise exception 'Admin lost access to unpublished winner profiles'; end if;
+end $$;
+
+reset role;
+update public.period_recognition_results set published_at=statement_timestamp()
+where award_type='employee_month'
+  and period_start=date_trunc('month',(now() at time zone 'Africa/Lagos')-interval '1 month')::date;
+alter table public.period_recognition_results alter column published_at set not null;
+set local role authenticated;
+do $$ declare n integer; begin
+  perform set_config('request.jwt.claim.sub','f1000000-0000-4000-8000-000000000003',true);
+  perform set_config('request.jwt.claims','{"sub":"f1000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+  select count(*) into n from public.period_recognition_winner_profiles('employee_month',date_trunc('month',(now() at time zone 'Africa/Lagos')-interval '1 month')::date);
+  if n=0 then raise exception 'Employee could not retrieve a published winner'; end if;
+
+  perform set_config('request.jwt.claim.sub','f1000000-0000-4000-8000-000000000006',true);
+  perform set_config('request.jwt.claims','{"sub":"f1000000-0000-4000-8000-000000000006","role":"authenticated"}',true);
+  select count(*) into n from public.period_recognition_winner_profiles('employee_month',date_trunc('month',(now() at time zone 'Africa/Lagos')-interval '1 month')::date);
+  if n=0 then raise exception 'HOD could not retrieve a published winner'; end if;
+end $$;
 
 rollback;

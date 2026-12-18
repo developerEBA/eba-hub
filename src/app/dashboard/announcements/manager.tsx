@@ -59,6 +59,7 @@ export function AnnouncementManager({
   totals,
   totalsAvailable,
   currentUserId,
+  now,
 }: {
   view: View;
   records: AnnouncementRecord[];
@@ -66,6 +67,7 @@ export function AnnouncementManager({
   totals: { published: number | null; drafts: number | null; archived: number | null };
   totalsAvailable: boolean;
   currentUserId: string;
+  now: string;
 }) {
   const router = useRouter();
   const panel = useRef<HTMLDialogElement>(null);
@@ -170,25 +172,30 @@ export function AnnouncementManager({
     <section className="eba-announcements" aria-labelledby="announcements-heading">
       <header className="eba-announcements__hero">
         <div>
-          <span className="eba-announcements__eyebrow">MANAGEMENT</span>
           <h1 id="announcements-heading">Announcements</h1>
-          <p>Share updates with your team.</p>
-          <Link href="/dashboard/announcements/history">
-            Recipient history <span aria-hidden="true">→</span>
-          </Link>
         </div>
-        <button
-          className="eba-announcements__primary"
-          type="button"
-          onClick={(event) => {
-            requestId.current = "";
-            setNotice("");
-            open("edit", event.currentTarget);
-          }}
-        >
-          ＋ New announcement
-        </button>
+        <div className="eba-announcements__header-actions">
+          <Link className="eba-announcements__history-button" href="/dashboard/announcements/history">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.3 7.1A7 7 0 1 1 3 11M3.1 3.8v3.7h3.7M10 5.8V10l2.8 1.7" /></svg>
+            Recipient history
+          </Link>
+          <button
+            className="eba-announcements__primary"
+            type="button"
+            onClick={(event) => {
+              requestId.current = "";
+              setNotice("");
+              open("edit", event.currentTarget);
+            }}
+          >
+            ＋ New announcement
+          </button>
+        </div>
       </header>
+      <nav className="eba-announcements__top-tabs" aria-label="Announcement workspace">
+        <Link href="/dashboard/announcements?tab=manage" aria-current="page">Manage announcements</Link>
+        <Link href="/dashboard/announcements?tab=for-me">For me</Link>
+      </nav>
       {notice && (
         <p className="eba-announcements__notice" role="status">
           {notice}
@@ -198,7 +205,7 @@ export function AnnouncementManager({
         {(["published", "drafts", "archived"] as const).map((key) => (
           <Link
             key={key}
-            href={`/dashboard/announcements?view=${key}`}
+            href={`/dashboard/announcements?tab=manage&view=${key}`}
             aria-current={view === key ? "page" : undefined}
           >
             {tabs[key]}
@@ -254,6 +261,9 @@ export function AnnouncementManager({
           <div className="eba-announcements__list">
             {filtered.map((item) => {
               const own = item.author_id === currentUserId;
+              const canPublish = own && item.status === "draft";
+              const canArchive = own && item.status === "published";
+              const expired = item.status === "published" && Boolean(item.expires_at && Date.parse(item.expires_at) <= Date.parse(now));
               const values: AnnouncementPayload = {
                 title: item.title,
                 body: item.body,
@@ -262,40 +272,21 @@ export function AnnouncementManager({
                 expires_at: item.expires_at,
               };
               return (
-                <article key={item.id} className="eba-announcements__record">
-                  <div className="eba-announcements__record-heading">
-                    <div>
-                      <span
-                        className={`eba-announcements__badge eba-announcements__badge--${item.status}`}
-                      >
-                        {item.status}
-                      </span>
-                      <h2>{item.title}</h2>
-                    </div>
-                    <span className="eba-announcements__revision">Revision {item.revision}</span>
+                <article key={item.id} className="eba-announcements__record eba-announcements__management-row">
+                  <div className="eba-announcements__row-title-group">
+                    <span className={`eba-announcements__badge eba-announcements__badge--${expired ? "expired" : item.status}`}>{expired ? "Expired" : item.status}</span>
+                    <h2>{item.title}</h2>
                   </div>
                   <p className="eba-announcements__excerpt">{excerpt(item.body)}</p>
-                  <div className="eba-announcements__metadata">
-                    <span>
-                      Author<strong>{item.author_name}</strong>
-                    </span>
-                    <span>
-                      Audience<strong>{audienceLabel(item)}</strong>
-                    </span>
-                    {item.published_at && (
-                      <span>
-                        Published<strong>{dateTime.format(new Date(item.published_at))}</strong>
-                      </span>
-                    )}
-                    {item.expires_at && (
-                      <span>
-                        Expires<strong>{dateTime.format(new Date(item.expires_at))}</strong>
-                      </span>
-                    )}
+                  <div className="eba-announcements__row-meta-group">
+                    <span className="eba-announcements__row-audience">{audienceLabel(item)}</span>
+                    <span className="eba-announcements__row-date">{item.published_at ? dateTime.format(new Date(item.published_at)) : "Not published"}</span>
                   </div>
+                  <span className="eba-announcements__row-mobile-meta">{audienceLabel(item)} · {item.published_at ? dateTime.format(new Date(item.published_at)) : "Not published"}</span>
                   <div className="eba-announcements__row-actions">
                     <button
                       type="button"
+                      className="eba-announcements__row-control"
                       onClick={(event) => {
                         previewFromEditor.current = false;
                         open("preview", event.currentTarget, item, values);
@@ -303,47 +294,28 @@ export function AnnouncementManager({
                     >
                       View
                     </button>
+                    {item.status === "published" && <Link className="eba-announcements__row-control" href={`/dashboard/announcements/${item.id}/recipients?revision=${item.revision}`}>Track recipients</Link>}
                     {own && item.status !== "archived" && (
-                      <button
-                        type="button"
-                        onClick={(event) => open("edit", event.currentTarget, item, values)}
-                      >
+                      <button type="button" className="eba-announcements__row-control" onClick={(event) => open("edit", event.currentTarget, item, values)}>
                         Edit
                       </button>
                     )}
-                    {own && item.status === "draft" && (
-                      <button
-                        type="button"
-                        className="eba-announcements__action-primary"
-                        onClick={(event) => open("publish", event.currentTarget, item, values)}
-                      >
-                        Publish
-                      </button>
-                    )}
-                    {own && item.status === "published" && (
-                      <button
-                        type="button"
-                        onClick={(event) => open("archive", event.currentTarget, item, values)}
-                      >
-                        Archive
-                      </button>
-                    )}
+                    {(canPublish || canArchive) && <details className="eba-announcements__row-menu">
+                      <summary aria-label={`More actions for ${item.title}`}>More</summary>
+                      <div className="eba-announcements__row-menu-items">
+                        {canPublish && <button type="button" onClick={(event) => {
+                          const summary = event.currentTarget.closest("details")?.querySelector("summary") ?? event.currentTarget;
+                          event.currentTarget.closest("details")?.removeAttribute("open");
+                          open("publish", summary, item, values);
+                        }}>Publish</button>}
+                        {canArchive && <button type="button" onClick={(event) => {
+                          const summary = event.currentTarget.closest("details")?.querySelector("summary") ?? event.currentTarget;
+                          event.currentTarget.closest("details")?.removeAttribute("open");
+                          open("archive", summary, item, values);
+                        }}>Archive</button>}
+                      </div>
+                    </details>}
                   </div>
-                  {item.audit.length > 0 && (
-                    <details className="eba-announcements__audit">
-                      <summary>Audit trail</summary>
-                      <ul>
-                        {item.audit.map((event, index) => (
-                          <li key={`${event.created_at}:${index}`}>
-                            {event.action.replaceAll("_", " ")} ·{" "}
-                            {event.actor_id === item.author_id ? "author" : "manager"} ·{" "}
-                            {dateTime.format(new Date(event.created_at))} · revision{" "}
-                            {event.revision}
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
                 </article>
               );
             })}
@@ -375,7 +347,7 @@ export function AnnouncementManager({
             </span>
             <h2 id="announcement-panel-title">
               {screen === "preview"
-                ? "Preview announcement"
+                  ? "Announcement details"
                 : screen === "publish"
                   ? "Publish announcement?"
                   : screen === "archive"
@@ -526,6 +498,21 @@ export function AnnouncementManager({
             <div className="eba-announcement-prompt__body">
               {form.body || "Your message will appear here."}
             </div>
+            {record && <section className="eba-announcements__details" aria-label="Announcement details">
+              <dl>
+                <div><dt>Author</dt><dd>{record.author_name}</dd></div>
+                <div><dt>Revision</dt><dd>{record.revision}</dd></div>
+                <div><dt>Audience</dt><dd>{audienceLabel(record)}</dd></div>
+                <div><dt>Published</dt><dd>{record.published_at ? dateTime.format(new Date(record.published_at)) : "Not published"}</dd></div>
+                <div><dt>Expiry</dt><dd>{record.expires_at ? dateTime.format(new Date(record.expires_at)) : "No expiry"}</dd></div>
+              </dl>
+              {record.audit.length > 0 && <details className="eba-announcements__audit">
+                <summary>Audit trail</summary>
+                <ul>{record.audit.map((event, index) => <li key={`${event.created_at}:${index}`}>
+                  {event.action.replaceAll("_", " ")} · {event.actor_id === record.author_id ? "author" : "manager"} · {dateTime.format(new Date(event.created_at))} · revision {event.revision}
+                </li>)}</ul>
+              </details>}
+            </section>}
             <div className="eba-announcement-prompt__sender">
               <span>
                 From <strong>EBA Hub</strong>

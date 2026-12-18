@@ -13,6 +13,13 @@ export function AnnouncementPrompt() {
   const [item,setItem]=useState<Item|null>(null); const [error,setError]=useState(""); const [saving,setSaving]=useState(false);
   const dialog=useRef<HTMLDialogElement>(null); const restore=useRef<HTMLElement|null>(null); const busy=useRef(false);
   const itemRef=useRef<Item|null>(null);
+  const viewed=useRef("");
+  const recordView=useCallback((announcement:Item)=>{
+    const key=`${announcement.id}:${announcement.revision}`;
+    if(viewed.current===key)return;
+    viewed.current=key;
+    void fetch("/dashboard/announcements/api/view",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:announcement.id,revision:announcement.revision})}).catch(()=>undefined);
+  },[]);
   const fetchNext=useCallback(async()=>{
     if(busy.current||document.visibilityState==="hidden")return;
     busy.current=true;
@@ -23,19 +30,19 @@ export function AnnouncementPrompt() {
       if(!payload.announcement&&dialog.current?.open){dialog.current.close();requestAnimationFrame(()=>restore.current?.focus());}
       itemRef.current=payload.announcement;setItem(payload.announcement);
       if(payload.announcement)requestAnimationFrame(()=>{
-        if(itemRef.current&&!blocked()&&dialog.current&&!dialog.current.open){restore.current=document.activeElement instanceof HTMLElement?document.activeElement:null;dialog.current.showModal();}
+        if(itemRef.current&&!blocked()&&dialog.current&&!dialog.current.open){restore.current=document.activeElement instanceof HTMLElement?document.activeElement:null;dialog.current.showModal();recordView(itemRef.current);}
       });
     } catch { setError("Announcements are temporarily unavailable."); }
     finally {busy.current=false;}
-  },[]);
+  },[recordView]);
   useEffect(()=>{
     const initial=window.setTimeout(()=>void fetchNext(),0); const interval=window.setInterval(()=>void fetchNext(),15000);
-    const check=()=>{if(itemRef.current&&!blocked()&&dialog.current&&!dialog.current.open){restore.current=document.activeElement instanceof HTMLElement?document.activeElement:null;dialog.current.showModal();}};
+    const check=()=>{if(itemRef.current&&!blocked()&&dialog.current&&!dialog.current.open){restore.current=document.activeElement instanceof HTMLElement?document.activeElement:null;dialog.current.showModal();recordView(itemRef.current);}};
     const retry=()=>void fetchNext(); const free=()=>window.setTimeout(check,250);
     document.addEventListener("visibilitychange",retry); window.addEventListener("focus",retry); document.addEventListener("focusout",free);
     const observer=new MutationObserver(check); observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["open","data-announcement-block"]});
     check(); return()=>{clearTimeout(initial);clearInterval(interval);document.removeEventListener("visibilitychange",retry);window.removeEventListener("focus",retry);document.removeEventListener("focusout",free);observer.disconnect();};
-  },[fetchNext]);
+  },[fetchNext,recordView]);
   async function acknowledge(){
     if(!item||saving)return;setSaving(true);setError("");
     try{

@@ -9,13 +9,13 @@ import {
   meetingDate,
   meetingTime,
   viewRange,
-  type CalendarView,
   type Directory,
   type Meeting,
 } from "./model";
 import { MeetingDialog } from "./meeting-dialog";
 import { MeetStatus } from "./meet-status";
 import { useMeetingClock } from "./use-meeting-clock";
+import { PersonalCalendarEntries } from "./personal-entries";
 
 type CalendarData = {
   meetings: Meeting[];
@@ -31,6 +31,7 @@ export function CalendarClient({
   canEnd = false,
   canSchedule = true,
   canEditMeetings = true,
+  role,
 }: {
   userId: string;
   initial: CalendarData;
@@ -39,10 +40,13 @@ export function CalendarClient({
   canEnd?: boolean;
   canSchedule?: boolean;
   canEditMeetings?: boolean;
+  role: "CEO" | "Admin" | "HOD" | "Employee";
 }) {
   const now = useMeetingClock();
   const router = useRouter();
-  const [view, setView] = useState<CalendarView>("week"),
+  const [rangeMode, setRangeMode] = useState<"week" | "upcoming">("week"),
+    [displayMode, setDisplayMode] = useState<"week" | "agenda">("week"),
+    [weekStart, setWeekStart] = useState(() => viewRange("week").start),
     [data, setData] = useState(initial),
     [refreshKey, setRefreshKey] = useState(0);
   const [dialog, setDialog] = useState<Meeting | "create" | null>(null),
@@ -51,6 +55,13 @@ export function CalendarClient({
   const detailRequest = useRef<AbortController | null>(null);
   const [savedMeetingId, setSavedMeetingId] = useState<string | null>(null);
   useEffect(() => {
+    const mobile = window.matchMedia("(max-width: 48rem)");
+    const applyDefault = () => setDisplayMode(mobile.matches ? "agenda" : "week");
+    applyDefault();
+    mobile.addEventListener("change", applyDefault);
+    return () => mobile.removeEventListener("change", applyDefault);
+  }, []);
+  useEffect(() => {
     let active = true,
       busy = false;
     const controller = new AbortController();
@@ -58,7 +69,8 @@ export function CalendarClient({
       if (busy || document.hidden) return;
       busy = true;
       try {
-        const response = await fetch(`/dashboard/calendar/api?view=${view}`, {
+        const apiView = rangeMode === "upcoming" ? "upcoming" : "week";
+        const response = await fetch(`/dashboard/calendar/api?view=${apiView}&date=${weekStart}`, {
           cache: "no-store",
           signal: controller.signal,
         });
@@ -86,7 +98,7 @@ export function CalendarClient({
       window.removeEventListener("focus", resume);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [view, refreshKey]);
+  }, [rangeMode, weekStart, refreshKey]);
   const openMeeting = useCallback(async (id: string) => {
     detailRequest.current?.abort();
     const controller = new AbortController();
@@ -154,10 +166,20 @@ export function CalendarClient({
       window.removeEventListener("focus", refresh);
     };
   }, [detailId]);
-  const range = viewRange(view),
-    today = lagosDate();
+  const range = viewRange(rangeMode === "upcoming" ? "upcoming" : "week", new Date(now), weekStart),
+    today = lagosDate(new Date(now));
   const days = Array.from({ length: 7 }, (_, index) => addDays(range.start, index));
   const canAdd = canSchedule && data.ready && directory.ready;
+  const dateLabel = (day: string) => new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric",
+  }).format(new Date(day + "T12:00:00+01:00"));
+  const dayMeetings = (day: string) => data.meetings.filter((meeting) =>
+    new Date(meeting.starts_at) < new Date(lagosToISO(addDays(day, 1) + "T00:00")) &&
+    new Date(meeting.ends_at) > new Date(lagosToISO(day + "T00:00")),
+  );
+  const agendaDays = rangeMode === "upcoming"
+    ? [...new Set(data.meetings.map((meeting) => lagosDate(new Date(meeting.starts_at))))]
+    : days;
   const entry = (meeting: Meeting) => (
     <div className="cal-meeting-wrap" key={meeting.id}>
       <button
@@ -172,10 +194,6 @@ export function CalendarClient({
           {meetingTime(meeting.starts_at)}–{meetingTime(meeting.ends_at)}
         </span>
         <strong>{meeting.title}</strong>
-        <span>
-          {meeting.organizer_id === userId ? "Organizing" : "Invited"}
-          {meeting.frequency === "weekly" ? " · Weekly" : ""}
-        </span>
       </button>
       <MeetStatus meeting={meeting} compact now={now} />
     </div>
@@ -183,59 +201,43 @@ export function CalendarClient({
   return (
     <section className="eba-calendar" aria-labelledby="calendar-title">
       <header className="cal-heading">
-        <div>
-          <h1 id="calendar-title">Calendar</h1>
-          <p>Good work starts with time together.</p>
-        </div>
-        <button
-          type="button"
-          className="cal-primary"
-          disabled={!canAdd}
-          onClick={() => {
-            setNotice("");
-            setDialog("create");
-          }}
-        >
-          ＋ Add Meeting
-        </button>
+        <h1 id="calendar-title">Calendar</h1>
+        {canSchedule && <button type="button" className="cal-primary" disabled={!canAdd} onClick={() => {
+          setNotice(""); setDialog("create");
+        }}>＋ Add meeting</button>}
       </header>
-      <div className="cal-toolbar">
-        <nav aria-label="Calendar views">
-          {(
-            [
-              ["week", "This Week"],
-              ["next", "Next Week"],
-              ["upcoming", "Upcoming"],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={view === key}
-              onClick={() => setView(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-        <span>Africa/Lagos · WAT (UTC+1)</span>
-        <button
-          className="cal-refresh"
-          type="button"
-          onClick={() => {
-            setRefreshKey((value) => value + 1);
-            router.refresh();
-          }}
-        >
-          Refresh
-        </button>
+      <div className="cal-toolbar" aria-label="Calendar controls">
+        <div className="cal-toolbar__period">
+          <button className="cal-control" type="button" onClick={() => {
+            setRangeMode("week"); setWeekStart(viewRange("week").start);
+          }}>Today</button>
+          <button className="cal-arrow" type="button" aria-label="Previous week" title="Previous week" onClick={() => {
+            setRangeMode("week"); setWeekStart((day) => addDays(day, -7));
+          }}>‹</button>
+          <button className="cal-arrow" type="button" aria-label="Next week" title="Next week" onClick={() => {
+            setRangeMode("week"); setWeekStart((day) => addDays(day, 7));
+          }}>›</button>
+          <strong className="cal-toolbar__range">{rangeMode === "upcoming" ? "Upcoming meetings" : `${dateLabel(range.start)} – ${dateLabel(addDays(range.start, 6))}`}</strong>
+        </div>
+        <div className="cal-toolbar__tools">
+          <nav className="cal-layout-tabs" aria-label="Calendar layout">
+            <button type="button" aria-pressed={displayMode === "week" && rangeMode === "week"} onClick={() => {
+              setRangeMode("week"); setDisplayMode("week");
+            }}>Week</button>
+            <button type="button" aria-pressed={displayMode === "agenda"} onClick={() => setDisplayMode("agenda")}>Agenda</button>
+          </nav>
+          <button className="cal-upcoming-link" type="button" aria-pressed={rangeMode === "upcoming"} onClick={() => {
+            setRangeMode("upcoming"); setDisplayMode("agenda");
+          }}>Upcoming</button>
+          <span className="cal-timezone">Lagos time</span>
+          <button className="cal-refresh cal-refresh--icon" type="button" aria-label="Refresh calendar" title="Refresh calendar" onClick={() => {
+            setRefreshKey((value) => value + 1); router.refresh();
+          }}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6.2 6.2 0 0 0-10.8-2L3.5 8M3.5 4.5V8H7M4 12a6.2 6.2 0 0 0 10.8 2l1.7-2M16.5 15.5V12H13"/></svg></button>
+        </div>
       </div>
-      {(!data.ready || !directory.ready) && (
-        <p className="cal-alert" role="status">
-          {data.error ??
-            "Calendar staff directory setup pending. Confirm the migration and server configuration."}
-        </p>
-      )}
+      {data.error ? <p className="cal-alert" role="alert">{data.error}</p>
+        : !data.ready ? <p className="cal-loading" role="status">Loading calendar…</p>
+        : !directory.ready ? <p className="cal-alert" role="status">Staff directory is temporarily unavailable.</p> : null}
       {notice && (
         <div className="cal-notice" role="status">
           {notice}
@@ -250,94 +252,21 @@ export function CalendarClient({
           )}
         </div>
       )}
-      <div className="cal-range">
-        <h2>
-          {view === "upcoming"
-            ? "Coming up"
-            : `${meetingDate(range.from)} – ${meetingDate(new Date(+new Date(range.to) - 1).toISOString())}`}
-        </h2>
-        <span>
-          {data.meetings.length} meeting{data.meetings.length === 1 ? "" : "s"}
-          {data.truncated ? " · first 200 shown" : ""}
-        </span>
+      {data.ready && <p className="cal-count">{data.meetings.length} meeting{data.meetings.length === 1 ? "" : "s"}{data.truncated ? " · first 200 shown" : ""}</p>}
+      {(role === "Employee" || role === "HOD") && <PersonalCalendarEntries role={role} />}
+      {data.ready && !data.meetings.length && <p className="cal-empty-inline">No meetings in this period.</p>}
+      <div className="cal-week" data-active={displayMode === "week" && rangeMode === "week"}>
+        {days.map((day) => <section key={day} className="cal-day" data-today={day === today} aria-label={meetingDate(day + "T12:00:00+01:00")}>
+          <header><span>{new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", weekday: "short" }).format(new Date(day + "T12:00:00+01:00"))}</span><strong>{day.slice(-2)}</strong>{day === today && <small>Today</small>}</header>
+          <div>{dayMeetings(day).map(entry)}</div>
+        </section>)}
       </div>
-      {view === "upcoming" ? (
-        <div className="cal-upcoming">
-          {data.meetings.length ? (
-            data.meetings.map((meeting) => (
-              <article key={meeting.id}>
-                <div className="cal-date-tile">
-                  <span>
-                    {new Intl.DateTimeFormat("en-GB", {
-                      timeZone: "Africa/Lagos",
-                      month: "short",
-                    }).format(new Date(meeting.starts_at))}
-                  </span>
-                  <strong>{lagosDate(new Date(meeting.starts_at)).slice(-2)}</strong>
-                </div>
-                {entry(meeting)}
-              </article>
-            ))
-          ) : (
-            <div className="cal-empty">
-              <span aria-hidden="true">▦</span>
-              <h3>Room for what’s next.</h3>
-              <p>
-                No upcoming meetings. Scheduled and imported workspace meetings will appear here.
-              </p>
-              <button
-                type="button"
-                className="cal-primary"
-                disabled={!canAdd}
-                onClick={() => setDialog("create")}
-              >
-                Add Meeting
-              </button>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="cal-week">
-          {days.map((day) => (
-            <section
-              key={day}
-              className="cal-day"
-              data-today={day === today}
-              aria-label={meetingDate(day + "T12:00:00+01:00")}
-            >
-              <header>
-                <span>
-                  {new Intl.DateTimeFormat("en-GB", {
-                    timeZone: "Africa/Lagos",
-                    weekday: "short",
-                  }).format(new Date(day + "T12:00:00+01:00"))}
-                </span>
-                <strong>{day.slice(-2)}</strong>
-                {day === today && <small>Today</small>}
-              </header>
-              <div>
-                {data.meetings
-                  .filter(
-                    (meeting) =>
-                      new Date(meeting.starts_at) <
-                        new Date(lagosToISO(addDays(day, 1) + "T00:00")) &&
-                      new Date(meeting.ends_at) > new Date(lagosToISO(day + "T00:00")),
-                  )
-                  .map(entry)}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
-      <p className="cal-footer">
-        {canSchedule
-          ? "Every meeting is visible to active CEO and Admin accounts."
-          : "You can view meetings where you are the organizer or an explicitly listed attendee."}{" "}
-        Join links appear after Google Meet preparation succeeds. Recording requires an eligible
-        host/co-host to join. Private in-app reminders: 1 hour, 10 minutes and at start, once
-        reminder setup is applied. Department group delivery pending. Closed browsers are not
-        guaranteed alerts.
-      </p>
+      <div className="cal-agenda" data-active={displayMode === "agenda" || rangeMode === "upcoming"}>
+        {agendaDays.map((day) => <section className="cal-agenda__day" key={day} data-today={day === today}>
+          <h2><span>{new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", weekday: "long" }).format(new Date(day + "T12:00:00+01:00"))}</span>{dateLabel(day)}{day === today && <small>Today</small>}</h2>
+          <div>{dayMeetings(day).map(entry)}</div>
+        </section>)}
+      </div>
       {dialog !== null && (
         <MeetingDialog
           key={typeof dialog === "string" ? "create" : dialog.id + ":" + dialog.version}
@@ -345,6 +274,7 @@ export function CalendarClient({
           userId={userId}
           canEnd={canEnd}
           canEdit={canEditMeetings}
+          role={role}
           directory={directory}
           onClose={() => setDialog(null)}
           onReload={() => {

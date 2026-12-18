@@ -15,7 +15,7 @@ export async function GET() {
   const result=await admin.rpc("calendar_reconcile_required_participants",{p_actor:auth.user.id,p_apply:false});
   if(result.error){
     logReconciliationRpcError("preview",result.error.code);
-    return Response.json({error:"Reconciliation preview is unavailable. Confirm the required-participants migration, then retry."},{status:503,headers:calendarHeaders});
+    return Response.json({error:"Reconciliation preview is unavailable. Try again later."},{status:503,headers:calendarHeaders});
   }
   return Response.json({preview:result.data},{headers:calendarHeaders});
 }

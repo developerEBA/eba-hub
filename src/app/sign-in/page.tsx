@@ -18,9 +18,6 @@ export default function StaffSignIn() {
         <nav className="eba-access__links" aria-label="Staff sign-in navigation">
           <Link href="/">Back to home</Link>
         </nav>
-        <div className="eba-access__client">
-          <Link href="/client/sign-in">Client Portal</Link>
-        </div>
       </section>
     </main>
   );

@@ -1113,6 +1113,13 @@
   font-size: 0.8rem;
   white-space: nowrap;
 }
+.lounge-invitation__status { margin:.2rem 0 0; font-size:.72rem!important; font-weight:700; }
+.lounge-invitation__status[data-status="declined"],.lounge-invitation__status[data-status="expired"] { color:#805514; }
+.lounge-invitation__status[data-status="accepted"] { color:#246443; }
+.lounge-invitation__actions { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+.lounge-invitation__actions button { min-height:2.35rem; padding:.45rem .75rem; border:1px solid #b9c8bc; border-radius:.55rem; background:#fff; color:#254636; font:inherit; font-size:.78rem; font-weight:600; cursor:pointer; }
+.lounge-invitation__actions button:disabled { opacity:.55; cursor:not-allowed; }
+.lounge-invitation__actions button:focus-visible { outline:2px solid #b38a16; outline-offset:2px; }
 .lounge-intro {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(17rem, 1fr);
@@ -1517,7 +1524,7 @@
   .lounge-invitation__art .lounge-art {
     height: 2.6rem;
   }
-  .lounge-invitation > a {
+  .lounge-invitation > a,.lounge-invitation__actions {
     width: 100%;
     justify-content: center;
   }
@@ -2157,3 +2164,10 @@
     font-size: 0.4rem;
   }
 }
+
+.lounge-participant-picker { display: grid; gap: 0.45rem; max-height: 16rem; overflow: auto; padding: 0.75rem; border: 1px solid var(--line, #dfe4dc); border-radius: 0.75rem; }
+.lounge-participant-picker label { display: flex; align-items: center; gap: 0.55rem; padding: 0.35rem 0; }
+.lounge-participant-picker input { width: auto; }
+.lounge-invitations__empty { margin: 0; color: var(--muted, #647067); }
+.lounge-invitations .lounge-notice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+@media (max-width: 40rem) { .lounge-invitations .lounge-notice { align-items: flex-start; flex-direction: column; } }

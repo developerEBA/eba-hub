@@ -33,8 +33,8 @@ export function InvitationForm() {
       <p className="staff-eyebrow">ENI BRAND ARCHITECT</p>
       <h1>Accept your staff invitation</h1>
       <p>
-        This invitation verifies its bound company email account. Employee and HOD dashboards are
-        not released.
+        This invitation verifies your company email. After acceptance, your dashboard opens
+        according to the access granted to your account.
       </p>
       <form
         onSubmit={async (e) => {
@@ -47,11 +47,15 @@ export function InvitationForm() {
             const response = await fetch("/staff/invitation/api", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ ...secret.current, password: values.get("password") }),
+                body: JSON.stringify({ ...secret.current, password: values.get("password"), passwordConfirmation: values.get("passwordConfirmation") }),
                 signal: AbortSignal.timeout(25000),
               }),
               result = await response.json();
             setMessage(result.message ?? result.error ?? "Acceptance unavailable.");
+            if ([404, 409, 410].includes(response.status)) {
+              secret.current = null;
+              setReady(false);
+            }
             if (response.ok) {
               secret.current = null;
               setReady(false);
@@ -65,7 +69,7 @@ export function InvitationForm() {
           }
         }}
       >
-        {newAccount && (
+        {newAccount && <>
           <label>
             Choose your account password
             <input
@@ -79,11 +83,12 @@ export function InvitationForm() {
             />
             <small>12–128 characters. Never share your password.</small>
           </label>
-        )}
-        <p>
-          Only continue if this link was privately delivered to you for your own @enibrand.com
-          account. It cannot be reassigned to another identity.
-        </p>
+          <label>
+            Confirm your account password
+            <input type="password" name="passwordConfirmation" autoComplete="new-password" minLength={12} maxLength={128} required disabled={pending || !ready} />
+          </label>
+        </>}
+        <p>Only continue if this link was privately delivered to you for your own company email account. It cannot be reassigned to another identity.</p>
         <button className="staff-primary" type="submit" disabled={!ready || pending}>
           {pending ? "Verifying…" : "Verify and accept invitation"}
         </button>

@@ -1,0 +1,23 @@
+- main [ref=f7e4]:
+  - generic [ref=f7e6]:
+    - generic [ref=f7e7]:
+      - button "☰ Open menu" [ref=f7e9] [cursor=pointer]:
+        - text: ☰
+        - generic [ref=f7e10]: Open menu
+      - generic [ref=f7e11]:
+        - paragraph [ref=f7e12]: EBA HUB
+        - heading "Welcome to EBA Hub" [level=1] [ref=f7e13]
+        - paragraph [ref=f7e14]: Your workspace, at a glance.
+    - generic [ref=f7e15]:
+      - group [ref=f7e17]:
+        - generic "Notifications, 3 unread" [ref=f7e18] [cursor=pointer]: "3"
+      - generic [ref=f7e22]:
+        - heading "Today’s Focus" [level=2] [ref=f7e23]
+        - paragraph [ref=f7e24]: Review pending items and upcoming work.
+  - generic [ref=f7e25]:
+    - article [ref=f7e26]:
+      - heading "Projects" [level=2] [ref=f7e27]
+      - paragraph [ref=f7e28]: Assigned tasks
+    - article [ref=f7e29]:
+      - heading "Upcoming meetings" [level=2] [ref=f7e30]
+      - paragraph [ref=f7e31]: Meeting summary

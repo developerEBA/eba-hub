@@ -1,0 +1,10 @@
+- generic [active] [ref=f4e1]:
+  - status [ref=f4e3]:
+    - paragraph [ref=f4e11]: Loading EBA Hub…
+  - button "Open Next.js Dev Tools" [ref=f4e17] [cursor=pointer]:
+    - generic [ref=f4e20]:
+      - text: Compiling
+      - generic [ref=f4e21]:
+        - generic [ref=f4e22]: .
+        - generic [ref=f4e23]: .
+        - generic [ref=f4e24]: .

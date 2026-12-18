@@ -1,0 +1,13 @@
+- generic [ref=f2e2]:
+  - generic [ref=f2e52] [cursor=pointer]
+  - generic [ref=f2e30]:
+    - banner [ref=f2e31]:
+      - button "Open dashboard navigation" [expanded] [active] [ref=f2e32] [cursor=pointer]:
+        - text: ☰
+        - generic [ref=f2e33]: Open menu
+      - button "Notifications" [ref=f2e35] [cursor=pointer]: 🔔
+    - main [ref=f2e36]:
+      - generic [ref=f2e37]:
+        - heading "Projects" [level=1] [ref=f2e38]
+        - paragraph [ref=f2e39]: Sidebar layout preview using the shared dashboard stylesheet.
+        - paragraph [ref=f2e40]: Dashboard content resizes beside the sidebar. Resize this page to check mobile overlay behavior.

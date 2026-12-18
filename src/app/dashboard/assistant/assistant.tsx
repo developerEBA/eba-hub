@@ -3,9 +3,9 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { dashboardNavigation, navigationForRole } from "../navigation";
+import { navigationForRole, type DashboardSection } from "../navigation";
 
-type Kind = "welcome" | "approvals" | "meetings" | "pages" | "help";
+type Kind = "welcome" | "approvals" | "meetings" | "projects" | "requests" | "pages" | "help";
 type Approval = {
   id?: string;
   title: string;
@@ -14,6 +14,8 @@ type Approval = {
   submitted_at: string;
 };
 type Meeting = { id: string; title: string; starts_at: string; ends_at: string };
+type Project = { task_id: string; title: string; status: string; due_date: string | null };
+type Request = { id: string; title: string; request_type: string; department: string; status: string; submitted_at: string };
 
 const approvalLabels: Record<string, string> = {
   graphics: "Graphics design",
@@ -24,7 +26,7 @@ const approvalLabels: Record<string, string> = {
   absence: "Absence notice",
 };
 
-const navigationHelp: Record<(typeof dashboardNavigation)[number]["key"], string> = {
+const navigationHelp: Record<DashboardSection, string> = {
   overview: "Your dashboard overview and workspace summary.",
   projects: "Browse current project plans and their progress.",
   approvals: "Review pending requests and submissions. Decisions are made on that protected page.",
@@ -37,11 +39,23 @@ const navigationHelp: Record<(typeof dashboardNavigation)[number]["key"], string
   insights:
     "Review monthly Employee of the Month, Best Teamwork and Most Improved Employee awards. CEO and Admin nominate and review independently; reviews stay private until both submit and agree. Only an active CEO can publish. Activity statistics are unavailable until work tracking records verified contributors and completion dates.",
   games: "Open the workspace games area.",
+  "employee-requests": "Submit your own request and track its saved status and review feedback.",
   settings:
     "Manage workspace settings. Only an Admin can change staff access or manage the Google connection.",
 };
 
-export function EbaAssistant({ role }: { role: "CEO" | "Admin" | "HOD" }) {
+const employeeNavigationHelp: Partial<Record<DashboardSection, string>> = {
+  overview: "Review your personal workspace summary.",
+  announcements: "Read published company and currently assigned department announcements, and review acknowledgement history.",
+  projects: "View your assigned work, update permitted progress, and create personal tasks.",
+  approvals: "Submit your own requests and review their saved decisions and private attachments.",
+  connect: "Use EBA General, your assigned department rooms, and direct messages in rooms you participate in.",
+  calendar: "View and join meetings where you are an explicit participant.",
+  games: "Join open rooms or games you have been invited to. Game rules are checked on the server.",
+  settings: "Manage your own profile and account details.",
+};
+
+export function EbaAssistant({ role, employeeCalendarAvailable = false }: { role: "CEO" | "Admin" | "HOD" | "Employee"; employeeCalendarAvailable?: boolean }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<Kind>("welcome");
   const [loading, setLoading] = useState(false);
@@ -50,6 +64,8 @@ export function EbaAssistant({ role }: { role: "CEO" | "Admin" | "HOD" }) {
     null,
   );
   const [meetings, setMeetings] = useState<{ items: Meeting[]; truncated: boolean } | null>(null);
+  const [projects, setProjects] = useState<{ count: number; items: Project[] } | null>(null);
+  const [requests, setRequests] = useState<{ count: number; items: Request[] } | null>(null);
   const [blocked, setBlocked] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -104,7 +120,7 @@ export function EbaAssistant({ role }: { role: "CEO" | "Admin" | "HOD" }) {
     window.requestAnimationFrame(() => launcher.current?.focus());
   }, []);
 
-  const load = useCallback(async (kind: "approvals" | "meetings") => {
+  const load = useCallback(async (kind: "approvals" | "meetings" | "projects" | "requests") => {
     const token = ++generation.current;
     setView(kind);
     setLoading(true);
@@ -123,11 +139,15 @@ export function EbaAssistant({ role }: { role: "CEO" | "Admin" | "HOD" }) {
           count: Number.isInteger(body.count) ? body.count : null,
           items: Array.isArray(body.items) ? body.items : [],
         });
-      else
+      else if (kind === "meetings")
         setMeetings({
           items: Array.isArray(body.meetings) ? body.meetings : [],
           truncated: Boolean(body.truncated),
         });
+      else if (kind === "projects")
+        setProjects({ count: Number.isInteger(body.count) ? body.count : 0, items: Array.isArray(body.items) ? body.items : [] });
+      else
+        setRequests({ count: Number.isInteger(body.count) ? body.count : 0, items: Array.isArray(body.items) ? body.items : [] });
     } catch (cause) {
       if (token === generation.current)
         setError(
@@ -217,12 +237,14 @@ export function EbaAssistant({ role }: { role: "CEO" | "Admin" | "HOD" }) {
             <>
               <p className="eba-assistant__welcome">Hello! What would you like help with?</p>
               <div className="eba-assistant__choices">
-                <button type="button" onClick={() => void load("approvals")}>
-                  Pending approvals <span>›</span>
-                </button>
-                <button type="button" onClick={() => void load("meetings")}>
-                  Upcoming meetings <span>›</span>
-                </button>
+                {role === "Employee" ? <>
+                  <button type="button" onClick={() => void load("projects")}>My projects <span>›</span></button>
+                  <button type="button" onClick={() => void load("requests")}>Approvals <span>›</span></button>
+                  {employeeCalendarAvailable && <button type="button" onClick={() => void load("meetings")}>Invited meetings <span>›</span></button>}
+                </> : <>
+                  <button type="button" onClick={() => void load("approvals")}>Pending approvals <span>›</span></button>
+                  <button type="button" onClick={() => void load("meetings")}>Upcoming meetings <span>›</span></button>
+                </>}
                 <button type="button" onClick={() => showView("pages")}>
                   Find a page <span>›</span>
                 </button>
@@ -232,7 +254,7 @@ export function EbaAssistant({ role }: { role: "CEO" | "Admin" | "HOD" }) {
               </div>
             </>
           )}
-          {view === "approvals" && (
+          {view === "approvals" && role !== "Employee" && (
             <section>
               <h3>{role === "HOD" ? "Assigned department approvals" : "Pending approvals"}</h3>
               {loading ? (
@@ -301,7 +323,28 @@ export function EbaAssistant({ role }: { role: "CEO" | "Admin" | "HOD" }) {
               )}
             </section>
           )}
-          {view === "meetings" && (
+          {view === "projects" && role === "Employee" && (
+            <section>
+              <h3>My projects</h3>
+              {loading ? <p role="status">Checking your assigned work…</p> : error ? <div className="eba-assistant__notice" role="alert"><p>{error}</p><button type="button" onClick={() => void load("projects")}>Retry</button></div> : projects && <>
+                <p>{projects.count} {projects.count === 1 ? "task" : "tasks"} assigned to you.</p>
+                {projects.items.length ? <ul className="eba-assistant__results">{projects.items.map((item) => <li key={item.task_id}><Link href="/dashboard/projects" onClick={close}><strong>{item.title}</strong><span>{item.status.replace(/_/g, " ")}{item.due_date ? ` · Due ${item.due_date}` : ""}</span></Link></li>)}</ul> : <p>No tasks are currently assigned to you.</p>}
+                <button type="button" className="eba-assistant__refresh" onClick={() => void load("projects")}>Refresh projects</button>
+                <Link className="eba-assistant__text-link" href="/dashboard/projects" onClick={close}>Open Projects</Link>
+              </>}
+            </section>
+          )}
+          {view === "requests" && role === "Employee" && (
+            <section>
+              <h3>My requests</h3>
+              {loading ? <p role="status">Checking your requests…</p> : error ? <div className="eba-assistant__notice" role="alert"><p>{error}</p><button type="button" onClick={() => void load("requests")}>Retry</button></div> : requests && <>
+                <p>{requests.count} {requests.count === 1 ? "request" : "requests"} submitted by you.</p>
+                {requests.items.length ? <ul className="eba-assistant__results">{requests.items.map((item) => <li key={item.id}><Link href={`/dashboard/requests?request=${encodeURIComponent(item.id)}`} onClick={close}><strong>{item.title}</strong><span>{item.status.replace(/_/g, " ")} · {date(item.submitted_at)}</span></Link></li>)}</ul> : <p>You have not submitted a request yet.</p>}
+                <Link className="eba-assistant__text-link" href="/dashboard/requests" onClick={close}>Open My requests</Link>
+              </>}
+            </section>
+          )}
+          {view === "meetings" && (role !== "Employee" || employeeCalendarAvailable) && (
             <section>
               <h3>Upcoming meetings</h3>
               {loading ? (
@@ -360,16 +403,17 @@ export function EbaAssistant({ role }: { role: "CEO" | "Admin" | "HOD" }) {
             <section>
               <h3>Find a page</h3>
               <ul className="eba-assistant__pages">
-                {navigationForRole(role).map((item) => (
+                {navigationForRole(role, employeeCalendarAvailable).map((item) => (
                   <li key={item.key}>
                     <Link href={item.href} onClick={close}>
                       <strong>{item.label}</strong>
-                      <span>{navigationHelp[item.key]}</span>
+                      <span>{role === "Employee" ? employeeNavigationHelp[item.key] : navigationHelp[item.key]}</span>
                     </Link>
                   </li>
                 ))}
+                {role === "Employee" && <li><Link href="/dashboard/approvals" onClick={close}><strong>Approvals</strong><span>Submit requests and review your own saved status.</span></Link></li>}
               </ul>
-              {role !== "HOD" && (
+              {role !== "HOD" && role !== "Employee" && (
                 <Link
                   className="eba-assistant__text-link"
                   href="/dashboard/insights?archive=recognition"
@@ -383,11 +427,17 @@ export function EbaAssistant({ role }: { role: "CEO" | "Admin" | "HOD" }) {
           {view === "help" && (
             <section>
               <h3>How to use EBA Hub</h3>
-              <ul className="eba-assistant__help">
+              {role === "Employee" ? <ul className="eba-assistant__help">
+                <li>Use Overview and Projects to review your own assigned work. Update progress only on tasks assigned to you.</li>
+                <li>Approvals shows your submissions and authorized review feedback. Management review queues are not available here.</li>
+                {employeeCalendarAvailable && <li>Calendar shows meetings where you are an explicit participant. Join eligibility is checked again by Calendar.</li>}
+                <li>Settings contains your own profile and account controls. Staff management and Google connection controls are not available.</li>
+                <li>This helper is read-only and does not change records or send messages.</li>
+              </ul> : <ul className="eba-assistant__help">
                 <li>
                   {role === "HOD"
-                    ? "Use the dashboard navigation for your assigned department workspace. Employee dashboards are not released."
-                    : "Use the dashboard navigation to open pages available to active CEO and Admin accounts. Employee dashboards are not released."}
+                    ? "Use the dashboard navigation for your assigned department workspace. Employees can use Overview, Projects and personal Settings."
+                    : "Use the dashboard navigation to open pages available to active CEO and Admin accounts. Employees can use Overview, Projects and personal Settings."}
                 </li>
                 <li>
                   Only Admin can change staff access. For monthly recognition, active CEO and Admin
@@ -413,6 +463,7 @@ export function EbaAssistant({ role }: { role: "CEO" | "Admin" | "HOD" }) {
                   email.
                 </li>
               </ul>
+              }
             </section>
           )}
         </div>

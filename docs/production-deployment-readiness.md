@@ -37,6 +37,9 @@ Only the two `NEXT_PUBLIC_` Supabase values are intentionally browser-visible.
 | `GOOGLE_ORGANIZER_EMAIL` | Required to use the existing Google organizer connection | Exact mailbox of the already-authorized organizer account. Preserve the current authorized identity; do not change accounts as part of deployment. |
 | `GOOGLE_TOKEN_ENCRYPTION_KEY` | Required to use the existing Google organizer connection | Canonical base64 encoding of 32 random bytes, stored only in the server secret manager. Keep the same key as existing encrypted Google credentials; changing it can make stored credentials unreadable. |
 | `CALENDAR_SYNC_SECRET` | Required before enabling production calendar scheduling | Random server-only bearer secret with at least 32 characters. Configure the same value in the scheduler's secret store. Do not put it in a URL, browser variable, or log. |
+| `WEB_PUSH_VAPID_PUBLIC_KEY` | Required for desktop Web Push | Public VAPID P-256 key, base64url encoded. Also provide it as `NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY` for the user-initiated subscription flow. |
+| `WEB_PUSH_VAPID_PRIVATE_KEY` | Required for desktop Web Push | Server-only base64url P-256 private scalar. Never expose it in a browser variable or logs. |
+| `WEB_PUSH_VAPID_SUBJECT` | Required for desktop Web Push | Monitored `mailto:` or HTTPS contact URI used by VAPID. |
 | `GOOGLE_IMPORT_OWNER_EMAIL` | Optional | Leave empty unless the existing explicit, verified Admin coordinator for Google imports is configured. It must not be inferred from a domain or attendees. |
 | `GOOGLE_MEET_CALL_ENDING_ENABLED` | Optional; keep `false` initially | Leave `false` until the exact organizer reauthorizes the optional Meet call-ending scope and hosted termination tests pass. `true` requests consent; it does not prove Google granted or supports the capability. |
 

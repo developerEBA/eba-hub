@@ -10,6 +10,7 @@ export async function accountActor() {
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) return null;
   const role: ActiveAccountRole | null = await getActiveAccountRole(client, data.user);
+  if (role === "Employee" && !data.user.email_confirmed_at) return null;
   return role ? { client, user: data.user, role } : null;
 }
 

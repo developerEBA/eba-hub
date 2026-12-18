@@ -22,6 +22,7 @@ export function MeetingDialog({
   onReload,
   canEnd = false,
   canEdit = true,
+  role = "CEO",
 }: {
   meeting: Meeting | null;
   userId: string;
@@ -31,6 +32,7 @@ export function MeetingDialog({
   onReload?: () => void;
   canEnd?: boolean;
   canEdit?: boolean;
+  role: "CEO" | "Admin" | "HOD" | "Employee";
 }) {
   const dialog = useRef<HTMLDialogElement>(null),
     requestId = useRef<string | null>(null);
@@ -294,11 +296,12 @@ export function MeetingDialog({
           )}
           <fieldset className="cal-attendees" disabled={pending}>
             <legend>Meeting participants</legend>
-            <p>
+            {role !== "HOD" && <p>
               Required participants are added automatically and cannot be removed: eligible active
               CEO, Admin and Communications HOD accounts. You’re included as organizer.
-            </p>
-            <div className="cal-required-participants">
+            </p>}
+            {role === "HOD" && <p>Only the organizer and selected participants are invited and reminded. Select active, verified company accounts, including people outside your department.</p>}
+            {role !== "HOD" && <div className="cal-required-participants">
               <strong>Required participants</strong>
               {requiredParticipants.length ? (
                 <ul>
@@ -322,9 +325,9 @@ export function MeetingDialog({
                     : "Required membership could not be loaded. Refresh the directory before scheduling."}
                 </p>
               )}
-            </div>
+            </div>}
             <div>
-              <strong>Additional invitations</strong>
+              <strong>{role === "HOD" ? "Selected participants" : "Additional invitations"}</strong>
               {directory.people
                 .filter((person) => person.user_id !== userId && !requiredIds.has(person.user_id))
                 .map((person) => (
@@ -338,7 +341,7 @@ export function MeetingDialog({
                     <span>
                       {person.display_name}
                       <small>
-                        {person.role === "ceo" ? "CEO" : person.role === "admin" ? "Admin" : "HOD"}
+                        {person.role === "ceo" ? "CEO" : person.role === "admin" ? "Admin" : person.role === "hod" ? "HOD" : "Employee"}
                       </small>
                     </span>
                   </label>
@@ -348,7 +351,7 @@ export function MeetingDialog({
               (person) => person.user_id !== userId && !requiredIds.has(person.user_id),
             ).length === 0 && <p>No additional eligible attendees are available.</p>}
           </fieldset>
-          <details className="cal-departments">
+          {role !== "HOD" && <details className="cal-departments">
             <summary>Invite by department</summary>
             {directory.departments.length ? (
               <fieldset disabled={pending}>
@@ -376,11 +379,11 @@ export function MeetingDialog({
                 assignments are added.
               </p>
             )}
-          </details>
+          </details>}
           <p className="cal-meet-status">
             {meeting
               ? "Google Calendar will update after you save."
-              : "Meet setup pending. Your online meeting is saved first, then prepared with Google Meet."}
+              : "Meeting saved. Google Meet is still being prepared."}
           </p>
           <footer className="cal-form__footer">
             <button type="button" disabled={pending} onClick={onClose}>
@@ -447,14 +450,14 @@ export function MeetingDialog({
             )}
             <MeetStatus
               meeting={meeting}
-              organizer={organizer && meeting.source !== "google"}
+              organizer={organizer && role !== "HOD" && role !== "Employee" && meeting.source !== "google"}
               onChanged={onReload}
             />
             {canEnd && <MeetingEndControls meeting={meeting} onChanged={onReload} />}
             <MeetingVisibility
               key={`${meeting.id}:${meeting.audience_version ?? 1}`}
               meeting={meeting}
-              canChange={organizer}
+              canChange={organizer && role !== "HOD" && role !== "Employee"}
               onChanged={onReload}
             />
             {meeting.status === "cancelled" && (

@@ -11,8 +11,8 @@ import {
 } from "./periods";
 import { recognitionPath } from "./recognition";
 
-type AwardType = "employee_month" | "teamwork_month" | "most_improved_month";
-const allowed: AwardType[] = ["employee_month", "teamwork_month", "most_improved_month"];
+type AwardType = "employee_month";
+const allowed: AwardType[] = ["employee_month"];
 function fields(form: FormData) {
   const type = form.get("award_type");
   const period = form.get("period_start");
@@ -43,8 +43,6 @@ export async function submitPeriodNomination(_previous: string | null, form: For
   const contributorIds = form
     .getAll("contributor_ids")
     .filter((entry): entry is string => typeof entry === "string");
-  const teamwork = target?.type.startsWith("teamwork_");
-  const mostImproved = target?.type === "most_improved_month";
   const what = value(form, "what_they_did"),
     collaboration = value(form, "collaboration"),
     beneficiaries = value(form, "who_benefited"),
@@ -57,28 +55,13 @@ export async function submitPeriodNomination(_previous: string | null, form: For
   } catch {
     evidenceUrl = null;
   }
-  const beforeDate = value(form, "before_date"),
-    afterDate = value(form, "after_date"),
-    beforeEvidence = value(form, "before_evidence"),
-    afterEvidence = value(form, "after_evidence");
   if (
     !target ||
     !/^\d{4}-\d{2}-\d{2}$/.test(evidenceDate) ||
     evidenceDate < target.period ||
     evidenceDate >= recognitionPeriodEnd(target.cadence, target.period) ||
     contributorIds.length !== new Set(contributorIds).size ||
-    (!teamwork && contributorIds.length !== 1) ||
-    (teamwork && contributorIds.length < 2) ||
-    (mostImproved &&
-      (!/^\d{4}-\d{2}-\d{2}$/.test(beforeDate) ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(afterDate) ||
-        beforeDate >= afterDate ||
-        afterDate < target.period ||
-        afterDate >= recognitionPeriodEnd(target.cadence, target.period) ||
-        !beforeEvidence ||
-        !afterEvidence ||
-        beforeEvidence.length > 1200 ||
-        afterEvidence.length > 1200)) ||
+    contributorIds.length !== 1 ||
     [what, collaboration, beneficiaries, results].some((text) => !text || text.length > 1500) ||
     !evidenceUrl ||
     evidenceUrl.protocol !== "https:" ||
@@ -98,10 +81,10 @@ export async function submitPeriodNomination(_previous: string | null, form: For
     p_beneficiaries: beneficiaries,
     p_results: results,
     p_evidence_url: evidenceUrl.href,
-    p_before_date: mostImproved ? beforeDate : null,
-    p_after_date: mostImproved ? afterDate : null,
-    p_before_evidence: mostImproved ? beforeEvidence : null,
-    p_after_evidence: mostImproved ? afterEvidence : null,
+    p_before_date: null,
+    p_after_date: null,
+    p_before_evidence: null,
+    p_after_evidence: null,
   });
   if (error || !data)
     return "Nomination was not saved. Check that this period is closed and all selected staff are active.";
@@ -141,7 +124,7 @@ export async function submitPeriodReview(_previous: string | null, form: FormDat
 
 export async function publishPeriodRecognition(_previous: string | null, form: FormData) {
   const { client, role } = await requireDashboardAccess();
-  if (role !== "CEO") return "Only an active CEO can publish a recognition result.";
+  if (role !== "CEO" && role !== "Admin") return "Only an active CEO or Admin can publish a recognition result.";
   const target = fields(form),
     raw = form.get("nomination_id"),
     nomination = raw === "no-award" ? null : typeof raw === "string" ? raw : undefined;

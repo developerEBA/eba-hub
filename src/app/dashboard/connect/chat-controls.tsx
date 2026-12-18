@@ -3,10 +3,11 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { openDirectMessage, readConnectChat, sendConnectMessage } from "./actions";
+import { openDirectMessage, readConnectChat, sendConnectMessage, setConnectChatActive } from "./actions";
 import type { ConnectProfile } from "./model";
 import { encodeMentions } from "./mentions";
 import { DashboardIcon } from "../navigation";
+import { createActiveChatPresence } from "./active-chat-presence";
 
 function Avatar({ profile }: { profile: ConnectProfile | undefined }) {
   const [failed, setFailed] = useState(false);
@@ -255,11 +256,28 @@ export function ReadConversation({
   const router = useRouter();
 
   useEffect(() => {
+    const presence = createActiveChatPresence((active) => setConnectChatActive(conversation, active));
+    const updateActive = () => presence.update(!document.hidden && document.hasFocus());
+    updateActive();
+    const timer = setInterval(() => presence.update(!document.hidden && document.hasFocus(), true), 15000);
+    document.addEventListener("visibilitychange", updateActive);
+    window.addEventListener("focus", updateActive);
+    window.addEventListener("blur", updateActive);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", updateActive);
+      window.removeEventListener("focus", updateActive);
+      window.removeEventListener("blur", updateActive);
+      presence.dispose();
+    };
+  }, [conversation]);
+
+  useEffect(() => {
     if (!through || !unread) return;
     let active = true;
     let reading = false;
     const mark = async () => {
-      if (document.hidden || reading) return;
+      if (document.hidden || !document.hasFocus() || reading) return;
       reading = true;
       try {
         if ((await readConnectChat(conversation, through)) && active) router.refresh();
@@ -271,9 +289,11 @@ export function ReadConversation({
     };
     void mark();
     document.addEventListener("visibilitychange", mark);
+    window.addEventListener("focus", mark);
     return () => {
       active = false;
       document.removeEventListener("visibilitychange", mark);
+      window.removeEventListener("focus", mark);
     };
   }, [conversation, through, unread, router]);
 

@@ -1,6 +1,5 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { requireHodDashboardAccess } from "../../access";
+import { requireOverviewAccess } from "../../access";
 import { DashboardShell } from "../../dashboard-shell";
 import DashboardLoading from "../loading";
 import { AnnouncementHistoryList, type AnnouncementHistoryEntry } from "../history-list";
@@ -9,11 +8,10 @@ export default function AnnouncementHistoryPage() {
 }
 
 async function ProtectedAnnouncementHistory() {
-  const { client, role } = await requireHodDashboardAccess();
+  const { client, role } = await requireOverviewAccess();
   const { data, error } = await client.rpc("announcement_history");
   const entries = (data ?? []) as AnnouncementHistoryEntry[];
   return <DashboardShell role={role} section="announcements">
-    <AnnouncementHistoryList entries={entries} error={Boolean(error)}/>
-    {role !== "HOD" && <Link className="eba-announcements__secondary" href="/dashboard/announcements">Manage announcements</Link>}
+    <AnnouncementHistoryList entries={entries} error={Boolean(error)} showBack/>
   </DashboardShell>;
 }

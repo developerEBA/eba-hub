@@ -1,0 +1,165 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
+import { createECDH } from "node:crypto";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+const require=createRequire(import.meta.url),ts=require("typescript");
+const files=Object.fromEntries(await Promise.all([
+  ["migration","supabase/migrations/20261217001800_web_push_outbox.sql"],
+  ["worker","public/sw.js"],
+  ["settings","src/app/dashboard/settings/desktop-notifications.tsx"],
+  ["api","src/app/api/web-push/subscriptions/route.ts"],
+  ["delivery","src/lib/web-push/delivery.ts"],
+  ["sender","src/lib/web-push/sender.ts"],
+  ["workerRoute","src/app/api/calendar/sync/route.ts"],
+  ["chime","src/app/dashboard/notifications/notification-chime.tsx"],
+  ["frame","src/app/dashboard/dashboard-frame.tsx"],
+  ["shell","src/app/dashboard/dashboard-shell.tsx"],
+  ["logout","src/app/dashboard/logout-control.tsx"],
+].map(async([key,path])=>[key,await readFile(path,"utf8")])));
+
+test("outbox deduplicates existing inbox events and only queues subscribed recipients",()=>{
+  assert.match(files.migration,/unique\(notification_id,subscription_id,event_type\)/);
+  assert.match(files.migration,/web_push_enqueue_after_notification/);
+  assert.match(files.migration,/web_push_enqueue_badge_after_read/);
+  assert.match(files.migration,/where s\.user_id=new\.recipient_id/);
+  assert.match(files.migration,/web_push_recipient_is_current/);
+  assert.match(files.migration,/connect_user_can_read\(p_person,v_conversation_id\)/);
+  assert.match(files.migration,/to_jsonb\(n\)/);
+  assert.doesNotMatch(files.migration,/\bn\.game_room_id\b/);
+  assert.match(files.migration,/web_push_try_uuid/);
+  assert.match(files.migration,/m\.conversation_id=v_conversation_id/);
+  assert.match(files.migration,/r\.message_id=v_message_id/);
+  const recipientHelper=files.migration.slice(files.migration.indexOf("create function eba_private.web_push_recipient_is_current"),files.migration.indexOf("revoke all on function eba_private.web_push_try_uuid"));
+  assert.doesNotMatch(recipientHelper,/\b(?:recipient|message_id|conversation_id|approval_id|client_message_id|game_room_id|task_reminder_id|calendar_occurrence_id|calendar_revision|calendar_lead|type_count)\s+(?:uuid|bigint|integer)/);
+  assert.match(files.migration,/web_push_approval_visible/);
+  assert.match(files.migration,/requester_id.*person::text/s);
+  assert.match(files.migration,/o\.reminder_revision=v_calendar_revision/);
+  assert.match(files.migration,/p_person=any\(o\.attendee_ids\) or \(o\.organizer_id=p_person/);
+  assert.match(files.migration,/claim_token=gen_random_uuid\(\)/);
+  assert.match(files.migration,/q\.claim_token=p_claim_token/);
+  assert.match(files.migration,/return coalesce\(v_updated,false\)/);
+  assert.match(files.migration,/from public,anon,authenticated,service_role/);
+  assert.match(files.migration,/event_type='badge'\)\)/);
+});
+test("read-only deployment checks cover optional game fields and the claim-token RPC",async()=>{
+  const [preflight,verification,postgresTests]=await Promise.all([
+    readFile("supabase/checks/web_push_preflight.sql","utf8"),
+    readFile("supabase/checks/web_push_verification.sql","utf8"),
+    readFile("supabase/tests/web_push_outbox_regression.sql","utf8"),
+  ]);
+  assert.match(preflight,/game_room_id_available/);
+  assert.doesNotMatch(preflight,/game_room_id.*required/i);
+  assert.match(preflight,/kind.*body.*deleted_at/s);
+  assert.match(verification,/web_push_finish_outbox\(bigint,uuid,text,text\)/);
+  assert.match(verification,/web_push_recipient_is_current\(jsonb,uuid,boolean\)/);
+  for(const scenario of ["missing game_room_id","stale calendar","HOD approval","subscription change","stale finalization"])
+    assert.ok(postgresTests.toLowerCase().includes(scenario.toLowerCase()),`PostgreSQL regression scenario: ${scenario}`);
+  assert.match(postgresTests,/actual message branch for unread, read, and badge messages/);
+  assert.match(postgresTests,/web_push_recipient_is_current\(v_payload/);
+});
+test("subscriptions are authenticated, same-origin, device-bound and account changes clear old endpoints",()=>{
+  assert.match(files.api,/sameOrigin\(request\)/);
+  assert.match(files.api,/getActiveAccountRole/);
+  assert.match(files.api,/upsert\(/);
+  assert.match(files.settings,/Notification\.requestPermission\(\)/);
+  assert.match(files.settings,/previous!==userId/);
+  assert.match(files.settings,/unsubscribe\(\)/);
+  assert.match(files.settings,/state\.permission==="denied"/);
+  assert.match(files.settings,/EBA Hub’s site permissions/);
+  assert.match(files.logout,/cleanupPushBeforeLogout\(\);await signOutStaff\(\)/);
+  assert.match(files.delivery,/status===404\|\|status===410/);
+  assert.match(files.delivery,/attempts>=8/);
+});
+test("desktop notification settings stay compact and require a saved device subscription before Enabled",()=>{
+  assert.match(files.settings,/className="eba-push-settings__row"/);
+  assert.match(files.settings,/<summary>Help<\/summary>/);
+  assert.match(files.settings,/state\.setup!=="enabled"&&\['default','granted'\]\.includes\(state\.permission\)/);
+  assert.match(files.settings,/setupAvailable\?enable:\(\)=>window\.location\.reload\(\)/);
+  assert.match(files.settings,/Notification\.permission==="granted"\?"granted":await Notification\.requestPermission\(\)/);
+  assert.match(files.settings,/setupAvailable&&state\.permission==="default"\?"Enable":"Retry"/);
+  assert.match(files.settings,/setupAvailable:boolean/);
+  assert.match(files.settings,/response\?\.ok\).*setup:"enabled"/);
+  assert.match(files.settings,/"Setup pending"/);
+  assert.doesNotMatch(files.settings,/WEB_PUSH_VAPID|private key|service database client/);
+  assert.match(files.settings,/Enable asks your browser to allow desktop alerts/);
+  assert.match(files.settings,/cleanupPushBeforeLogout/);
+  assert.match(files.api,/sender configuration incomplete/);
+  assert.match(files.api,/database registration failed/);
+});
+test("service worker uses generic previews, safe same-origin dashboard routes and retry dedupe",()=>{
+  assert.match(files.worker,/eba-hub-\$\{String\(data\.id/);
+  assert.match(files.worker,/existing\.length\)return/);
+  assert.match(files.worker,/if\(data\.kind==="badge"\)return/);
+  assert.match(files.worker,/startsWith\("\/dashboard\/"\)/);
+  assert.match(files.worker,/client\.navigate\(target\.href\)/);
+  assert.doesNotMatch(files.worker,/addEventListener\("fetch"/);
+  assert.match(files.sender,/Content-Encoding":"aes128gcm/);
+  assert.match(files.sender,/redirect:"error"/);
+});
+test("push-only worker mode remains separate from calendar and task jobs",()=>{
+  const branch=files.workerRoute.slice(files.workerRoute.indexOf('if(mode==="web-push-only")'),files.workerRoute.indexOf("// Run task reminders first"));
+  assert.match(branch,/deliverWebPushBatch/);
+  assert.doesNotMatch(branch,/runTaskDeadlineReminders|runCalendarCycle|runGoogleImport|runCallEnding/);
+  assert.match(files.workerRoute,/mode!=="web-push-only"/);
+});
+test("message badges are scoped and sound deduplicates across tabs",()=>{
+  assert.match(files.shell,/connect_unread_counts/);
+  assert.match(files.frame,/setAppBadge/);
+  assert.match(files.chime,/localStorage\.getItem\(key\)/);
+  assert.match(files.chime,/eba-hub-notification-sound/);
+});
+
+test("real service-worker handler suppresses foreground duplicates, badges silently, and focuses authorized pages",async()=>{
+  const handlers={},shown=[],badges=[],messages=[],navigated=[];
+  const registration={skipWaiting:async()=>{},showNotification:async(title,opts)=>shown.push({title,...opts}),getNotifications:async()=>[],setAppBadge:async(n)=>badges.push(n),clearAppBadge:async()=>badges.push(0)};
+  let clients=[];
+  const self={location:{origin:"https://hub.example"},registration,addEventListener:(name,fn)=>handlers[name]=fn,
+    clients:{matchAll:async()=>clients,openWindow:async(url)=>navigated.push(url)}};
+  vm.runInNewContext(files.worker,{self,URL,Promise,Number,String,Math});
+  const push=async(data)=>{let pending;handlers.push({data:{json:()=>data},waitUntil:p=>pending=p});await pending;};
+  clients=[{visibilityState:"visible",focus:async()=>{},postMessage:message=>messages.push(message)}];
+  await push({id:1,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:2});
+  assert.equal(shown.length,0,"focused Hub receives the realtime update without a second system alert");
+  assert.equal(messages[0].unreadMessages,2);
+  clients=[];
+  await push({id:2,kind:"badge",body:"badge only",path:"/dashboard",unreadMessages:0});
+  assert.equal(shown.length,0,"read-count changes do not become desktop alerts");
+  assert.equal(badges.at(-1),0,"zero clears the installed-app badge");
+  await push({id:3,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:3});
+  assert.equal(shown.length,1);
+  assert.equal(shown[0].body,"You have a new message");
+  assert.equal(shown[0].tag,"eba-hub-3");
+  let focused=0;
+  clients=[{url:"https://hub.example/dashboard",navigate:async url=>navigated.push(url),focus:async()=>focused++}];
+  let clickPromise;handlers.notificationclick({notification:{data:{path:"/dashboard/approvals?request=private"},close(){}},waitUntil:p=>clickPromise=p});await clickPromise;
+  assert.equal(focused,1);
+  assert.equal(navigated.at(-1),"https://hub.example/dashboard/approvals?request=private");
+});
+
+test("VAPID payload encryption and request headers execute with a mocked push transport",async()=>{
+  const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"..");
+  const source=await readFile(path.join(root,"src/lib/web-push/sender.ts"),"utf8");
+  const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+  const senderModule={exports:{}};let captured;
+  const ecdh=()=>{const key=createECDH("prime256v1");key.generateKeys();return key;};
+  const vapid=ecdh(),client=ecdh();
+  const old={...process.env,fetch:globalThis.fetch};
+  process.env.WEB_PUSH_VAPID_PUBLIC_KEY=vapid.getPublicKey().toString("base64url");
+  process.env.WEB_PUSH_VAPID_PRIVATE_KEY=vapid.getPrivateKey().toString("base64url");
+  process.env.WEB_PUSH_VAPID_SUBJECT="mailto:push@example.test";
+  globalThis.fetch=async(_url,options)=>{captured=options;return {status:201};};
+  try{
+    const sandbox={module:senderModule,exports:senderModule.exports,require:(name)=>name==="server-only"?{}:require(name),Buffer,URL,AbortSignal,process,fetch:globalThis.fetch,console};
+    vm.runInNewContext(js,sandbox);
+    const status=await senderModule.exports.sendWebPush({outbox_id:42,endpoint:"https://fcm.googleapis.com/fcm/send/mock",p256dh:client.getPublicKey().toString("base64url"),auth_key:Buffer.alloc(16,7).toString("base64url"),kind:"message",title:"EBA Hub",body:"You have a new message",target_path:"/dashboard/connect",unread_messages:4});
+    assert.equal(status,201);
+    assert.equal(captured.headers["Content-Encoding"],"aes128gcm");
+    assert.match(captured.headers.Authorization,/^vapid t=/);
+    assert.ok(Buffer.isBuffer(captured.body)&&captured.body.length>100,"payload is encrypted with a record header");
+    assert.equal(captured.redirect,"error");
+  }finally{globalThis.fetch=old.fetch;for(const name of ["WEB_PUSH_VAPID_PUBLIC_KEY","WEB_PUSH_VAPID_PRIVATE_KEY","WEB_PUSH_VAPID_SUBJECT"]){if(Object.hasOwn(old,name))process.env[name]=old[name];else delete process.env[name];}}
+});

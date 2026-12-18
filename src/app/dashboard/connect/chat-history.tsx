@@ -120,12 +120,16 @@ export function ChatHistory({
     const source = new EventSource(
       "/dashboard/connect/events?chat=" + encodeURIComponent(conversation),
     );
+    let realtimeReady = false;
+    let refreshing = false;
     const update = (event: MessageEvent<string>) => {
       void refreshMessage(event.data);
     };
-    const refresh = () => {
+    const refresh = (event?: MessageEvent<string>) => {
+      if (event?.data === "ready") realtimeReady = true;
       void refreshLatest();
     };
+    const onError = () => { realtimeReady = false; };
     const revoke = () => {
       source.close();
       router.replace("/dashboard/connect");
@@ -133,7 +137,27 @@ export function ChatHistory({
     source.addEventListener("refresh", refresh);
     source.addEventListener("message-edit", update);
     source.addEventListener("access-revoked", revoke);
-    return () => source.close();
+    source.addEventListener("error", onError);
+    const poll = (force = false) => {
+      if ((!force && realtimeReady) || document.hidden || refreshing) return;
+      refreshing = true;
+      void refreshLatest().finally(() => { refreshing = false; });
+    };
+    const timer = setInterval(() => poll(), 20000);
+    const recover = () => poll(true);
+    const recoverVisible = () => { if (!document.hidden) poll(true); };
+    window.addEventListener("focus", recover);
+    document.addEventListener("visibilitychange", recoverVisible);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", recover);
+      document.removeEventListener("visibilitychange", recoverVisible);
+      source.removeEventListener("refresh", refresh);
+      source.removeEventListener("message-edit", update);
+      source.removeEventListener("access-revoked", revoke);
+      source.removeEventListener("error", onError);
+      source.close();
+    };
   }, [conversation, refreshLatest, refreshMessage, router]);
 
   useLayoutEffect(() => {

@@ -1,0 +1,36 @@
+- generic [ref=f8e2]:
+  - complementary [ref=f8e3]:
+    - button "E" [ref=f8e5] [cursor=pointer]
+    - navigation "Dashboard" [ref=f8e9]:
+      - link "Overview" [ref=f8e10] [cursor=pointer]:
+        - /url: "#"
+      - link "Projects Projects" [ref=f8e14] [cursor=pointer]:
+        - /url: "#"
+        - generic [ref=f8e17]: Projects
+        - text: Projects
+      - link "Calendar Calendar" [ref=f8e18] [cursor=pointer]:
+        - /url: "#"
+        - generic [ref=f8e21]: Calendar
+        - text: Calendar
+    - generic [ref=f8e22]:
+      - generic [ref=f8e23]: AB
+      - button "↪" [ref=f8e25] [cursor=pointer]
+  - main [ref=f8e27]:
+    - generic [ref=f8e29]:
+      - generic [ref=f8e31]:
+        - paragraph [ref=f8e32]: EBA HUB
+        - heading "Welcome to EBA Hub" [level=1] [ref=f8e33]
+        - paragraph [ref=f8e34]: Your workspace, at a glance.
+      - generic [ref=f8e35]:
+        - group [ref=f8e37]:
+          - generic "Notifications, 3 unread" [ref=f8e38] [cursor=pointer]: "3"
+        - generic [ref=f8e42]:
+          - heading "Today’s Focus" [level=2] [ref=f8e43]
+          - paragraph [ref=f8e44]: Review pending items and upcoming work.
+    - generic [ref=f8e45]:
+      - article [ref=f8e46]:
+        - heading "Projects" [level=2] [ref=f8e47]
+        - paragraph [ref=f8e48]: Assigned tasks
+      - article [ref=f8e49]:
+        - heading "Upcoming meetings" [level=2] [ref=f8e50]
+        - paragraph [ref=f8e51]: Meeting summary

@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
-import { createStaffClient, getHodDashboardAccess, getStaffRole } from "../../../lib/staff-auth";
+import { createStaffClient, getEmployeeDashboardAccess, getHodDashboardAccess, getStaffRole } from "../../../lib/staff-auth";
 import type { GameNight, GameRoom, MatchState, Player, RoomView } from "./catalog";
 import { chessAvailable, chessCheck, chessLegal } from "./chess-server";
 import { triviaQuestions } from "./trivia-bank";
@@ -10,6 +10,7 @@ export function gamesAdmin() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
   return url && key ? createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }) : null;
 }
+export type GameChallenge = { room_id:string; game:string; host_id:string; user_id:string; invited_by:string; status:"pending"|"accepted"|"declined"|"expired"; expires_at:string; host_name:string; invitee_name:string };
 export async function gamesAuth() {
   const client = await createStaffClient();
   if (!client) return null;
@@ -18,35 +19,44 @@ export async function gamesAuth() {
   const role = await getStaffRole(client, data.user);
   if (role) return { client, user: data.user, role, departments: [] as string[] };
   const hod = await getHodDashboardAccess(client, data.user);
-  return hod ? { client, user: data.user, role: hod.role, departments: hod.departments } : null;
+  if (hod) return { client, user: data.user, role: hod.role, departments: hod.departments };
+  const employee = await getEmployeeDashboardAccess(client, data.user);
+  return employee ? { client, user: data.user, role: employee, departments: [] as string[] } : null;
 }
-export async function loadLounge(client: NonNullable<Awaited<ReturnType<typeof createStaffClient>>>,role?:"CEO"|"Admin"|"HOD",departments:string[] = []) {
-  const [rooms, sessions, members, invites] = await Promise.all([
+export async function loadLounge(client: NonNullable<Awaited<ReturnType<typeof createStaffClient>>>,userId?:string) {
+  const admin = gamesAdmin();
+  const [rooms, sessions, members, invites, challenges] = await Promise.all([
     client.from("game_rooms").select("*").order("created_at", { ascending: false }).limit(60),
     client.from("game_nights").select("*").eq("status", "scheduled").gte("starts_at", new Date(Date.now() - 12 * 3600000).toISOString()).order("starts_at").limit(20),
-    loadGameMembers(role,departments),
+    loadGameMembers(),
     client.from("game_invites").select("room_id,game_rooms!inner(*)").eq("game_rooms.status", "waiting").limit(50),
+    userId && admin ? admin.rpc("games_my_challenges",{p_actor:userId}) : Promise.resolve({data:[],error:null}),
   ]);
   const invitations = (invites.data ?? []).flatMap((invite) => invite.game_rooms ? Array.isArray(invite.game_rooms) ? invite.game_rooms : [invite.game_rooms] : []) as GameRoom[];
   const roomIds = [...new Set([...(rooms.data ?? []).map((room) => room.id), ...invitations.map((room) => room.id)])];
   const players = roomIds.length ? await client.from("game_players").select("room_id,user_id,seat,display_name,last_seen,left_at").in("room_id", roomIds).is("left_at", null).limit(440) : { data: [], error: null };
-  const admin = gamesAdmin();
   const error = Boolean(rooms.error || players.error || sessions.error);
-  return { rooms: (rooms.data ?? []) as GameRoom[], players: (players.data ?? []) as (Player & { room_id: string })[], sessions: (sessions.data ?? []) as GameNight[], members, invitations: invitations.filter((room) => room.status === "waiting"), invitesError: Boolean(invites.error), ready: !error && Boolean(admin), chessReady: chessAvailable(), error: error || !admin ? "Multiplayer is not available yet. Please contact your Hub administrator." : null };
+  return { rooms: (rooms.data ?? []) as GameRoom[], players: (players.data ?? []) as (Player & { room_id: string })[], sessions: (sessions.data ?? []) as GameNight[], members, invitations: invitations.filter((room) => room.status === "waiting"), challenges:(challenges.data??[]) as GameChallenge[], challengeError:Boolean(challenges.error), invitesError: Boolean(invites.error), ready: !error && Boolean(admin), chessReady: chessAvailable(), error: error || !admin ? "Multiplayer is not available yet. Please contact your Hub administrator." : null };
 }
 
 
-export async function loadGameMembers(role?:"CEO"|"Admin"|"HOD",departments:string[] = []) {
+export async function loadGameMembers() {
   const admin = gamesAdmin();
   let members: { user_id: string; display_name: string }[] = [];
   if (admin) {
-    const { data: memberships } = await admin.from("staff_memberships").select("user_id,role").eq("status", "active").in("role", role === "HOD" ? ["ceo","admin","hod"] : ["ceo", "admin"]).limit(500);
-    if (memberships?.length) {
-      const { data: assignments } = await admin.from("staff_department_assignments").select("user_id,department").in("user_id", memberships.map((member) => member.user_id));
-      const eligible = role === "HOD" ? memberships.filter((member) => (assignments??[]).some((assignment) => assignment.user_id===member.user_id&&departments.includes(assignment.department))) : memberships;
-      const ids=eligible.map((member)=>member.user_id);
+    const [{ data: membershipRows }, { data: authUsers, error: authUsersError }] = await Promise.all([
+      admin.from("staff_memberships").select("user_id,role").eq("status", "active").in("role", ["ceo","admin","hod","staff"]).limit(500),
+      admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+    ]);
+    const verifiedIds = new Set((authUsersError ? [] : authUsers.users).filter((account) =>
+      Boolean(account.email_confirmed_at) && !account.deleted_at && (!account.banned_until || Date.parse(account.banned_until) <= Date.now())
+      && /^[^@]+@enibrand[.]com$/i.test(account.email ?? ""),
+    ).map((account) => account.id));
+    const memberships = (membershipRows ?? []).filter((member) => verifiedIds.has(member.user_id));
+    if (memberships.length) {
+      const ids=memberships.map((member)=>member.user_id);
       const { data: profiles } = ids.length?await admin.from("connect_profiles").select("user_id,display_name").in("user_id",ids):{data:[]};
-      members = eligible.map((member) => ({ user_id: member.user_id, display_name: profiles?.find((profile) => profile.user_id === member.user_id)?.display_name ?? `${member.role.toUpperCase()} · ${member.user_id.slice(0, 6)}` }));
+      members = memberships.map((member) => ({ user_id: member.user_id, display_name: profiles?.find((profile) => profile.user_id === member.user_id)?.display_name ?? `${member.role.toUpperCase()} · ${member.user_id.slice(0, 6)}` }));
     }
   }
   return members;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { meetingDate, type CalendarView, type Meeting, type MeetingPerson } from "./model";
+import { meetingDate, otherMeetingsTodayCount, type CalendarView, type Meeting, type MeetingPerson } from "./model";
 import { meetPresentation } from "./meet-model";
 import { useMeetingClock } from "./use-meeting-clock";
 
@@ -13,6 +13,8 @@ type Data = {
   error: string | null;
   people?: MeetingPerson[];
   truncated?: boolean;
+  todayCount?: number | null;
+  todayCountError?: boolean;
 };
 const timeFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "Africa/Lagos",
@@ -68,11 +70,9 @@ function ParticipantAvatar({ person }: { person?: MeetingPerson }) {
 export function UpcomingMeetings({
   initial,
   view = "today",
-  maxItems = 2,
 }: {
   initial: Data;
   view?: Extract<CalendarView, "today" | "upcoming">;
-  maxItems?: number;
 }) {
   const now = useMeetingClock();
   const [data, setData] = useState(initial);
@@ -111,20 +111,16 @@ export function UpcomingMeetings({
       document.removeEventListener("visibilitychange", resume);
     };
   }, [view]);
-  const shown = data.meetings.slice(0, maxItems);
+  const shown = data.meetings.slice(0, 1);
+  const otherToday = view === "upcoming" ? otherMeetingsTodayCount(data.todayCount, shown[0], new Date(now)) : null;
   return (
     <>
-      <p className="overview-meetings__subtitle">
-        {view === "upcoming"
-          ? "Meetings addressed to your account · Lagos time"
-          : "Today’s schedule · Lagos time"}
-      </p>
       {!data.ready ? (
         <p role="status">{data.error}</p>
       ) : !data.meetings.length ? (
         <p className="overview-meetings__empty">
           {view === "upcoming"
-            ? "No upcoming meetings are addressed to your account."
+            ? "No upcoming meetings are currently visible to your account."
             : "No meetings today. Your next plan starts here."}
         </p>
       ) : (
@@ -214,7 +210,7 @@ export function UpcomingMeetings({
                       href={`/dashboard/calendar?meeting=${meeting.id}`}
                       prefetch={false}
                     >
-                      {meeting.source === "google" ? "Link pending" : "Setup pending"}
+                      {meeting.source === "google" ? "Link pending" : "Preparing"}
                     </Link>
                   )}
                   <span className="overview-meeting__sr">
@@ -226,16 +222,13 @@ export function UpcomingMeetings({
           })}
         </ul>
       )}
-      {view === "upcoming" && data.meetings.length > maxItems && (
+      {view === "upcoming" && otherToday !== null && otherToday > 0 && (
         <p className="overview-meetings__subtitle">
-          Showing the next {maxItems} of {data.meetings.length}. View All for every upcoming
-          meeting.
+          You have {otherToday} other meeting{otherToday === 1 ? "" : "s"} today.
         </p>
       )}
-      {data.truncated && (
-        <p className="overview-meetings__subtitle">
-          First 200 shown. View All to explore your calendar.
-        </p>
+      {view === "upcoming" && data.todayCountError && (
+        <p className="overview-meetings__subtitle" role="status">Other meetings today could not be counted.</p>
       )}
     </>
   );

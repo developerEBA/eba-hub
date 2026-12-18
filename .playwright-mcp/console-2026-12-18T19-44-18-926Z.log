@@ -1,0 +1,2349 @@
+[     207ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[     231ms] [LOG] [HMR] connected @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[     446ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[     884ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[     899ms] [LOG] [HMR] connected @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   48712ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   48712ms] [LOG] [Fast Refresh] done in 113ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   88830ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   88839ms] [LOG] [Fast Refresh] done in 68ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   89034ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   89370ms] [LOG] [Fast Refresh] done in 367ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   89472ms] [LOG] [Fast Refresh] done in 367ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   89564ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   89572ms] [LOG] [Fast Refresh] done in 5ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   89631ms] [LOG] [Fast Refresh] done in 5ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   99751ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   99880ms] [LOG] [Fast Refresh] done in 236ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[   99940ms] [LOG] [Fast Refresh] done in 236ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  100156ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  100210ms] [LOG] [Fast Refresh] done in 163ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  125468ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  125516ms] [LOG] [Fast Refresh] done in 130ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  146605ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  146622ms] [LOG] [Fast Refresh] done in 126ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  150068ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  150675ms] [LOG] [Fast Refresh] done in 679ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  154082ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  154276ms] [LOG] [Fast Refresh] done in 300ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  154317ms] [LOG] [Fast Refresh] done in 300ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  174212ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  174243ms] [LOG] [Fast Refresh] done in 16ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  177182ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  177606ms] [LOG] [Fast Refresh] done in 510ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  177773ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  177824ms] [LOG] [Fast Refresh] done in 31ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  181543ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  181573ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  206024ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  206027ms] [LOG] [Fast Refresh] done in 67ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  206237ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  206310ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:1037
+[  206311ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3000/sign-in?_rsc=ss9g2FS6YEFkMT62:1
+[  206460ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:1037
+[  206476ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://localhost:3000/sign-in:1
+[  206706ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/_next/static/chunks/node_modules_react-dom_cjs_react-dom-client_development_1nq9a-7w2rk6e.js:16703
+[  206776ms] Error: ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+    at <unknown> (https://nextjs.org/docs/messages/module-not-found)
+    at Object.getCompilationErrors (file://C:\Users\HomePC\Desktop\EBA-HUB\node_modules\next\dist\server\dev\hot-reloader-turbopack.js:1566:37)
+    at DevBundlerService.getCompilationError (file://C:\Users\HomePC\Desktop\EBA-HUB\node_modules\next\dist\server\lib\dev-bundler-service.js:66:55)
+    at DevServer.getCompilationError (file://C:\Users\HomePC\Desktop\EBA-HUB\node_modules\next\dist\server\dev\next-dev-server.js:695:42)
+    at DevServer.findPageComponents (file://C:\Users\HomePC\Desktop\EBA-HUB\node_modules\next\dist\server\dev\next-dev-server.js:665:43)
+    at async DevServer.renderErrorToResponseImpl (file://C:\Users\HomePC\Desktop\EBA-HUB\node_modules\next\dist\server\base-server.js:2068:26)
+[  206776ms] [LOG] [HMR] connected @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  206781ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206782ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/announcements/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206782ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/projects/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206782ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/settings/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206782ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/connect/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206782ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/games/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206782ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/clients/client-workspace.tsx
+    ./src/app/dashboard/clients/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206782ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/approvals/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206782ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/requests/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206782ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/insights/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206783ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/announcements/history/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206783ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/calendar/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206783ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206922ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  206999ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  207125ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  207147ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  207343ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  207348ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  207562ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  207584ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  207777ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  207814ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  207994ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  208001ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  208194ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  208233ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  208397ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  208435ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  208584ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  208629ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  208768ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  208815ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  208973ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  208992ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  209202ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  209247ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  209392ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  209435ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  209605ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  209649ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  209792ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  209829ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  209980ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  210018ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  210185ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  210207ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  210409ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  210447ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  210599ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  210636ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  210784ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  210823ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  210971ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  211009ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  211141ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  211195ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  211330ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  211375ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  211532ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  211568ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  211736ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  211770ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  211922ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  211959ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  212111ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  212148ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  212295ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  212341ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  212481ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  212526ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  212669ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  212705ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  212883ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  212922ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  213072ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  213108ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  213288ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  213326ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  213475ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  213514ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  213661ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  213706ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  213832ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  213887ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  214005ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  214057ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  214191ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  214229ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  214377ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  214414ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  214564ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  214602ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  214752ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  214798ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  214940ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  214977ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  215127ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  215164ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  215312ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  215352ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  215485ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  215545ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  215702ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  215723ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  215931ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  215968ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  216135ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  216158ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  216324ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  216361ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  216526ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  216564ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  216697ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  216751ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  216884ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  216922ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  217070ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  217109ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  217257ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  217303ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  217444ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  217491ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  217646ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  217682ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  217847ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  217887ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  218034ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  218072ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  218223ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  218266ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  218424ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  218463ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  218612ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  218658ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  218798ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  218836ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  219013ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  219036ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  219201ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  219239ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  219388ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  219426ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  219576ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  219622ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  219779ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  219815ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  219967ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  220004ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  220154ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  220191ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  220340ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  220379ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  220557ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  220581ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  220744ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  220782ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  220947ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  220968ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  221134ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  221172ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  221319ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  221357ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  221506ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  221544ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  221710ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  221754ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  221927ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  221950ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  222115ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  222153ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  222325ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  222341ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  222503ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  222530ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  222695ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  222733ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  222884ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  222921ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  223055ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  223116ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  223257ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  223295ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  223443ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  223480ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  223630ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  223668ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  223817ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  223855ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  224006ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  224051ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  224192ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  224231ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  224379ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  224418ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  224565ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  224604ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  224769ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  224807ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  224987ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  225009ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  225189ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  225228ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  225377ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  225413ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  225562ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  225600ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  225751ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  225789ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  225936ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  225975ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  226120ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  226158ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  226291ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  226344ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  226479ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  226519ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  226666ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  226703ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  226853ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  226892ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  227042ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  227088ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  227227ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  227266ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  227430ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  227452ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  227660ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  227666ms] [ERROR] ./src/app/dashboard/dashboard-shell.tsx:14:1
+Error: Module not found: Can't resolve './pwa-install'
+  12 | import { LogoutControl } from "./logout-control";
+  13 | import { PushAccountGuard } from "./settings/desktop-notifications";
+> 14 | import { PwaInstallExperience } from "./pwa-install";
+     | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  15 |
+  16 | async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
+  17 |   const actor = await accountActor();
+
+Import trace:
+  Server Component:
+    ./src/app/dashboard/dashboard-shell.tsx
+    ./src/app/dashboard/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:1802
+[  227879ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  228065ms] [LOG] [Fast Refresh] done in 293ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  228128ms] [LOG] [Fast Refresh] done in 293ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  228337ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1gdrd03q-xsfc._.js:745
+[  228595ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  228631ms] [LOG] [HMR] connected @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  228855ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  228967ms] [LOG] [Fast Refresh] done in 218ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  244083ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  244259ms] [LOG] [Fast Refresh] done in 282ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  244304ms] [LOG] [Fast Refresh] done in 282ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  244518ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  244613ms] [LOG] [Fast Refresh] done in 204ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  245034ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  245224ms] [LOG] [Fast Refresh] done in 298ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  245485ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  245492ms] [LOG] [Fast Refresh] done in 113ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  254358ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  254544ms] [LOG] [Fast Refresh] done in 264ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  282017ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  282218ms] [LOG] [Fast Refresh] done in 277ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  286733ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  286766ms] [LOG] [Fast Refresh] done in 134ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  286894ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  286927ms] [LOG] [Fast Refresh] done in 29ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  299017ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  299070ms] [LOG] [Fast Refresh] done in 167ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  304167ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  304477ms] [LOG] [Fast Refresh] done in 412ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  307539ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  308034ms] [LOG] [Fast Refresh] done in 584ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  317168ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  318037ms] [LOG] [Fast Refresh] done in 972ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  318300ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  318366ms] [LOG] [Fast Refresh] done in 171ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  318584ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  318608ms] [LOG] [Fast Refresh] done in 137ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  319184ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  319447ms] [LOG] [Fast Refresh] done in 363ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  319665ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  319959ms] [LOG] [Fast Refresh] done in 406ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  323501ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  323765ms] [LOG] [Fast Refresh] done in 366ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  331173ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  331418ms] [LOG] [Fast Refresh] done in 319ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  336265ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  336451ms] [LOG] [Fast Refresh] done in 300ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  352733ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  353219ms] [LOG] [Fast Refresh] done in 554ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  364831ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  364850ms] [LOG] [Fast Refresh] done in 133ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  368928ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  369202ms] [LOG] [Fast Refresh] done in 364ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  371120ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  371132ms] [LOG] [Fast Refresh] done in 114ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  371349ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  371716ms] [LOG] [Fast Refresh] done in 467ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  372252ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  372682ms] [LOG] [Fast Refresh] done in 532ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  384164ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  384907ms] [LOG] [Fast Refresh] done in 857ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  385132ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  385425ms] [LOG] [Fast Refresh] done in 394ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  401497ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  401515ms] [LOG] [Fast Refresh] done in 119ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  409771ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  409794ms] [LOG] [Fast Refresh] done in 40ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  413689ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  413717ms] [LOG] [Fast Refresh] done in 130ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  430265ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  430288ms] [LOG] [Fast Refresh] done in 68ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  430948ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  430951ms] [LOG] [Fast Refresh] done in 104ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  431433ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  431434ms] [LOG] [Fast Refresh] done in 101ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  448114ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  448130ms] [LOG] [Fast Refresh] done in 126ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  452204ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  452405ms] [LOG] [Fast Refresh] done in 279ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  480643ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  480658ms] [LOG] [Fast Refresh] done in 120ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  480924ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  480972ms] [LOG] [Fast Refresh] done in 156ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  485838ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  485854ms] [LOG] [Fast Refresh] done in 124ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  489368ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  489415ms] [LOG] [Fast Refresh] done in 157ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  494679ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  494948ms] [LOG] [Fast Refresh] done in 372ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  495301ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  495579ms] [LOG] [Fast Refresh] done in 381ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  495830ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  495875ms] [LOG] [Fast Refresh] done in 156ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  496096ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  496166ms] [LOG] [Fast Refresh] done in 181ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  496380ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  496447ms] [LOG] [Fast Refresh] done in 172ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  497184ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  497200ms] [LOG] [Fast Refresh] done in 127ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  497697ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  497698ms] [LOG] [Fast Refresh] done in 109ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  501043ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  501044ms] [LOG] [Fast Refresh] done in 110ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  501278ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  501585ms] [LOG] [Fast Refresh] done in 417ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  508011ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  508032ms] [LOG] [Fast Refresh] done in 131ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  522193ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  522209ms] [LOG] [Fast Refresh] done in 126ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  522434ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  522513ms] [LOG] [Fast Refresh] done in 186ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  524270ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  524270ms] [LOG] [Fast Refresh] done in 112ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  527195ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  528115ms] [LOG] [Fast Refresh] done in 1030ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  528363ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  528432ms] [LOG] [Fast Refresh] done in 171ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  529965ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  529967ms] [LOG] [Fast Refresh] done in 114ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  530199ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  530207ms] [LOG] [Fast Refresh] done in 116ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  530451ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  530451ms] [LOG] [Fast Refresh] done in 111ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  530689ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  530689ms] [LOG] [Fast Refresh] done in 112ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  563593ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  563609ms] [LOG] [Fast Refresh] done in 123ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  568842ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  568922ms] [LOG] [Fast Refresh] done in 188ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  569132ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  569297ms] [LOG] [Fast Refresh] done in 267ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  569777ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  570045ms] [LOG] [Fast Refresh] done in 377ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  572743ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  572759ms] [LOG] [Fast Refresh] done in 126ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  604475ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  604476ms] [LOG] [Fast Refresh] done in 111ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  604713ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  604751ms] [LOG] [Fast Refresh] done in 153ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  607247ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  607491ms] [LOG] [Fast Refresh] done in 353ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  607895ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  608075ms] [LOG] [Fast Refresh] done in 292ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  608313ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  608414ms] [LOG] [Fast Refresh] done in 206ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  612559ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  613082ms] [LOG] [Fast Refresh] done in 624ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  720993ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  721219ms] [LOG] [Fast Refresh] done in 323ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  721282ms] [LOG] [Fast Refresh] done in 323ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  721384ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  721455ms] [LOG] [Fast Refresh] done in 11ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  721660ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  721663ms] [LOG] [Fast Refresh] done in 104ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  746577ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  746611ms] [LOG] [Fast Refresh] done in 149ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  746834ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  746940ms] [LOG] [Fast Refresh] done in 219ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  747191ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  747245ms] [LOG] [Fast Refresh] done in 169ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  752118ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  752144ms] [LOG] [Fast Refresh] done in 133ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  752367ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[  752639ms] [LOG] [Fast Refresh] done in 382ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1148170ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1148297ms] [LOG] [Fast Refresh] done in 238ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1231062ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1231307ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1231361ms] [LOG] [Fast Refresh] done in 139ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1231476ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1231511ms] [LOG] [Fast Refresh] done in 9ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1231731ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1231795ms] [LOG] [Fast Refresh] done in 167ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1231999ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1232011ms] [LOG] [Fast Refresh] done in 115ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1248096ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1248273ms] [LOG] [Fast Refresh] done in 277ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1248323ms] [LOG] [Fast Refresh] done in 277ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1248532ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1248570ms] [LOG] [Fast Refresh] done in 144ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1280186ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1280209ms] [LOG] [Fast Refresh] done in 133ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1280424ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1280433ms] [LOG] [Fast Refresh] done in 122ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1280594ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1280626ms] [LOG] [Fast Refresh] done in 46ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1331256ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1331273ms] [LOG] [Fast Refresh] done in 127ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1355453ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1355561ms] [LOG] [Fast Refresh] done in 217ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1400594ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1400595ms] [LOG] [Fast Refresh] done in 111ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1475318ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1475319ms] [LOG] [Fast Refresh] done in 109ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1476255ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1476504ms] [LOG] [Fast Refresh] done in 357ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1476878ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1477157ms] [LOG] [Fast Refresh] done in 383ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1477394ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1477422ms] [LOG] [Fast Refresh] done in 128ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1481293ms] [LOG] [Fast Refresh] rebuilding @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761
+[ 1481309ms] [LOG] [Fast Refresh] done in 118ms @ http://localhost:3000/_next/static/chunks/node_modules_next_dist_1bjkg68unqmjx._.js:761

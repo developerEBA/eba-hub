@@ -9,6 +9,13 @@ export const requestTimeoutMs = 150_000;
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export class WorkerConfigurationError extends Error {}
+export function parseWorkerMode(args) {
+  if (args.some((arg) => arg !== "--tasks-only") || args.length > 1)
+    throw new WorkerConfigurationError(
+      "The only supported option is --tasks-only. This worker only targets localhost:3000.",
+    );
+  return args.includes("--tasks-only");
+}
 function requireDevelopment() {
   if (process.env.NODE_ENV && process.env.NODE_ENV !== "development") {
     throw new WorkerConfigurationError(
@@ -79,7 +86,14 @@ function pause(signal, timers) {
     if (signal.aborted) done();
   });
 }
-function counts(data) {
+function counts(data, { tasksOnly = false } = {}) {
+  const tasks = data?.task_deadline_reminders;
+  const taskReminders =
+    tasks && [tasks.delivered, tasks.cancelled, tasks.checked].every((n) => Number.isSafeInteger(n) && n >= 0)
+      ? ` task_deadline_reminders=${tasks.available === true ? "available" : "unavailable"} delivered=${tasks.delivered} cancelled=${tasks.cancelled} checked=${tasks.checked}`
+      : "";
+  if (tasksOnly || data?.mode === "task-reminders-only")
+    return taskReminders.trim() || "task_deadline_reminders=unavailable";
   const ending = data?.call_ending;
   const calls =
     ending &&
@@ -103,22 +117,23 @@ function counts(data) {
     Number.isSafeInteger(recorded) &&
     recorded >= 0 &&
     recorded <= processed
-    ? `processed=${processed} recorded=${recorded}${extra}${incoming}${calls}`
-    : "processing counts unavailable";
+    ? `processed=${processed} recorded=${recorded}${extra}${incoming}${calls}${taskReminders}`
+    : `processing counts unavailable${taskReminders}`;
 }
 
 export async function runLocalCalendarWorker({
   secret,
   signal,
+  tasksOnly = false,
   fetchImpl = globalThis.fetch,
   log = console.log,
   timers = { setTimeout, clearTimeout },
 }) {
   requireDevelopment();
   validateSecret(secret);
-  log(
-    "[calendar-worker] Local worker started. Queued jobs may create real Google events, invitations, private reminders and end eligible active calls.",
-  );
+  log(tasksOnly
+    ? "[calendar-worker] Task-reminders-only worker started. Logs contain aggregate task reminder counts only."
+    : "[calendar-worker] Local worker started. Queued jobs may create real Google events, invitations, private reminders and end eligible active calls.");
   try {
     while (!signal.aborted) {
       const controller = new AbortController();
@@ -133,21 +148,26 @@ export async function runLocalCalendarWorker({
         if (signal.aborted) break;
         const response = await fetchImpl(workerUrl, {
           method: "POST",
-          headers: { Authorization: `Bearer ${secret}`, Accept: "application/json" },
+          headers: {
+            Authorization: `Bearer ${secret}`,
+            Accept: "application/json",
+            ...(tasksOnly ? { "X-EBA-Worker-Mode": "task-reminders-only" } : {}),
+          },
           redirect: "error",
           cache: "no-store",
           signal: controller.signal,
         });
         if (signal.aborted) break;
         if (!response.ok) {
-          await response.body?.cancel().catch(() => undefined);
+          let data;
+          try { data = await response.json(); } catch { await response.body?.cancel().catch(() => undefined); }
           const hint = [401, 403].includes(response.status)
             ? " Check that the local server and worker use the same secret."
             : "";
-          log(`[calendar-worker] HTTP ${response.status}; retrying after 60s.${hint}`);
+          log(`[calendar-worker] HTTP ${response.status}; ${counts(data, { tasksOnly })}; retrying after 60s.${hint}`);
         } else {
           const data = await response.json();
-          if (!signal.aborted) log(`[calendar-worker] HTTP ${response.status}; ${counts(data)}.`);
+          if (!signal.aborted) log(`[calendar-worker] HTTP ${response.status}; ${counts(data, { tasksOnly })}.`);
         }
       } catch {
         if (!signal.aborted)
@@ -174,12 +194,9 @@ export async function main() {
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);
   try {
-    if (process.argv.length > 2)
-      throw new WorkerConfigurationError(
-        "No command-line options are supported. This worker only targets localhost:3000.",
-      );
+    const tasksOnly=parseWorkerMode(process.argv.slice(2));
     const { secret } = loadLocalConfiguration();
-    await runLocalCalendarWorker({ secret, signal: stop.signal });
+    await runLocalCalendarWorker({ secret, signal: stop.signal, tasksOnly });
   } catch (error) {
     console.error(
       "[calendar-worker] " +

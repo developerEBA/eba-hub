@@ -1,8 +1,9 @@
-import { requireHodDashboardAccess } from "../../access";
+import { requireOverviewAccess } from "../../access";
+import { getActiveAccountRole } from "../../../../lib/staff-auth";
 import { isConversationId } from "../model";
 
 export async function GET(request: Request) {
-  const { client, user } = await requireHodDashboardAccess();
+  const { client, user } = await requireOverviewAccess();
   const room = new URL(request.url).searchParams.get("chat");
   const headers = { "Cache-Control": "private, no-store" };
   if (room !== null) {
@@ -21,10 +22,23 @@ export async function GET(request: Request) {
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       let closed = false;
+      let checkingAccess = false;
       const notify = (event: string) => {
         if (!closed) controller.enqueue(encoder.encode(event));
       };
-      const refresh = () => notify("event: refresh\ndata: changed\n\n");
+      const revoke = () => {
+        notify("event: access-revoked\ndata: unavailable\n\n");
+        stop?.();
+      };
+      const authorized = async () => {
+        if (!(await getActiveAccountRole(client, user))) { revoke(); return false; }
+        if (room) {
+          const { data, error } = await client.from("connect_conversations").select("id").eq("id", room).maybeSingle();
+          if (error || !data) { revoke(); return false; }
+        }
+        return !closed;
+      };
+      const refresh = () => { void authorized().then((allowed) => { if (allowed) notify("event: refresh\ndata: changed\n\n"); }).catch(revoke); };
       const channel = client.channel("connect-" + (room ?? user.id));
       if (room) {
         channel.on("postgres_changes", {
@@ -34,7 +48,8 @@ export async function GET(request: Request) {
           event: "UPDATE", schema: "public", table: "connect_messages", filter: "conversation_id=eq." + room,
         }, (payload) => {
           const id = String(payload.new.id);
-          if (/^[1-9]\d{0,14}$/.test(id)) notify("event: message-edit\ndata: " + id + "\n\n");
+          if (!/^[1-9]\d{0,14}$/.test(id)) return;
+          void authorized().then((allowed) => { if (allowed) notify("event: message-edit\ndata: " + id + "\n\n"); }).catch(revoke);
         });
       } else {
         const filter = "recipient_id=eq." + user.id;
@@ -43,16 +58,13 @@ export async function GET(request: Request) {
       }
 
       const heartbeat = setInterval(() => {
-        if (!room) { notify(": heartbeat\n\n"); return; }
-        void client.from("connect_conversations").select("id").eq("id", room).maybeSingle().then(({ data, error }) => {
-          if (closed) return;
-          if (error || !data) {
-            notify("event: access-revoked\ndata: unavailable\n\n");
-            stop?.();
-            return;
-          }
-          notify(": heartbeat\n\n");
-        });
+        if (closed || checkingAccess) return;
+        checkingAccess = true;
+        void (async () => {
+          try {
+            if (await authorized()) notify(": heartbeat\n\n");
+          } finally { checkingAccess = false; }
+        })();
       }, 10000);
       const lifetime = setTimeout(() => stop?.(), 50000);
       const onAbort = () => stop?.();

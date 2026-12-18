@@ -1,0 +1,30 @@
+- generic [active] [ref=e1]:
+  - main [ref=e2]:
+    - region "Sign in to EBA Hub" [ref=e3]:
+      - generic [aria-hidden] [ref=e4]:
+        - generic [aria-hidden] [ref=e5]:
+          - generic [ref=e6]: E
+          - generic [ref=e7]: B
+          - generic [ref=e8]: A
+        - generic [aria-hidden] [ref=e9]:
+          - generic [ref=e10]: H
+          - generic [ref=e11]: u
+          - generic [ref=e12]: b
+      - heading "Sign in to EBA Hub" [level=1] [ref=e13]
+      - generic [ref=e14]:
+        - generic [ref=e15]: Username
+        - textbox "Username" [ref=e16]
+        - generic [ref=e17]: Enter the part before @enibrand.com.
+        - generic [ref=e18]: Password
+        - generic [ref=e19]:
+          - textbox "Password" [ref=e20]
+          - button "Show password" [ref=e21] [cursor=pointer]: Show
+        - link "Forgot password?" [ref=e22] [cursor=pointer]:
+          - /url: /sign-in/help
+        - button "Sign in" [ref=e23] [cursor=pointer]
+      - navigation "Staff sign-in navigation" [ref=e24]:
+        - link "Back to home" [ref=e25] [cursor=pointer]:
+          - /url: /
+      - link "Client Portal" [ref=e27] [cursor=pointer]:
+        - /url: /client/sign-in
+  - button "Open Next.js Dev Tools" [ref=e33] [cursor=pointer]

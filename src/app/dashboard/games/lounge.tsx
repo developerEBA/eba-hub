@@ -23,7 +23,7 @@ export function GamesLounge({
   sessionId: initialSessionId,
 }: {
   initial: LoungeData;
-  role: "CEO" | "Admin" | "HOD";
+  role: "CEO" | "Admin" | "HOD" | "Employee";
   userId: string;
   sessionId?: string;
 }) {
@@ -43,9 +43,16 @@ export function GamesLounge({
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [pending, setPending] = useState(false),
-    [filter, setFilter] = useState<string>(initialFilter);
+    [filter, setFilter] = useState<string>(initialFilter),
+    [selectedMembers, setSelectedMembers] = useState<string[]>([]),
+    [memberSearch, setMemberSearch] = useState(""),
+    [refreshPending, setRefreshPending] = useState(false),
+    [lobbyLoadError, setLobbyLoadError] = useState(false);
   const busy = useRef(false),
     refreshing = useRef(false);
+  const hasOutgoingPendingChallenge = data.challenges?.some(
+    (challenge) => challenge.invited_by === userId && challenge.status === "pending",
+  ) ?? false;
   const createDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (create) createDialog.current?.showModal();
@@ -53,27 +60,60 @@ export function GamesLounge({
   const refresh = useCallback(async () => {
     if (refreshing.current) return;
     refreshing.current = true;
+    setRefreshPending(true);
     try {
       const response = await fetch("/dashboard/games/api", { cache: "no-store" });
+      if (!response.ok) throw new Error("Unable to refresh the lobby.");
       const value = await response.json();
-      if (response.ok) setData(value);
-      else setError(value.error ?? "Sign in again to refresh rooms.");
+      setData(value);
+      setLobbyLoadError(false);
     } catch {
+      setLobbyLoadError(true);
       setError("Unable to refresh the lobby. Check your connection.");
     } finally {
       refreshing.current = false;
+      setRefreshPending(false);
     }
   }, []);
   useEffect(() => {
     if (!initial.ready || roomId || playingSudoku) return;
     const events = new EventSource("/dashboard/games/events");
     events.addEventListener("refresh", refresh);
+    events.addEventListener("access-revoked", () => {
+      events.close();
+      setError("Your Hub access changed. Sign in again to continue.");
+    }, { once: true });
     const timer = setInterval(refresh, 10000);
     return () => {
       events.close();
       clearInterval(timer);
     };
   }, [initial.ready, roomId, playingSudoku, refresh]);
+  useEffect(() => {
+    if (!initial.ready || roomId || playingSudoku || !hasOutgoingPendingChallenge) return;
+    let active = true;
+    let loading = false;
+    const refreshChallengeStatus = async () => {
+      if (loading) return;
+      loading = true;
+      try {
+        const response = await fetch("/dashboard/games/api/challenges", { cache: "no-store" });
+        if (!response.ok) throw new Error("Challenge status could not be checked.");
+        const value = await response.json();
+        if (active) setData((current) => ({ ...current, challenges: value.challenges ?? [], challengeError: false }));
+      } catch {
+        if (active) setData((current) => ({ ...current, challengeError: true }));
+      } finally {
+        loading = false;
+      }
+    };
+    void refreshChallengeStatus();
+    const timer = setInterval(() => void refreshChallengeStatus(), 2000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [initial.ready, roomId, playingSudoku, hasOutgoingPendingChallenge]);
   async function submit(body: Record<string, unknown>) {
     if (busy.current) return;
     busy.current = true;
@@ -91,6 +131,10 @@ export function GamesLounge({
       if (result.room) {
         setCreate(null);
         window.history.pushState(null, "", `/dashboard/games?room=${result.room}`);
+      } else if (result.challenged) {
+        setCreate(null);
+        setNotice("Challenge sent. Your colleague must accept before the game starts.");
+        await refresh();
       } else if (result.session) {
         await refresh();
         window.history.pushState(null, "", `/dashboard/games?session=${result.session}`);
@@ -129,6 +173,9 @@ export function GamesLounge({
       (!sessionId || room.session_id === sessionId) && (filter === "all" || room.game === filter),
   );
   const featured = session ?? data.sessions[0];
+  const maxInvitees = create === "ludo" || create === "trivia" ? 3 : 1;
+  const eligibleMembers = data.members.filter((member) => member.user_id !== userId);
+  const visibleMembers = eligibleMembers.filter((member) => member.display_name.toLocaleLowerCase().includes(memberSearch.trim().toLocaleLowerCase()));
   return (
     <div className="lounge" aria-labelledby="games-title">
       <header className="lounge-heading">
@@ -136,24 +183,16 @@ export function GamesLounge({
           <h1 id="games-title">
             Games Lounge<span>.</span>
           </h1>
-          <p>A little friendly competition.</p>
         </div>
-        <span className="lounge-heading__aside">Good company. Great games.</span>
       </header>
       <GameInvitations
-        invitations={(data.invitations ?? []).filter(
-          (invitation) =>
-            !data.players.some(
-              (player) => player.room_id === invitation.id && player.user_id === userId,
-            ),
-        )}
-        members={data.members}
+        challenges={data.challenges ?? []}
+        userId={userId}
+        onChanged={() => void refresh()}
+        error={Boolean(data.challengeError || data.invitesError || lobbyLoadError)}
+        retrying={refreshPending}
+        onRetry={() => void refresh()}
       />
-      {data.invitesError && (
-        <p className="lounge-notice" role="status">
-          Your invitations couldn’t be loaded. Refresh to try again.
-        </p>
-      )}
       <div className="lounge-intro">
         <LoungeWelcome />
         <PersonalGameRecord />
@@ -172,7 +211,6 @@ export function GamesLounge({
       <section aria-labelledby="lounge-library-title">
         <div className="lounge-section-heading">
           <h2 id="lounge-library-title">Choose your next move.</h2>
-          <span>Six ways to take a break</span>
         </div>
         <div className="lounge-library">
           {[...gameCatalog]
@@ -216,15 +254,18 @@ export function GamesLounge({
                       <button
                         type="button"
                         className="lounge-card__action"
-                        onClick={() => setCreate(create === game.id ? null : game.id)}
+                        onClick={() => {
+                          if (create === game.id) setCreate(null);
+                          else { setSelectedMembers([]); setMemberSearch(""); setCreate(game.id); }
+                        }}
                       >
-                        Create Room <span aria-hidden="true">↗</span>
+                        Play with a colleague <span aria-hidden="true">↗</span>
                       </button>
                     ) : (
                       <p className="lounge-card__pending">
                         {game.id === "chess" && !data.chessReady
                           ? "Chess is being prepared"
-                          : "Multiplayer setup pending"}
+                          : "Multiplayer is temporarily unavailable"}
                       </p>
                     )}
                   </div>
@@ -241,9 +282,7 @@ export function GamesLounge({
           onCancel={() => setCreate(null)}
         >
           <div className="lounge-section-heading">
-            <h2 id="create-room-title">
-              Create a {gameCatalog.find((g) => g.id === create)?.name} room
-            </h2>
+            <h2 id="create-room-title">Play {gameCatalog.find((g) => g.id === create)?.name} with a colleague</h2>
             <button type="button" onClick={() => setCreate(null)}>
               Cancel
             </button>
@@ -257,51 +296,21 @@ export function GamesLounge({
             className="lounge-form"
             onSubmit={(event) => {
               event.preventDefault();
-              const form = new FormData(event.currentTarget);
-              void submit({
-                command: "create",
-                game: create,
-                capacity: Number(form.get("capacity") ?? 2),
-                visibility: form.get("visibility"),
-                session: form.get("session") || null,
-              });
+              void submit({ command: "challenge", game: create, users: selectedMembers });
             }}
           >
-            {(create === "ludo" || create === "trivia") && (
-              <label>
-                Seats
-                <select name="capacity" defaultValue="4">
-                  <option value="2">2 players</option>
-                  <option value="3">3 players</option>
-                  <option value="4">4 players</option>
-                </select>
-              </label>
-            )}
-            <label>
-              Who can join?
-              <select name="visibility" defaultValue="open">
-                <option value="open">Any authorized Hub member</option>
-                <option value="invite">Invited staff only</option>
-              </select>
-            </label>
-            <label>
-              Game Night
-              <select
-                name="session"
-                defaultValue={session?.games.includes(create) ? session.id : ""}
-              >
-                <option value="">Standalone room</option>
-                {data.sessions
-                  .filter((night) => night.games.includes(create))
-                  .map((night) => (
-                    <option key={night.id} value={night.id}>
-                      {night.title} · {dateLabel(night.starts_at)}
-                    </option>
-                  ))}
-              </select>
-            </label>
-            <button type="submit" className="eba-games__primary" disabled={pending}>
-              {pending ? "Creating…" : "Create room"}
+            <p>Choose one colleague{maxInvitees > 1 ? ` or up to ${maxInvitees} for this game` : ""}. We’ll set up the game for you.</p>
+            <label>Search colleagues<input type="search" value={memberSearch} onChange={(event) => setMemberSearch(event.target.value)} placeholder="Search names" /></label>
+            <fieldset className="lounge-participant-picker">
+              <legend>Participants · {selectedMembers.length}/{maxInvitees}</legend>
+              {visibleMembers.map((member) => {
+                const checked = selectedMembers.includes(member.user_id);
+                return <label key={member.user_id}><input type="checkbox" checked={checked} disabled={!checked && selectedMembers.length >= maxInvitees} onChange={(event) => setSelectedMembers((current) => event.target.checked ? [...current, member.user_id] : current.filter((id) => id !== member.user_id))} />{member.display_name}</label>;
+              })}
+              {!visibleMembers.length && <p>{eligibleMembers.length ? "No names match your search." : "No eligible colleague is available to invite right now."}</p>}
+            </fieldset>
+            <button type="submit" className="eba-games__primary" disabled={pending || selectedMembers.length < 1}>
+              {pending ? "Sending…" : "Send challenge"}
             </button>
           </form>
         </dialog>
@@ -348,7 +357,7 @@ export function GamesLounge({
             <p>
               {data.error
                 ? "No live room data is available yet."
-                : "Create a room above and invite a colleague to join."}
+                : "Choose a multiplayer game above and invite a colleague to join."}
             </p>
           </div>
         ) : (

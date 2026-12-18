@@ -18,7 +18,7 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
  if(joinWindow(found.data).state==="waiting")return Response.json({error:"This occurrence has not opened for joining."},{status:409,headers:calendarHeaders});
  const db=calendarAdmin();if(!db)return Response.json({error:"Meeting controls unavailable."},{status:503,headers:calendarHeaders});
  const requested=await db.rpc("calendar_call_end_control",{p_action:"request",p_id:id,p_actor:auth.user.id});
- if(requested.error)return Response.json({error:"Ending could not be requested. Check migration setup and retry."},{status:503,headers:calendarHeaders});
+ if(requested.error)return Response.json({error:"Ending could not be requested. Try again later."},{status:503,headers:calendarHeaders});
  await runCallEnding(id);
  const latest=await findMeeting(auth.client,auth.user.id,id,auth.role);
  const state=latest.data?.call_end_status??"pending";

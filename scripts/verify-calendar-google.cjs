@@ -708,27 +708,37 @@ test("The real worker refreshes an expired access token exactly once after Googl
 test("Cron processing requires its own bearer secret, never staff cookies alone", async () => {
   const original = Module._load;
   let route,
-    runs = 0;
+    runs = 0,
+    failCallEnding = false,
+    failImport = false,
+    taskRuns = 0,
+    otherJobs = 0;
   try {
     Module._load = function (name, ...args) {
+      // This test replaces the suite-level loader, so keep the Next server-only
+      // marker resolved while the sync route imports its server Web Push service.
+      if (name === "server-only") return {};
       if (name.includes("calendar-google/call-ending"))
-        return { runCallEnding: async () => ({ available: true, processed: 0, ended: 0 }) };
+        return { runCallEnding: async () => { otherJobs++; if (failCallEnding) throw Error("fixture failure"); return { available: true, processed: 0, ended: 0 }; } };
       if (name.includes("calendar-google/import"))
-        return { runGoogleImport: async () => ({ available: true, imported: 0 }) };
+        return { runGoogleImport: async () => { otherJobs++; if (failImport) throw Error("fixture failure"); return { available: true, imported: 0 }; } };
+      if (name.includes("task-deadline-reminders/server"))
+        return { runTaskDeadlineReminders: async () => { taskRuns++; return { available: true, delivered: 1, cancelled: 0, checked: 1 }; } };
       if (name.includes("calendar-reminders/server"))
         return {
-          runCalendarReminders: async () => ({
+          runCalendarReminders: async () => { otherJobs++; return ({
             available: true,
             delivered: 0,
             skipped: 0,
             checked: 0,
             group_delivery: "pending_private_groups",
-          }),
+          }); },
         };
       if (name.includes("calendar-google/worker"))
         return {
           runCalendarSync: async () => {
             runs++;
+            otherJobs++;
             return { processed: 1, completed: 1 };
           },
         };
@@ -747,6 +757,7 @@ test("Cron processing requires its own bearer secret, never staff cookies alone"
       {},
       { cookie: "staff-session=fixture" },
       { authorization: "Bearer wrong" },
+      { "x-eba-worker-mode": "task-reminders-only" },
     ])
       assert.equal(
         (
@@ -776,8 +787,41 @@ test("Cron processing requires its own bearer secret, never staff cookies alone"
         checked: 0,
         group_delivery: "pending_private_groups",
       },
+      task_deadline_reminders: { available: true, delivered: 1, cancelled: 0, checked: 1 },
     });
     assert.equal(runs, 1);
+    failCallEnding = true;
+    const afterCallEndingFailure = await route.POST(
+      new Request("http://localhost:3000/api/calendar/sync", {
+        method: "POST", headers: { authorization: "Bearer " + process.env.CALENDAR_SYNC_SECRET },
+      }),
+    );
+    assert.equal(afterCallEndingFailure.status, 200);
+    assert.equal((await afterCallEndingFailure.json()).task_deadline_reminders.delivered, 1);
+    failCallEnding = false;
+    failImport = true;
+    const afterImportFailure = await route.POST(
+      new Request("http://localhost:3000/api/calendar/sync", {
+        method: "POST", headers: { authorization: "Bearer " + process.env.CALENDAR_SYNC_SECRET },
+      }),
+    );
+    assert.equal(afterImportFailure.status, 503);
+    assert.equal((await afterImportFailure.json()).task_deadline_reminders.delivered, 1);
+    assert.equal(taskRuns, 3, "each authorized cycle attempts task reminders before independent jobs");
+    const beforeTaskOnly={taskRuns,otherJobs,runs};
+    const taskOnly=await route.POST(new Request("http://localhost:3000/api/calendar/sync",{
+      method:"POST",headers:{authorization:"Bearer "+process.env.CALENDAR_SYNC_SECRET,"x-eba-worker-mode":"task-reminders-only"},
+    }));
+    assert.equal(taskOnly.status,200);
+    assert.deepEqual(await taskOnly.json(),{mode:"task-reminders-only",task_deadline_reminders:{available:true,delivered:1,cancelled:0,checked:1}});
+    assert.equal(taskRuns,beforeTaskOnly.taskRuns+1);
+    assert.equal(otherJobs,beforeTaskOnly.otherJobs,"task-only mode must not call meeting, Google, calendar reminder or sync jobs");
+    assert.equal(runs,beforeTaskOnly.runs);
+    const unsupported=await route.POST(new Request("http://localhost:3000/api/calendar/sync",{
+      method:"POST",headers:{authorization:"Bearer "+process.env.CALENDAR_SYNC_SECRET,"x-eba-worker-mode":"unknown"},
+    }));
+    assert.equal(unsupported.status,400);
+    assert.equal(taskRuns,beforeTaskOnly.taskRuns+1,"unknown mode is rejected before running any job");
   } finally {
     if (old === undefined) delete process.env.CALENDAR_SYNC_SECRET;
     else process.env.CALENDAR_SYNC_SECRET = old;

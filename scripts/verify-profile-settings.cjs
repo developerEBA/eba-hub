@@ -75,13 +75,14 @@ test("Active Employee/HOD accounts gain profile access while the dashboard role 
   assert.match(source("src/app/dashboard/access.ts"), /getStaffRole/);
 });
 
-test("Staff sign-in sends employees/HODs to profile-only access and executives to the dashboard", async () => {
+test("Employee sign-in requires verified company email; active roles route to dashboard and logout clears session", async () => {
   let role = "Employee",
-    signedOut = false;
+    signedOut = false,
+    confirmedAt = "confirmed";
   const client = {
     auth: {
       signInWithPassword: async () => ({
-        data: { session: {}, user: { id: "fixture", email: "fixture@enibrand.com" } },
+        data: { session: {}, user: { id: "fixture", email: "fixture@enibrand.com", email_confirmed_at: confirmedAt } },
         error: null,
       }),
     },
@@ -96,6 +97,7 @@ test("Staff sign-in sends employees/HODs to profile-only access and executives t
     "../../lib/staff-auth": {
       createStaffClient: async () => client,
       getActiveAccountRole: async () => role,
+      getEmployeeDashboardAccess: async () => role === "Employee" ? "Employee" : null,
       clearStaffSession: async () => {
         signedOut = true;
       },
@@ -106,9 +108,25 @@ test("Staff sign-in sends employees/HODs to profile-only access and executives t
   form.set("password", "fixture-password");
   await assert.rejects(
     () => action.signInStaff(null, form),
-    (error) => error.location === "/account/profile",
+    (error) => error.location === "/dashboard",
   );
+  const employeeWithoutCalendarPrerequisite = load("src/app/sign-in/actions.ts", {
+    "next/navigation": { redirect(url) { throw Object.assign(new Error(url), { location: url }); } },
+    "../../lib/connect-enrollment": { recordConnectSignIn: async () => {} },
+    "../../lib/staff-auth": { createStaffClient: async () => client, getActiveAccountRole: async () => "Employee", getEmployeeDashboardAccess: async () => null, clearStaffSession: async () => {} },
+  });
+  await assert.rejects(() => employeeWithoutCalendarPrerequisite.signInStaff(null, form), error => error.location === "/account/profile");
   assert.equal(signedOut, false);
+  confirmedAt = null;
+  assert.equal(await action.signInStaff(null, form), "Unable to sign in. Check your credentials and try again.");
+  assert.equal(signedOut, true);
+  confirmedAt = "confirmed";
+  signedOut = false;
+  role = "HOD";
+  await assert.rejects(
+    () => action.signInStaff(null, form),
+    (error) => error.location === "/dashboard",
+  );
   role = "CEO";
   await assert.rejects(
     () => action.signInStaff(null, form),
@@ -117,8 +135,13 @@ test("Staff sign-in sends employees/HODs to profile-only access and executives t
   assert.match(
     source("src/app/dashboard/access.ts"),
     /getStaffRole/,
-    "profile-only sign-in does not widen dashboard authorization",
+    "the dashboard rechecks authorization for every role",
   );
+  await assert.rejects(
+    () => action.signOutStaff(),
+    (error) => error.location === "/sign-in",
+  );
+  assert.equal(signedOut, true);
 });
 
 test("Profile HTTP handlers update only the authenticated account and require same-origin active access", async () => {
@@ -217,12 +240,12 @@ test("Quote control has no pause affordance and notification sound/vibration are
   );
   assert.match(
     source("src/app/dashboard/notifications/notification-chime.tsx"),
-    /linearRampToValueAtTime\(\.48/,
+    /linearRampToValueAtTime\(0?\.48/,
   );
   assert.match(
     source("src/app/dashboard/notifications/notification-chime.tsx"),
     /navigator\.vibrate/,
   );
-  assert.match(source("src/app/dashboard/page.tsx"), /overview-recognition__people/);
-  assert.match(source("src/app/dashboard/page.tsx"), /overview-game-night__actions/);
+  assert.match(source("src/app/dashboard/page.tsx"), /<OverviewRecognition/);
+  assert.match(source("src/app/dashboard/page.tsx"), /<GamesOverview\s*\/>/);
 });

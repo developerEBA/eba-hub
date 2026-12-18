@@ -28,7 +28,6 @@ async function ProtectedModule({ params }: { params: Promise<{ module: string }>
         <DashboardIcon path={entry.icon} />
         <h1 id="module-title">{entry.label}</h1>
         <PendingBadge />
-        <p>{entry.label} setup is pending.</p>
       </section>
     </DashboardShell>
   );

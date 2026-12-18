@@ -10,6 +10,7 @@ export function MeetStatus({ meeting, organizer = false, compact = false, onChan
   const [pending,setPending] = useState(false), [notice,setNotice] = useState("");
   const clock=useMeetingClock(now===undefined);
   const state = meetPresentation(meeting,now??clock);
+  const statusLabel = compact && state.label === "Opens at scheduled start" ? "Upcoming" : state.label;
   const recordingWarning = meeting.recording_status === "warning" || meeting.recording_status === "reconnect_required";
   const retry = meeting.source !== "google" && organizer && (!state.url || meeting.sync_status !== "synced" || recordingWarning) && !(meeting.status === "cancelled" && meeting.sync_status === "synced");
   async function prepare() {
@@ -35,9 +36,8 @@ export function MeetStatus({ meeting, organizer = false, compact = false, onChan
     finally{clearTimeout(timer);setPending(false)}
   }
   return <div className="cal-meet" data-compact={compact}>
-    <div className="cal-meet__line"><span className="cal-meet__badge" data-ready={!!state.url}>{state.label}</span>
-      {state.url && <a className="cal-meet__join" href={`/dashboard/calendar/api/${meeting.id}/join`} target="_blank" rel="noopener noreferrer">Join Meeting<span className="cal-visually-hidden">: {meeting.title}</span> ↗</a>}</div>
-    {state.link&&!state.url&&<button type="button" className="cal-meet__join" disabled title={state.label}>Join Meeting</button>}
+    <div className="cal-meet__line"><span className="cal-meet__badge" data-ready={!!state.url} data-ended={state.window.state==="expired"}>{statusLabel}</span>
+      {state.url && <a className="cal-meet__join" aria-label={`Join meeting: ${meeting.title}`} href={`/dashboard/calendar/api/${meeting.id}/join`} target="_blank" rel="noopener noreferrer">Join <span aria-hidden="true">↗</span></a>}</div>
     {!compact && state.warning && <p className="cal-meet__warning">{state.warning}</p>}
     {!compact&&["unavailable","shared_space","retry","pending"].includes(meeting.call_end_status??"")&&<p className="cal-meet__warning">EBA joining may be closed, but Google call termination has not been confirmed. Check with the Google host.</p>}
     {meeting.status !== "cancelled" && state.url && <p className={recordingWarning ? "cal-meet__warning" : "cal-meet__recording"}>

@@ -7,14 +7,14 @@ export function MeetingVisibility({meeting,canChange,onChanged}:{meeting:Meeting
   setPending(true);setNotice("");
   try{const response=await fetch(`/dashboard/calendar/api/${meeting.id}/audience`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({audience,version:meeting.audience_version??1})});
    if(!response.ok)throw Error();setNotice("Visibility updated.");onChanged?.();
-  }catch{setNotice("Could not update visibility. Refresh the meeting and check migration setup.")}
+  }catch{setNotice("Could not update visibility. Refresh and try again.")}
   finally{setPending(false)}
  }
  return <section className="cal-meet"><strong>Meeting classification</strong>{canChange?<>
   <label className="cal-field">Audience<select value={audience} disabled={pending} onChange={e=>setAudience(e.target.value as NonNullable<Meeting["audience"]>)}>
    <option value="private">Restricted — CEO, Admin and invitees</option><option value="company">Company meeting</option>
    <option value="general">General meeting</option><option value="leadership">HOD / Leadership meeting</option>
-  </select></label><p>All meetings include CEO and Admin access. HOD and employee dashboards remain unconfigured.</p>
+  </select></label><p>All meetings include CEO and Admin access. HOD and Employee access requires Calendar eligibility.</p>
   <button type="button" className="cal-meet__retry" disabled={pending} onClick={()=>void save()}>{pending?"Saving…":"Save classification"}</button>
  </>:<p>All meetings are visible to active CEO and Admin accounts.</p>}{notice&&<p role="status">{notice}</p>}</section>;
 }

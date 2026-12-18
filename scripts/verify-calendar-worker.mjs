@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { runLocalCalendarWorker, workerUrl, intervalMs, requestTimeoutMs } from "./calendar-worker.mjs";
+import { runLocalCalendarWorker, workerUrl, intervalMs, requestTimeoutMs, parseWorkerMode } from "./calendar-worker.mjs";
 
 
 const secret = "fixture-worker-secret-32-characters-minimum";
@@ -29,9 +29,9 @@ function clock() {
     },
   };
 }
-function harness(fetchImpl) {
+function harness(fetchImpl, tasksOnly = false) {
   const stop = new AbortController(), timers = clock(), logs = [];
-  const finished = runLocalCalendarWorker({ secret, signal: stop.signal, timers, fetchImpl, log: message => logs.push(message) });
+  const finished = runLocalCalendarWorker({ secret, signal: stop.signal, timers, fetchImpl, log: message => logs.push(message), tasksOnly });
   return { stop, timers, logs, finished };
 }
 function assertSafe(logs) {
@@ -48,6 +48,7 @@ test("Starts immediately with a fixed local POST and waits for the response body
     assert.equal(url, workerUrl); assert.equal(options.method, "POST");
     assert.equal(options.redirect, "error"); assert.equal(options.cache, "no-store");
     assert(options.headers.Authorization === `Bearer ${secret}`, "Missing bearer credential");
+    assert.equal(options.headers["X-EBA-Worker-Mode"], undefined, "normal mode remains unchanged");
     return calls === 1 ? { ...response(), json: () => body } : response({ processed: 0, recorded: 0 });
   });
   assert.equal(calls, 1);
@@ -58,6 +59,24 @@ test("Starts immediately with a fixed local POST and waits for the response body
   h.timers.tick(intervalMs - 1); await settle(); assert.equal(calls, 1);
   h.timers.tick(1); await settle(); assert.equal(calls, 2);
   h.stop.abort(); await h.finished; assert.equal(h.timers.pending.size, 0); assertSafe(h.logs);
+});
+
+test("Task-only CLI mode opts into aggregate-only reporting and sends the protected mode header", async () => {
+  assert.equal(parseWorkerMode([]), false);
+  assert.equal(parseWorkerMode(["--tasks-only"]), true);
+  assert.throws(() => parseWorkerMode(["--unknown"]), /only supported option/);
+  assert.throws(() => parseWorkerMode(["--tasks-only", "--tasks-only"]), /only supported option/);
+  const h = harness(async (url, options) => {
+    assert.equal(url, workerUrl);
+    assert.equal(options.headers.Authorization, `Bearer ${secret}`);
+    assert.equal(options.headers["X-EBA-Worker-Mode"], "task-reminders-only");
+    return response({ mode: "task-reminders-only", task_deadline_reminders: { available: true, delivered: 2, cancelled: 1, checked: 3 } });
+  }, true);
+  await settle();
+  assert(h.logs.some((line) => line === "[calendar-worker] HTTP 200; task_deadline_reminders=available delivered=2 cancelled=1 checked=3."));
+  assert(h.logs.some((line) => line.includes("aggregate task reminder counts only")));
+  assertSafe(h.logs);
+  h.stop.abort(); await h.finished;
 });
 
 test("Temporary connection errors, non-2xx and malformed responses do not stop later requests", async () => {
@@ -112,10 +131,13 @@ test("Logs only valid numeric counts, never reflected response payloads", async 
   assert(h.logs.some(line => line.includes("processing counts unavailable"))); assertSafe(h.logs);
 });
 
-test("Reminder logs include aggregate counts only and reject reflected fields", async () => {
-  let h = harness(async () => response({processed:0,recorded:0,reminders:{available:true,delivered:2,skipped:3,checked:1,title:"PRIVATE_MEETING",token:secret}}));
+test("Calendar and task reminder logs include aggregate counts even on retried failures and reject reflected fields", async () => {
+  let h = harness(async () => response({processed:0,recorded:0,reminders:{available:true,delivered:2,skipped:3,checked:1,title:"PRIVATE_MEETING",token:secret},task_deadline_reminders:{available:true,delivered:1,cancelled:0,checked:1,title:"PRIVATE_MEETING",token:secret}}));
   await settle();h.stop.abort();await h.finished;
-  assert(h.logs.some(line=>line.includes("delivered=2 skipped=3 checked=1")));assertSafe(h.logs);
+  assert(h.logs.some(line=>line.includes("delivered=2 skipped=3 checked=1")&&line.includes("task_deadline_reminders=available delivered=1 cancelled=0 checked=1")));assertSafe(h.logs);
+  h = harness(async () => response({processed:0,recorded:0,task_deadline_reminders:{available:true,delivered:1,cancelled:0,checked:1}},503));
+  await settle();h.stop.abort();await h.finished;
+  assert(h.logs.some(line=>line.includes("HTTP 503")&&line.includes("task_deadline_reminders=available delivered=1 cancelled=0 checked=1")));assertSafe(h.logs);
   h = harness(async () => response({processed:0,recorded:0,reminders:{available:true,delivered:secret,skipped:3,checked:1}}));
   await settle();h.stop.abort();await h.finished;assertSafe(h.logs);
 });

@@ -34,23 +34,30 @@ test('Production Tailwind reset is emitted as valid CSS and sign-in controls kee
 function notificationHarness(){
   const filename=path.join(root,'src/app/dashboard/notifications/controls.tsx');
   const compiled=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-  const timers=new Map(),sources=[];let now=0,nextId=0,effect,cleanup,refreshes=0;
+  const timers=new Map(),intervals=new Map(),sources=[];let now=0,nextId=0,effects=[],cleanup,refreshes=0;
   class Source{
     constructor(url){assert.equal(url,'/dashboard/connect/events');this.listeners=new Map();this.closed=false;sources.push(this)}
     addEventListener(name,callback){this.listeners.set(name,callback)}
+    removeEventListener(name){this.listeners.delete(name)}
     emit(data){if(!this.closed)this.listeners.get('refresh')?.({data})}
+    emitError(){if(!this.closed)this.listeners.get('error')?.({})}
     close(){this.closed=true;this.listeners.clear()}
   }
+  const fakeDocument={hidden:false,title:'',addEventListener(){},removeEventListener(){}};
+  const fakeWindow={addEventListener(){},removeEventListener(){}};
+  const fakeNavigator={serviceWorker:{getRegistration:async()=>null,addEventListener(){},removeEventListener(){}}};
   const runtimeModule={exports:{}};
   const router={refresh(){refreshes++;cleanup();mount()}};
   const sandbox={module:runtimeModule,exports:runtimeModule.exports,EventSource:Source,
     setTimeout(fn,delay){const id=++nextId;timers.set(id,{fn,at:now+delay});return id},clearTimeout(id){timers.delete(id)},
-    require(name){if(name==='react')return {useEffect(fn){effect=fn}};if(name==='next/navigation')return {useRouter:()=>router};if(name==='./actions')return {markNotification(){}};if(name==='./notification-chime')return {NotificationChime:()=>null};if(name==='react/jsx-runtime')return {jsx:()=>null};throw Error('Unexpected rendering-test dependency')},
+    setInterval(fn,delay){const id=++nextId;intervals.set(id,{fn,delay,at:now+delay});return id},clearInterval(id){intervals.delete(id)},
+    document:fakeDocument,window:fakeWindow,navigator:fakeNavigator,
+    require(name){if(name==='react')return {useEffect(fn){effects.push(fn)}};if(name==='next/navigation')return {useRouter:()=>router};if(name==='./actions')return {markNotification(){}};if(name==='./notification-chime')return {NotificationChime:()=>null};if(name==='react/jsx-runtime')return {jsx:()=>null};throw Error('Unexpected rendering-test dependency')},
   };
   vm.runInNewContext(compiled,sandbox,{filename});
-  function mount(){runtimeModule.exports.NotificationUpdates();cleanup=effect();sources.at(-1).emit('ready')}
+  function mount(){effects=[];runtimeModule.exports.NotificationUpdates();cleanup=effects[0]();effects[1]();sources.at(-1).emit('ready')}
   mount();
-  return {get refreshes(){return refreshes},get source(){return sources.at(-1)},get timers(){return timers.size},unmount(){cleanup()},tick(ms){const end=now+ms;let runs=0;for(;;){const next=[...timers].filter(([,timer])=>timer.at<=end).sort((a,b)=>a[1].at-b[1].at)[0];if(!next)break;if(++runs>100)throw Error('Refresh/remount feedback loop');now=next[1].at;timers.delete(next[0]);next[1].fn()}now=end}};
+  return {get refreshes(){return refreshes},get source(){return sources.at(-1)},get timers(){return timers.size},unmount(){cleanup()},tick(ms){const end=now+ms;let runs=0;for(;;){const one=[...timers].map(([id,timer])=>({id,timer,repeat:false}));const repeat=[...intervals].map(([id,timer])=>({id,timer,repeat:true}));const next=[...one,...repeat].filter(item=>item.timer.at<=end).sort((a,b)=>a.timer.at-b.timer.at)[0];if(!next)break;if(++runs>100)throw Error('Refresh/remount feedback loop');now=next.timer.at;if(next.repeat){if(intervals.has(next.id))intervals.get(next.id).at+=next.timer.delay}else timers.delete(next.id);next.timer.fn()}now=end}};
 }
 test('An initial realtime handshake never causes a router refresh',()=>{
   const h=notificationHarness();h.tick(5000);assert.equal(h.refreshes,0);assert.equal(h.timers,0);h.unmount();
@@ -59,5 +66,5 @@ test('Real notification changes debounce once without a refresh/remount loop',()
   const h=notificationHarness();for(let i=0;i<20;i++)h.source.emit('changed');h.tick(149);assert.equal(h.refreshes,0);h.tick(1);assert.equal(h.refreshes,1);h.tick(5000);assert.equal(h.refreshes,1);h.unmount();
 });
 test('Reconnect catches missed changes and cleanup cancels pending refreshes',()=>{
-  const h=notificationHarness();h.source.emit('ready');h.tick(150);assert.equal(h.refreshes,1);h.tick(5000);assert.equal(h.refreshes,1);const source=h.source;source.emit('changed');h.unmount();h.tick(1000);source.emit('changed');h.tick(1000);assert.equal(h.refreshes,1);assert.equal(h.timers,0);
+  const h=notificationHarness();assert.equal(h.refreshes,0);h.source.emitError();h.source.emit('ready');h.tick(150);assert.equal(h.refreshes,1);h.tick(5000);assert.equal(h.refreshes,1);const source=h.source;source.emit('changed');h.unmount();h.tick(1000);source.emit('changed');h.tick(1000);assert.equal(h.refreshes,1);assert.equal(h.timers,0);
 });

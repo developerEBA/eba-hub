@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { recordConnectSignIn } from "../../lib/connect-enrollment";
-import { clearStaffSession, createStaffClient, getActiveAccountRole } from "../../lib/staff-auth";
+import { clearStaffSession, createStaffClient, getActiveAccountRole, getEmployeeDashboardAccess } from "../../lib/staff-auth";
 
 const signInError = "Unable to sign in. Check your credentials and try again.";
 
@@ -39,8 +39,17 @@ export async function signInStaff(_previous: string | null, form: FormData) {
   }
 
   if (!accountRole) return signInError;
+  if (accountRole === "Employee" && !data.user.email_confirmed_at) {
+    await clearStaffSession(client);
+    return signInError;
+  }
+  if (accountRole === "Employee") {
+    const dashboardRole = await getEmployeeDashboardAccess(client, data.user).catch(() => null);
+    if (dashboardRole) await recordConnectSignIn(data.user.id).catch(() => undefined);
+    redirect(dashboardRole ? "/dashboard" : "/account/profile");
+  }
   await recordConnectSignIn(data.user.id).catch(() => undefined);
-  redirect(accountRole === "Employee" ? "/account/profile" : "/dashboard");
+  redirect("/dashboard");
 }
 
 export async function signOutStaff() {

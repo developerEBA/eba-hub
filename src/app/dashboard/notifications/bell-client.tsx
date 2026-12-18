@@ -1,0 +1,96 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DashboardIcon } from "../navigation";
+import { NotificationJoin } from "../calendar/notification-join";
+import { NotificationUpdates } from "./controls";
+import type { NotificationView } from "./data";
+import { closesForKey, closesForOutsidePointer, mergeUnreadSnapshot, removeConfirmedUnread, requestNotificationRead } from "./inbox-model";
+
+export function NotificationBellClient({ userId, initialItems, initialCount, initialLatestId, initialUnreadNotifications, unreadCountError, loadError, unreadMessageCount }: {
+  userId: string; initialItems: NotificationView[]; initialCount: number; initialLatestId: number;
+  initialUnreadNotifications: { id: number; conversationId: string | null }[]; unreadCountError: boolean; loadError: boolean; unreadMessageCount: number;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false), [items, setItems] = useState(initialItems), [count, setCount] = useState(initialCount);
+  const [listError, setListError] = useState(loadError ? "Notifications could not be loaded." : "");
+  const [actionError, setActionError] = useState(""), [retryId, setRetryId] = useState<number | "all" | null>(null), [busy, setBusy] = useState(false);
+  const root = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), panel = useRef<HTMLElement>(null);
+  const locallyRead = useRef(new Set<number>()), busyRef = useRef(false), lastCountProp = useRef(initialCount);
+  useEffect(() => {
+    setItems((current) => mergeUnreadSnapshot(current, initialItems, locallyRead.current, initialLatestId));
+    const countDelta = initialCount - lastCountProp.current;
+    lastCountProp.current = initialCount;
+    if (countDelta) setCount((current) => Math.max(0, current + countDelta));
+    if (!loadError) setListError("");
+  }, [initialItems, initialCount, initialLatestId, loadError]);
+  useEffect(() => {
+    if (open) panel.current?.querySelector<HTMLElement>("button:not(:disabled), a")?.focus();
+  }, [open]);
+  useEffect(() => {
+    const pointer = (event: PointerEvent) => {
+      if (closesForOutsidePointer(root.current?.contains(event.target as Node) ?? false)) setOpen(false);
+    };
+    const key = (event: KeyboardEvent) => {
+      if (closesForKey(event.key, open)) { setOpen(false); button.current?.focus(); }
+    };
+    document.addEventListener("pointerdown", pointer);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", pointer); document.removeEventListener("keydown", key); };
+  }, [open]);
+  const mark = useCallback(async (id: number | "all", navigate?: string) => {
+    if (busyRef.current) return false;
+    busyRef.current = true; setBusy(true); setActionError(""); setRetryId(null);
+    try {
+      const result = await requestNotificationRead(fetch, id);
+      const removedIds = id === "all" ? result.markedIds : [id];
+      removedIds.forEach((markedId) => locallyRead.current.add(markedId));
+      setItems((current) => removeConfirmedUnread(current, removedIds));
+      if (result.unreadCount !== null) setCount(result.unreadCount);
+      else setCount((current) => Math.max(0, current - removedIds.length));
+      if (navigate) { setOpen(false); router.push(navigate); }
+      return true;
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Could not mark notifications as read.");
+      setRetryId(id);
+      return false;
+    } finally { busyRef.current = false; setBusy(false); }
+  }, [router]);
+  const retry = () => { if (retryId !== null) void mark(retryId); };
+  const latestUnreadId = Math.max(initialLatestId, ...initialUnreadNotifications.map((item) => item.id), 0);
+  return <div className="eba-notifications" ref={root}>
+    {!unreadCountError && <NotificationUpdates userId={userId} latestUnreadId={latestUnreadId} unreadNotifications={initialUnreadNotifications} unreadMessageCount={unreadMessageCount}/>}
+    <button ref={button} type="button" className="eba-notifications__trigger" aria-label={unreadCountError ? "Notifications, count unavailable" : `Notifications, ${count} unread`} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((value) => !value)}>
+      <DashboardIcon path="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>
+      {!unreadCountError && count > 0 && <span aria-hidden="true">{count > 99 ? "99+" : count}</span>}
+    </button>
+    {open && <section ref={panel} role="dialog" aria-label="Notification inbox" className="eba-notifications__inbox">
+      <header className="eba-notifications__header">
+        <strong>Notifications</strong>
+        <div>
+          <button type="button" onClick={() => void mark("all")} disabled={busy || count === 0 && items.length === 0}>Mark all as read</button>
+          <button type="button" onClick={() => { setOpen(false); router.push("/dashboard/notifications/history"); }}>History</button>
+        </div>
+      </header>
+      <div className="eba-notifications__body" aria-live="polite">
+        {unreadCountError && <p className="eba-notifications__caught-up" role="status">Unread count is unavailable. Retry the page to check it again.</p>}
+        {listError ? <div className="eba-notifications__state" role="alert">{listError}<button type="button" onClick={() => router.refresh()}>Retry</button></div>
+          : <>
+          {actionError && <div className="eba-notifications__state" role="alert">{actionError}<button type="button" onClick={retry} disabled={busy}>Retry</button></div>}
+          {items.length === 0 ? <p className="eba-notifications__caught-up" role="status">You’re all caught up</p>
+          : <ul>{items.map((item) => <li key={item.id} data-unread="true">
+            <Link href={item.href} prefetch={false} onClick={(event) => { event.preventDefault(); void mark(item.id, item.href); }}>
+              <span className="eba-notifications__title">{item.title}</span><time dateTime={item.createdAt}>{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(item.createdAt))}</time>
+            </Link>
+            <span className="eba-notifications__unread-dot" aria-label="Unread" title="Unread"/>
+            {item.meeting && <NotificationJoin meeting={item.meeting}/>}
+          </li>)}</ul>}
+          </>}
+      </div>
+    </section>}
+  </div>;
+}
+
+

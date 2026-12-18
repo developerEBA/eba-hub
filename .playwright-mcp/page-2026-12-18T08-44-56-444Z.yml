@@ -1,0 +1,71 @@
+- main [ref=f2e2]:
+  - generic [ref=f2e3]:
+    - generic [ref=f2e4]:
+      - heading "Calendar" [level=1] [ref=f2e5]
+      - button "＋ Add meeting" [ref=f2e6] [cursor=pointer]
+    - generic [ref=f2e7]:
+      - generic [ref=f2e8]:
+        - button "Today" [ref=f2e9] [cursor=pointer]
+        - button "‹" [ref=f2e10] [cursor=pointer]
+        - button "›" [ref=f2e11] [cursor=pointer]
+        - strong [ref=f2e12]: 14–20 December 2026
+      - generic [ref=f2e13]:
+        - navigation [ref=f2e14]:
+          - button "Week" [pressed] [ref=f2e15] [cursor=pointer]
+          - button "Agenda" [ref=f2e16] [cursor=pointer]
+        - button "Upcoming" [ref=f2e17] [cursor=pointer]
+        - generic [ref=f2e18]: Lagos time
+        - button "Refresh calendar" [ref=f2e19] [cursor=pointer]: ↻
+    - paragraph [ref=f2e20]: 5 meetings
+    - generic [ref=f2e21]:
+      - generic [ref=f2e23]:
+        - generic [ref=f2e24]: Mon
+        - strong [ref=f2e25]: "14"
+      - generic [ref=f2e28]:
+        - generic [ref=f2e29]: Tue
+        - strong [ref=f2e30]: "15"
+      - generic [ref=f2e32]:
+        - generic [ref=f2e33]:
+          - generic [ref=f2e34]: Wed
+          - strong [ref=f2e35]: "16"
+        - generic [ref=f2e36]:
+          - generic [ref=f2e37]:
+            - button "09:30–10:30 Quarterly leadership and department planning review with extended agenda title" [ref=f2e38] [cursor=pointer]:
+              - generic [ref=f2e39]: 09:30–10:30
+              - strong [ref=f2e40]: Quarterly leadership and department planning review with extended agenda title
+            - generic [ref=f2e41]: Ended
+          - generic [ref=f2e44]:
+            - button "09:30–10:30 Crowded meeting 2" [ref=f2e45] [cursor=pointer]:
+              - generic [ref=f2e46]: 09:30–10:30
+              - strong [ref=f2e47]: Crowded meeting 2
+            - generic [ref=f2e48]: Upcoming
+          - generic [ref=f2e51]:
+            - button "09:30–10:30 Crowded meeting 3" [ref=f2e52] [cursor=pointer]:
+              - generic [ref=f2e53]: 09:30–10:30
+              - strong [ref=f2e54]: Crowded meeting 3
+            - generic [ref=f2e56]:
+              - generic [ref=f2e57]: Ready
+              - generic [ref=f2e58]: Join ↗
+          - generic [ref=f2e59]:
+            - button "09:30–10:30 Crowded meeting 4" [ref=f2e60] [cursor=pointer]:
+              - generic [ref=f2e61]: 09:30–10:30
+              - strong [ref=f2e62]: Crowded meeting 4
+            - generic [ref=f2e63]: Meet setup pending
+          - generic [ref=f2e66]:
+            - button "09:30–10:30 Crowded meeting 5" [ref=f2e67] [cursor=pointer]:
+              - generic [ref=f2e68]: 09:30–10:30
+              - strong [ref=f2e69]: Crowded meeting 5
+            - generic [ref=f2e70]: Meet setup pending
+      - generic [ref=f2e74]:
+        - generic [ref=f2e75]: Thu
+        - strong [ref=f2e76]: "17"
+      - generic [ref=f2e79]:
+        - generic [ref=f2e80]: Fri
+        - strong [ref=f2e81]: "18"
+        - generic [ref=f2e82]: Today
+      - generic [ref=f2e85]:
+        - generic [ref=f2e86]: Sat
+        - strong [ref=f2e87]: "19"
+      - generic [ref=f2e90]:
+        - generic [ref=f2e91]: Sun
+        - strong [ref=f2e92]: "20"

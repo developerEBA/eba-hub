@@ -1,11 +1,16 @@
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import DashboardLoading from "../loading";
 import Link from "next/link";
 import { requireHodDashboardAccess } from "../access";
+import { requireOverviewAccess } from "../access";
 import { DashboardShell } from "../dashboard-shell";
+import { taskStatusLabel } from "../task-status";
 import { departmentNames } from "../connect/model";
 import { HodPlanEditor } from "./hod-plan-editor";
-import { loadPlanAssignees } from "./assignees";
+import { loadPlanAssignees, loadPlanSubmitters, type PlanSubmitter } from "./assignees";
+import { EmployeeProjects, type EmployeeProjectPerson, type EmployeeProjectTask } from "./employee-projects";
+import { SubmittedDepartmentPlans } from "./submitted-department-plans";
+import { projectTaskCounts } from "./task-scope-model";
 
 const departments = [
   ["graphics", "Graphics"],
@@ -18,6 +23,76 @@ const departments = [
 const periods = ["week", "month", "year"] as const;
 type Period = (typeof periods)[number];
 type Query = Record<string, string | string[] | undefined>;
+type ProjectTab = "my-tasks" | "assigned-to-me" | "department-plans";
+type ProjectCounts = { myTasks?: number; assignedToMe?: number };
+
+function activeTab(value: Query["tab"]): ProjectTab {
+  return value === "assigned-by-me" || value === "assigned-to-me" ? "assigned-to-me" : value === "department-plans" ? value : "my-tasks";
+}
+
+
+function ProjectsFrame({ tab, query, children, counts }: { tab: ProjectTab; query: Query; children: ReactNode; counts?: ProjectCounts }) {
+  const tabs: { id: ProjectTab; label: string }[] = [
+    { id: "my-tasks", label: "My Tasks" },
+    { id: "assigned-to-me", label: "Assigned to Me" },
+    { id: "department-plans", label: "Department Plans" },
+  ];
+  const hrefFor = (id: ProjectTab) => {
+    const params = new URLSearchParams();
+    for (const key of ["department", "period", "date"] as const) {
+      const value = query[key];
+      if (typeof value === "string") params.set(key, value);
+    }
+    if (id !== "my-tasks") params.set("tab", id);
+    const search = params.toString();
+    return `/dashboard/projects${search ? `?${search}` : ""}`;
+  };
+  return <div className="eba-projects-page">
+    <header className="eba-projects-heading"><h1>Projects</h1></header>
+    <nav className="eba-projects-tabs" aria-label="Projects sections">
+      {tabs.map((item) => <Link key={item.id} href={hrefFor(item.id)} aria-current={tab === item.id ? "page" : undefined}>{item.label}{counts && item.id === "my-tasks" && counts.myTasks !== undefined ? <span className="eba-projects-tabs__count" aria-label={`${counts.myTasks} tasks`}>{counts.myTasks}</span> : null}{counts && item.id === "assigned-to-me" && counts.assignedToMe !== undefined ? <span className="eba-projects-tabs__count" aria-label={`${counts.assignedToMe} tasks`}>{counts.assignedToMe}</span> : null}</Link>)}
+    </nav>
+    {children}
+  </div>;
+}
+
+function EmployeeDepartmentPlans({ department, departmentLabel, departments: assigned, period, start, plans, ownPlan, error, userId, role, assignees = [], assigneesReady = false, submitters = {} }: {
+  department: string | null; departmentLabel: string; departments: string[]; period: Period; start: string;
+  plans: Plan[]; ownPlan: Plan | null; error: boolean; userId: string; role: "HOD" | "Employee";
+  assignees?: Awaited<ReturnType<typeof loadPlanAssignees>>["people"]; assigneesReady?: boolean; submitters?: Record<string, PlanSubmitter>;
+}) {
+  return <section className="eba-project-plans" aria-labelledby="project-plans-heading">
+    <div className="eba-project-plan-toolbar">
+      <nav className="eba-plans__tabs" aria-label="Assigned departments">
+        {assigned.map((key) => <Link key={key} href={{ pathname: "/dashboard/projects", query: { tab: "department-plans", department: key, period, date: start } }} aria-current={key === department ? "page" : undefined}>{departmentNames[key] ?? key}</Link>)}
+      </nav>
+      <form className="eba-plans__filters" action="/dashboard/projects">
+        <input type="hidden" name="tab" value="department-plans" />
+        {department && <input type="hidden" name="department" value={department} />}
+        <label>Period<select name="period" defaultValue={period}><option value="week">Week</option><option value="month">Month</option><option value="year">Year</option></select></label>
+        <label>Date within period<input type="date" name="date" defaultValue={start} required /></label>
+        <button type="submit">View plans</button>
+      </form>
+    </div>
+    <p className="eba-project-period">{periodLabel(period, start)}</p>
+    <h2 id="project-plans-heading">{department ? departmentLabel : "Choose a department"}</h2>
+    {!department ? <p>Select an assigned department to create or view a plan.</p> : error ? <p role="alert">Department plans could not be loaded. Retry after checking account access.</p> : <>
+      {plans.filter((plan) => plan.status === "submitted" && plan.created_by !== userId).map((plan) => <PlanCard key={plan.id} plan={plan} userId={userId} role={role} submitters={submitters} />)}
+      {ownPlan?.status === "draft" ? <PlanCard plan={ownPlan} userId={userId} role={role} editor assignees={assignees} assigneesReady={role === "Employee" || assigneesReady} submitters={submitters} /> : ownPlan?.status === "submitted" ? <PlanCard plan={ownPlan} userId={userId} role={role} submitters={submitters} /> : <div className="eba-project-plan-empty"><p>No plan from you for this period yet.</p><HodPlanEditor department={department} period={period} periodStart={start} existing={null} assignees={assignees} assigneesReady={role === "Employee" || assigneesReady} role={role} userId={userId} /></div>}
+    </>}
+  </section>;
+}
+
+function PlanCard({ plan, userId, role, editor = false, assignees = [], assigneesReady = false, submitters = {} }: { plan: Plan; userId: string; role: "HOD" | "Employee"; editor?: boolean; assignees?: Awaited<ReturnType<typeof loadPlanAssignees>>["people"]; assigneesReady?: boolean; submitters?: Record<string, PlanSubmitter> }) {
+  if (plan.status === "submitted") return <SubmittedDepartmentPlans plans={[plan]} submitters={submitters} />;
+  return <article className="eba-plans__card">
+    <div className="eba-plans__card-heading"><div><p className="eba-plans__eyebrow">Your draft</p><h3>{plan.title}</h3></div><span className="eba-plans__status">Draft</span></div>
+    {plan.summary && <p className="eba-plans__summary">{plan.summary}</p>}
+    {plan.department_plan_items?.length ? <ul className="eba-plans__items">{plan.department_plan_items.map((item) => <li key={item.id}><strong>{item.title}</strong><span>{item.owner} · {item.due_date ?? "No due date"} · {taskStatusLabel(item.status)}</span>{item.completed_at && <small>HOD-reported plan completion evidence recorded {item.completed_at.slice(0, 10)} by {item.completed_by ?? "unknown"}. Not independently verified.</small>}{item.department_plan_item_completion_events?.length ? <small>Employee-reported completion: {item.department_plan_item_completion_events.at(-1)?.reported_at.slice(0, 10)}.</small> : null}</li>)}</ul> : <p>No work items yet.</p>}
+    {plan.department_plan_attachments?.length ? <ul className="eba-plans__items">{plan.department_plan_attachments.map((attachment) => <li key={attachment.id}><a href={`/dashboard/projects/attachments/${attachment.id}`}>{attachment.filename}</a></li>)}</ul> : null}
+    {editor && plan.created_by === userId && <HodPlanEditor department={plan.department} period={plan.period_kind} periodStart={plan.period_start} existing={plan} assignees={assignees} assigneesReady={assigneesReady} role={role} userId={userId} />}
+  </article>;
+}
 
 function periodStart(value: Query["date"], period: Period) {
   const validFormat = typeof value === "string" && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value);
@@ -36,6 +111,23 @@ function periodStart(value: Query["date"], period: Period) {
   return date.toISOString().slice(0, 10);
 }
 
+function selectedPlanId(value: Query["plan"]) {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : null;
+}
+
+function periodLabel(period: Period, start: string) {
+  const from = new Date(`${start}T00:00:00Z`);
+  const to = new Date(from);
+  if (period === "week") to.setUTCDate(to.getUTCDate() + 6);
+  if (period === "month") to.setUTCMonth(to.getUTCMonth() + 1, 0);
+  if (period === "year") return `${from.getUTCFullYear()}`;
+  const formatter = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options });
+  if (from.getUTCMonth() === to.getUTCMonth() && from.getUTCFullYear() === to.getUTCFullYear()) {
+    return `${from.getUTCDate()}–${to.getUTCDate()} ${formatter({ month: "long", year: "numeric" }).format(to)}`;
+  }
+  return `${formatter({ day: "numeric", month: "short" }).format(from)}–${formatter({ day: "numeric", month: "long", year: "numeric" }).format(to)}`;
+}
+
 type Plan = {
   id: string;
   department: string;
@@ -46,6 +138,7 @@ type Plan = {
   status: "draft" | "submitted";
   version: number;
   created_by: string | null;
+  submitted_by?: string | null;
   department_plan_items: {
     id: string;
     title: string;
@@ -55,6 +148,7 @@ type Plan = {
     status: string;
     completed_at?: string | null;
     completed_by?: string | null;
+    department_plan_item_completion_events?: { employee_id: string; reported_at: string }[];
   }[];
   department_plan_attachments: { id: string; filename: string }[];
 };
@@ -66,205 +160,123 @@ export default function Projects({ searchParams }: { searchParams: Promise<Query
     </Suspense>
   );
 }
-
 async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query> }) {
+  const query = await searchParams;
+  const tab = activeTab(query.tab);
+  const overview = await requireOverviewAccess();
+  if (overview.role === "Employee") {
+    const [taskResult, peopleResult, departmentResult] = await Promise.all([
+      overview.client.rpc("employee_project_list"), overview.client.rpc("employee_project_people"),
+      overview.client.from("staff_department_assignments").select("department").eq("user_id", overview.user.id),
+    ]);
+    const employeeTasks = (taskResult.data ?? []) as EmployeeProjectTask[];
+    const counts = taskResult.error ? undefined : projectTaskCounts(employeeTasks, overview.user.id);
+    const assignedDepartments = (departmentResult.data ?? []).map((row) => row.department).filter((key): key is string => departments.some(([department]) => department === key));
+    if (tab === "department-plans") {
+      const selected = assignedDepartments.includes(String(query.department)) ? String(query.department) : assignedDepartments[0] ?? null;
+      const period = periods.find((key) => key === query.period) ?? "week";
+      const start = periodStart(query.date, period);
+      const planId = selectedPlanId(query.plan);
+      let planQuery = selected ? overview.client.from("department_plans").select("id,title,summary,department,period_kind,period_start,status,version,created_by,submitted_by,department_plan_items(id,title,owner,assignee_user_id,due_date,status),department_plan_attachments(id,filename)").eq("department", selected).eq("period_kind", period).eq("period_start", start) : null;
+      if (planQuery && planId) planQuery = planQuery.eq("id", planId);
+      const result = planQuery ? await planQuery.order("id", { referencedTable: "department_plan_items" }) : null;
+      const plans = (result?.data ?? []) as Plan[];
+      const ownPlan = plans.find((plan) => plan.created_by === overview.user.id);
+      const submitters = await loadPlanSubmitters(plans.map((plan) => plan.submitted_by ?? ""));
+      const selectedLabel = departments.find(([key]) => key === selected)?.[1] ?? "Department";
+      return <DashboardShell role="Employee" section="projects"><ProjectsFrame tab={tab} query={query} counts={counts}>
+        <EmployeeDepartmentPlans department={selected} departmentLabel={selectedLabel} departments={assignedDepartments} period={period} start={start} plans={plans} ownPlan={ownPlan ?? null} error={Boolean(result?.error || departmentResult.error)} userId={overview.user.id} role="Employee" submitters={submitters} />
+      </ProjectsFrame></DashboardShell>;
+    }
+    return <DashboardShell role="Employee" section="projects">
+      <ProjectsFrame tab={tab} query={query} counts={counts}><EmployeeProjects
+        initialTasks={employeeTasks}
+        people={(peopleResult.data ?? []) as EmployeeProjectPerson[]}
+        userId={overview.user.id}
+        loadError={!!taskResult.error || !!peopleResult.error}
+        role="Employee"
+        activeView={tab === "assigned-to-me" ? "assigned-to-me" : "my-tasks"}
+      /></ProjectsFrame>
+    </DashboardShell>;
+  }
   const {
     client,
     role,
     user,
     departments: assignedDepartments,
   } = await requireHodDashboardAccess();
+  const [assignmentTasks, assignmentPeople] = await Promise.all([
+    client.rpc("employee_project_list"),
+    client.rpc("employee_project_people"),
+  ]);
+  const taskRows = (assignmentTasks.data ?? []) as EmployeeProjectTask[];
+  const counts = assignmentTasks.error ? undefined : projectTaskCounts(taskRows, user.id);
+  const assignmentsPanel = <EmployeeProjects
+    initialTasks={taskRows}
+    people={(assignmentPeople.data ?? []) as EmployeeProjectPerson[]}
+    userId={user.id}
+    loadError={!!assignmentTasks.error || !!assignmentPeople.error}
+    role={role}
+    activeView={tab === "assigned-to-me" ? "assigned-to-me" : "my-tasks"}
+  />;
 
-  const query = await searchParams;
   if (role === "HOD") {
-    const selected =
-      typeof query.department === "string" && assignedDepartments.includes(query.department)
-        ? query.department
-        : assignedDepartments.length === 1
-          ? assignedDepartments[0]
-          : null;
-    const period = periods.find((key) => key === query.period) ?? "week";
-    const start = periodStart(query.date, period);
-    const result = selected
-      ? await client
-          .from("department_plans")
-          .select(
-            "id,title,summary,department,period_kind,period_start,status,version,created_by,department_plan_items(id,title,owner,assignee_user_id,due_date,status,completed_at,completed_by),department_plan_attachments(id,filename)",
-          )
-          .eq("department", selected)
-          .eq("period_kind", period)
-          .eq("period_start", start)
-          .order("id", { referencedTable: "department_plan_items" })
-          .order("filename", { referencedTable: "department_plan_attachments" })
-      : null;
-    const assignees = selected ? await loadPlanAssignees([selected]) : { ready: false, people: [] };
-    const plans = (result?.data ?? []) as Plan[];
-    return (
-      <DashboardShell role="HOD" section="projects">
-        <section className="eba-plans" aria-labelledby="hod-plans-title">
-          <header className="eba-plans__hero">
-            <p className="eba-plans__eyebrow">Your department workspace</p>
-            <h1 id="hod-plans-title">Department plans</h1>
-            <p>Submitted plans for your authorized department assignments.</p>
-          </header>
-          <nav className="eba-plans__tabs" aria-label="Assigned departments">
-            {assignedDepartments.map((department) => (
-              <Link
-                key={department}
-                href={{
-                  pathname: "/dashboard/projects",
-                  query: { department, period, date: start },
-                }}
-                aria-current={selected === department ? "page" : undefined}
-              >
-                {departmentNames[department] ?? department}
-              </Link>
-            ))}
-          </nav>
-          <form className="eba-plans__filters" action="/dashboard/projects">
-            <label>
-              Period
-              <select name="period" defaultValue={period}>
-                <option value="week">Week</option>
-                <option value="month">Month</option>
-                <option value="year">Year</option>
-              </select>
-            </label>
-            <label>
-              Date within period
-              <input name="date" type="date" defaultValue={start} required />
-            </label>
-            {selected && <input type="hidden" name="department" value={selected} />}
-            <button type="submit">View plans</button>
-          </form>
-          {!selected ? (
-            <p>
-              Select a department to create or view its plan. No department is selected
-              automatically when several are assigned.
-            </p>
-          ) : result?.error ? (
-            <p role="alert">
-              Department plans could not be loaded. Retry the page after checking access and
-              migration status.
-            </p>
-          ) : !plans.length ? (
-            <>
-              <p>No plan exists for this department and period yet.</p>
-              <HodPlanEditor
-                department={selected}
-                period={period}
-                periodStart={start}
-                existing={null}
-                assignees={assignees.people}
-                assigneesReady={assignees.ready}
-              />
-            </>
-          ) : (
-            plans.map((plan) => (
-              <article className="eba-plans__card" key={plan.id}>
-                <div className="eba-plans__card-heading">
-                  <div>
-                    <p className="eba-plans__eyebrow">
-                      {departmentNames[plan.department] ?? plan.department}
-                    </p>
-                    <h2>{plan.title}</h2>
-                  </div>
-                  <span>{plan.status === "submitted" ? "Submitted" : "Draft"}</span>
-                </div>
-                <p>{plan.summary || "No summary was supplied."}</p>
-                <h3>Work items</h3>
-                {!plan.department_plan_items?.length ? (
-                  <p>No work items listed.</p>
-                ) : (
-                  <ul className="eba-plans__items">
-                    {plan.department_plan_items.map((item) => (
-                      <li key={item.id}>
-                        <strong>{item.title}</strong>
-                        <span>
-                          {item.owner} · {item.due_date ?? "No due date"} · {item.status}
-                          {item.completed_at
-                            ? ` · Completed ${item.completed_at.slice(0, 10)}`
-                            : ""}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <h3>Private attachments</h3>
-                {!plan.department_plan_attachments?.length ? (
-                  <p>No attachments.</p>
-                ) : (
-                  <ul className="eba-plans__items">
-                    {plan.department_plan_attachments.map((file) => (
-                      <li key={file.id}>
-                        <a href={`/dashboard/projects/attachments/${file.id}`}>{file.filename}</a>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {plan.status === "draft" && plan.created_by === user.id ? (
-                  <HodPlanEditor
-                    department={selected}
-                    period={period}
-                    periodStart={start}
-                    existing={{
-                      ...plan,
-                      department_plan_items: plan.department_plan_items.map((item) => ({
-                        ...item,
-                        assignee_user_id: item.assignee_user_id,
-                      })),
-                    }}
-                    assignees={assignees.people}
-                    assigneesReady={assignees.ready}
-                  />
-                ) : plan.status === "draft" ? (
-                  <p role="status">
-                    This draft predates HOD editing and has no verified author. It is left
-                    unchanged; contact an Admin to resolve the period conflict.
-                  </p>
-                ) : (
-                  <p className="eba-plans__notice">
-                    Submitted plans are read-only. No submitted or historical plan is overwritten.
-                  </p>
-                )}
-              </article>
-            ))
-          )}
-        </section>
-      </DashboardShell>
-    );
+    if (tab === "department-plans") {
+      const selected = typeof query.department === "string" && assignedDepartments.includes(query.department)
+        ? query.department : assignedDepartments.length === 1 ? assignedDepartments[0] : null;
+      const period = periods.find((key) => key === query.period) ?? "week";
+      const start = periodStart(query.date, period);
+      const planId = selectedPlanId(query.plan);
+      let planQuery = selected ? client.from("department_plans")
+        .select("id,title,summary,department,period_kind,period_start,status,version,created_by,submitted_by,submitted_at,department_plan_items(id,title,owner,assignee_user_id,due_date,status,completed_at,completed_by,department_plan_item_completion_events(employee_id,reported_at)),department_plan_attachments(id,filename)")
+        .eq("department", selected).eq("period_kind", period).eq("period_start", start) : null;
+      if (planQuery && planId) planQuery = planQuery.eq("id", planId);
+      const result = planQuery ? await planQuery.order("id", { referencedTable: "department_plan_items" }).order("filename", { referencedTable: "department_plan_attachments" }) : null;
+      const assignees = selected ? await loadPlanAssignees([selected]) : { ready: false, people: [] };
+      const plans = (result?.data ?? []) as Plan[];
+      const ownPlan = plans.find((plan) => plan.created_by === user.id) ?? null;
+      const submitters = await loadPlanSubmitters(plans.map((plan) => plan.submitted_by ?? ""));
+      return <DashboardShell role="HOD" section="projects"><ProjectsFrame tab={tab} query={query} counts={counts}>
+        <EmployeeDepartmentPlans department={selected} departmentLabel={departmentNames[selected ?? ""] ?? "Department"} departments={assignedDepartments} period={period} start={start} plans={plans} ownPlan={ownPlan} error={Boolean(result?.error)} userId={user.id} role="HOD" assignees={assignees.people} assigneesReady={assignees.ready} submitters={submitters} />
+      </ProjectsFrame></DashboardShell>;
+    }
+    return <DashboardShell role="HOD" section="projects"><ProjectsFrame tab={tab} query={query} counts={counts}><EmployeeProjects
+      initialTasks={taskRows}
+      people={(assignmentPeople.data ?? []) as EmployeeProjectPerson[]}
+      userId={user.id} loadError={!!assignmentTasks.error || !!assignmentPeople.error} role="HOD"
+      activeView={tab === "assigned-to-me" ? "assigned-to-me" : "my-tasks"}
+    /></ProjectsFrame></DashboardShell>;
+  }
+  if (tab !== "department-plans") {
+    return <DashboardShell role={role} section="projects"><ProjectsFrame tab={tab} query={query} counts={counts}>{assignmentsPanel}</ProjectsFrame></DashboardShell>;
   }
   const [department, label] =
     departments.find(([key]) => key === query.department) ?? departments[0];
   const period = periods.find((key) => key === query.period) ?? "week";
   const start = periodStart(query.date, period);
-  const { data: plan, error } = await client
+  const planId = selectedPlanId(query.plan);
+  let plansQuery = client
     .from("department_plans")
     .select(
-      "title, summary, status, department_plan_items(id,title,owner,due_date,status), department_plan_attachments(id,filename)",
+      "id,title,summary,status,submitted_by,created_by,department,period_kind,period_start,department_plan_items(id,title,owner,due_date,status,department_plan_item_completion_events(employee_id,reported_at)), department_plan_attachments(id,filename)",
     )
     .eq("department", department)
     .eq("period_kind", period)
     .eq("period_start", start)
-    .eq("status", "submitted")
+    .eq("status", "submitted");
+  if (planId) plansQuery = plansQuery.eq("id", planId);
+  const { data: selectedPlans, error } = await plansQuery
     .order("due_date", { referencedTable: "department_plan_items", nullsFirst: false })
     .order("id", { referencedTable: "department_plan_items" })
     .order("filename", { referencedTable: "department_plan_attachments" })
-    .maybeSingle<Plan>();
+    .returns<Plan[]>();
+  const submittedPlans = selectedPlans ?? [];
+  const submitters = await loadPlanSubmitters(submittedPlans.map((plan) => plan.submitted_by ?? ""));
 
   return (
-    <DashboardShell
-      role={role}
-      section="projects"
-      banner={
-        <header className="eba-plans__hero">
-          <p className="eba-plans__eyebrow">Projects / Planning</p>
-          <h1 id="department-plans-title">Department Plans</h1>
-          <p>Review submitted plans, deliverables, and files across departments.</p>
-        </header>
-      }
-    >
-      <section className="eba-plans" aria-labelledby="department-plans-title">
+    <DashboardShell role={role} section="projects"><ProjectsFrame tab={tab} query={query} counts={counts}>
+      <section className="eba-project-plans" aria-labelledby="department-plans-title">
+        <h2 id="department-plans-title">Department plans</h2>
         <div className="eba-plans__controls">
           <p className="eba-plans__eyebrow" id="plan-departments">
             Departments
@@ -275,7 +287,7 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
                 key={key}
                 href={{
                   pathname: "/dashboard/projects",
-                  query: { department: key, period, date: start },
+                  query: { tab: "department-plans", department: key, period, date: start },
                 }}
                 aria-current={key === department ? "page" : undefined}
               >
@@ -288,6 +300,7 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
             className="eba-plans__filters"
             key={department + period + start}
           >
+            <input type="hidden" name="tab" value="department-plans" />
             <input type="hidden" name="department" value={department} />
             <label>
               Period
@@ -306,93 +319,9 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
             </button>
           </form>
         </div>
-        <article className="eba-plans__card" aria-label={label + " plan"}>
-          <div className="eba-plans__card-heading">
-            <div>
-              <p className="eba-plans__eyebrow">{label}</p>
-              <h2>{plan?.title ?? "Plan overview"}</h2>
-              <p className="eba-plans__date">
-                {period === "week" ? "Week of" : period === "month" ? "Month of" : "Year of"}{" "}
-                <time dateTime={start}>
-                  {new Intl.DateTimeFormat("en-GB", {
-                    timeZone: "UTC",
-                    year: "numeric",
-                    month: period === "year" ? undefined : "long",
-                    day: period === "week" ? "numeric" : undefined,
-                  }).format(new Date(start + "T00:00:00Z"))}
-                </time>
-              </p>
-            </div>
-            {plan && <span className="eba-plans__status">Submitted</span>}
-          </div>
-          {error ? (
-            <p role="status">Department plans could not be loaded.</p>
-          ) : !plan ? (
-            <div className="eba-plans__empty">
-              <svg
-                aria-hidden="true"
-                width="28"
-                height="28"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M4 6h6l2 2h8a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a1 1 0 0 1 1-1zM9 14h6" />
-              </svg>
-              <h3>No submitted plan</h3>
-              <p>
-                There’s no plan for {label} in this period. Select another department or date to see
-                its plan.
-              </p>
-            </div>
-          ) : (
-            <>
-              {plan.summary && <p className="eba-plans__summary">{plan.summary}</p>}
-              <h3>Tasks and deliverables</h3>
-              {plan.department_plan_items.length === 0 ? (
-                <p>No tasks or deliverables.</p>
-              ) : (
-                <ul className="eba-plans__items">
-                  {plan.department_plan_items.map((item) => (
-                    <li key={item.id}>
-                      <strong>{item.title}</strong>
-                      <dl>
-                        <div>
-                          <dt>Owner</dt>
-                          <dd>{item.owner}</dd>
-                        </div>
-                        <div>
-                          <dt>Due date</dt>
-                          <dd>{item.due_date ?? "No due date"}</dd>
-                        </div>
-                        <div>
-                          <dt>Status</dt>
-                          <dd>{item.status}</dd>
-                        </div>
-                      </dl>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <h3>Private attachments</h3>
-              {plan.department_plan_attachments.length === 0 ? (
-                <p>No attachments.</p>
-              ) : (
-                <ul className="eba-plans__items">
-                  {plan.department_plan_attachments.map(({ id, filename }) => (
-                    <li key={id}>
-                      <a href={`/dashboard/projects/attachments/${id}`}>{filename}</a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </>
-          )}
-        </article>
+        <p className="eba-project-period">{periodLabel(period, start)}</p>
+        {error ? <p role="alert">Department plans could not be loaded.</p> : submittedPlans.length ? <SubmittedDepartmentPlans plans={submittedPlans} submitters={submitters} /> : <div className="eba-project-plan-empty"><p>No submitted plans for {label} in this period.</p></div>}
       </section>
-    </DashboardShell>
+      </ProjectsFrame></DashboardShell>
   );
 }

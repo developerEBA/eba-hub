@@ -1,11 +1,12 @@
 import { Suspense } from "react";
-import { requireHodDashboardAccess } from "../access";
+import Link from "next/link";
+import { requireOverviewAccess } from "../access";
 import { DashboardShell } from "../dashboard-shell";
 import DashboardLoading from "./loading";
 import { AnnouncementManager, type AnnouncementRecord } from "./manager";
 import { AnnouncementHistoryList, type AnnouncementHistoryEntry } from "./history-list";
 
-type Props = { searchParams: Promise<{ view?: string }> };
+type Props = { searchParams: Promise<{ view?: string; tab?: string }> };
 type Row = { id:string; author_id:string; status:"draft"|"published"|"archived"; current_revision:number; created_at:string };
 type Revision = { announcement_id:string; revision:number; title:string; body:string; audience_type:"company"|"departments"; departments:string[]; expires_at:string|null; published_at:string|null };
 type Audit = { announcement_id:string; action:string; actor_id:string; created_at:string; revision:number };
@@ -13,15 +14,34 @@ type Audit = { announcement_id:string; action:string; actor_id:string; created_a
 export default function AnnouncementsPage(props:Props){return <Suspense fallback={<DashboardLoading/>}><ProtectedAnnouncements {...props}/></Suspense>;}
 
 async function ProtectedAnnouncements({searchParams}:Props){
-  const {client,user,role}=await requireHodDashboardAccess();
+  const {client,user,role}=await requireOverviewAccess();
+  if(role==="Employee"){
+    const [access,{data,error}]=await Promise.all([client.rpc("announcement_employee_access"),client.rpc("announcement_history")]);
+    const entries=Array.isArray(data)?data as AnnouncementHistoryEntry[]:[];
+    const setupPending=Boolean(access.error||access.data!==true);
+    return <DashboardShell role="Employee" section="announcements"><AnnouncementHistoryList entries={entries} error={Boolean(error)||setupPending} errorMessage={setupPending?"Announcements are temporarily unavailable.":undefined}/></DashboardShell>;
+  }
   if(role==="HOD"){
     const {data,error}=await client.rpc("announcement_history");
     const entries=Array.isArray(data)?data as AnnouncementHistoryEntry[]:[];
     return <DashboardShell role="HOD" section="announcements"><AnnouncementHistoryList entries={entries} error={Boolean(error)}/></DashboardShell>;
   }
   const query=await searchParams;
+  const section=query.tab==="for-me"?"for-me":"manage";
+  if(section==="for-me"){
+    const {data,error}=await client.rpc("announcement_history");
+    const entries=Array.isArray(data)?data as AnnouncementHistoryEntry[]:[];
+    return <DashboardShell role={role} section="announcements"><section className="eba-announcements" aria-labelledby="announcements-heading">
+      <header className="eba-announcements__page-heading"><h1 id="announcements-heading">Announcements</h1></header>
+      <nav className="eba-announcements__top-tabs" aria-label="Announcement workspace">
+        <Link href="/dashboard/announcements?tab=manage&view=published">Manage announcements</Link>
+        <Link href="/dashboard/announcements?tab=for-me" aria-current="page">For me</Link>
+      </nav>
+      <AnnouncementHistoryList entries={entries} error={Boolean(error)} errorMessage="Announcements for you could not be loaded. Retry the request." heading={false}/>
+    </section></DashboardShell>;
+  }
   const candidate=query.view;
-  const view=candidate==="published"||candidate==="archived"?candidate:"drafts";
+  const view=candidate==="drafts"||candidate==="archived"?candidate:"published";
   const dbStatus=view==="drafts"?"draft":view;
   const [rowsResult,auditResult,publishedCount,draftCount,archivedCount]=await Promise.all([
     client.from("announcements").select("id,author_id,status,current_revision,created_at",{count:"exact"}).eq("status",dbStatus).order("updated_at",{ascending:false}).limit(1000),
@@ -44,5 +64,5 @@ async function ProtectedAnnouncements({searchParams}:Props){
   const error=Boolean(rowsResult.error||auditResult.error||revisionResult.error);
   return <DashboardShell role={role} section="announcements"><AnnouncementManager view={view} records={records} error={error}
     totals={{published:publishedCount.count,drafts:draftCount.count,archived:archivedCount.count}}
-    totalsAvailable={!publishedCount.error&&!draftCount.error&&!archivedCount.error} currentUserId={user.id}/></DashboardShell>;
+    totalsAvailable={!publishedCount.error&&!draftCount.error&&!archivedCount.error} currentUserId={user.id} now={new Date().toISOString()}/></DashboardShell>;
 }

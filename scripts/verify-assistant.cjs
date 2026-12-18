@@ -7,16 +7,20 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), "utf8");
 
-test("read-only helper is mounted in the shared executive and HOD dashboard shell", () => {
+test("same floating read-only helper is mounted in the shared shell for every role", () => {
   const shell = read("src", "app", "dashboard", "dashboard-shell.tsx");
   const ui = read("src", "app", "dashboard", "assistant", "assistant.tsx");
-  assert.match(shell, /<EbaAssistant role=\{role\}\s*\/>/);
+  assert.match(shell, /<EbaAssistant role=\{role\} employeeCalendarAvailable=\{employeeCalendarAvailable\}\/\>/);
+  assert.match(shell, /<AnnouncementPrompt\s*\/>/);
   assert.match(ui, /aria-label="EBA Assistant"/);
   assert.match(ui, /data-announcement-block/);
   assert.match(ui, /node\.showModal\(\)/);
   assert.match(ui, /onCancel/);
   assert.match(ui, /requestAnimationFrame\(\(\) => launcher\.current\?\.focus\(\)\)/);
   assert.match(ui, /Quick workspace guidance · read-only/);
+  assert.match(ui, /role: "CEO" \| "Admin" \| "HOD" \| "Employee"/);
+  assert.match(ui, /className="eba-assistant-launcher"/);
+  assert.match(ui, /eba-assistant-robot\.png/);
 });
 
 test("data endpoint checks active dashboard access and returns minimal uncached results", () => {
@@ -25,8 +29,30 @@ test("data endpoint checks active dashboard access and returns minimal uncached 
   assert.match(route, /client\.auth\.getUser\(\)/);
   assert.match(route, /getStaffRole\(client, data\.user\)/);
   assert.match(route, /getHodDashboardAccess\(client, data\.user\)/);
+  assert.match(route, /getEmployeeDashboardAccess\(client, data\.user\)/);
+  assert.match(route, /getEmployeeCalendarAccess\(client, data\.user\)/);
   assert.match(route, /Cache-Control": "private, no-store/);
   assert.match(route, /select\("id,title,request_type,department,submitted_at,status"/);
   assert.match(route, /loadMeetings\(client, data\.user\.id, "upcoming", 5, role\)/);
   assert.doesNotMatch(route, /service_role|SUPABASE_SECRET_KEY|agenda|join_url/);
+});
+
+test("Employee assistant only offers own Projects, own Requests and eligible invited meetings", () => {
+  const route = read("src", "app", "dashboard", "assistant", "api", "route.ts");
+  const ui = read("src", "app", "dashboard", "assistant", "assistant.tsx");
+  assert.match(ui, /role === "Employee" \? <>[\s\S]*?load\("projects"\)[\s\S]*?load\("requests"\)/);
+  assert.match(ui, /employeeCalendarAvailable && <button type="button" onClick=\{\(\) => void load\("meetings"\)\}/);
+  assert.match(ui, /navigationForRole\(role, employeeCalendarAvailable\)/);
+  assert.match(ui, /role !== "HOD" && role !== "Employee"/);
+  assert.match(ui, /view === "approvals" && role !== "Employee"/);
+  assert.match(ui, /view === "meetings" && \(role !== "Employee" \|\| employeeCalendarAvailable\)/);
+  assert.match(route, /kind === "approvals"\)[\s\S]*?role === "Employee"[\s\S]*?status: 403/);
+  assert.match(route, /client\.rpc\("employee_project_list"\)/);
+  assert.match(route, /\.eq\("requester_id", data\.user\.id\)/);
+  assert.match(route, /kind === "meetings"[\s\S]*?getEmployeeCalendarAccess/);
+  assert.doesNotMatch(route, /admin\.from\(|service_role|SUPABASE_SECRET_KEY/);
+  const employeeHelpStart = ui.indexOf('{role === "Employee" ? <ul className="eba-assistant__help">');
+  const employeeHelpEnd = ui.indexOf(' : <ul className="eba-assistant__help">', employeeHelpStart);
+  const employeeHelp = ui.slice(employeeHelpStart, employeeHelpEnd);
+  assert.doesNotMatch(employeeHelp, /monthly recognition|reviews remain private|Only Admin can change staff access/);
 });

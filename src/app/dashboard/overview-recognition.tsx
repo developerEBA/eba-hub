@@ -18,11 +18,7 @@ export type OverviewWinner = {
 };
 export type OverviewWinnerLookup = { data: OverviewWinner[]; error: boolean };
 
-const categories = [
-  { type: "employee_month", label: "Employee of the Month" },
-  { type: "teamwork_month", label: "Best Teamwork" },
-  { type: "most_improved_month", label: "Most Improved Employee" },
-];
+const categories = [{ type: "employee_month" }];
 
 export function OverviewRecognition({
   awards,
@@ -37,29 +33,34 @@ export function OverviewRecognition({
 }) {
   return (
     <OverviewCard
-      title="Employee Recognition"
+      title="Employee of the Month"
       action={action}
       className="overview-recognition-card"
     >
       <div
-        className="overview-recognition overview-recognition--three"
+        className="overview-recognition overview-recognition--employee-month"
         aria-label="Published monthly recognition"
       >
-        {categories.map(({ type, label }) => {
+        {categories.map(({ type }) => {
           const award = awards.find((item) => item.award_type === type);
           const lookup = award?.outcome === "winner" ? profiles.get(type) : undefined;
           return (
             <article className="overview-recognition__award" key={type}>
-              <h3>{label}</h3>
               {unavailable.includes(type) ? (
                 <p role="status">Published result unavailable.</p>
               ) : !award ? (
-                <p>No published result.</p>
+                <p>No result published yet.</p>
               ) : award.outcome === "no_award" ? (
                 <>
                   <strong>No award</strong>
                   <small>{award.period_start} · Africa/Lagos</small>
                   <p>{award.public_reason}</p>
+                </>
+              ) : (!lookup || lookup.error) && award.result_label ? (
+                <>
+                  <strong>{award.result_label}</strong>
+                  <small>{award.period_start} · Africa/Lagos</small>
+                  <p className="overview-recognition__reason">{award.public_reason}</p>
                 </>
               ) : !lookup || lookup.error ? (
                 <>
@@ -117,9 +118,6 @@ export function OverviewRecognition({
           );
         })}
       </div>
-      <p className="overview-recognition__period">
-        Latest published result for each category · Africa/Lagos
-      </p>
     </OverviewCard>
   );
 }

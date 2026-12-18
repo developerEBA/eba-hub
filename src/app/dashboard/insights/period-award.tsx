@@ -8,7 +8,7 @@ import {
   submitPeriodReview,
 } from "./period-actions";
 
-type AwardType = "employee_month" | "teamwork_month" | "most_improved_month";
+type AwardType = "employee_month";
 type Candidate = { user_id: string; display_name: string };
 type Nomination = {
   id: string;
@@ -19,10 +19,6 @@ type Nomination = {
   what_changed: string;
   evidence_date: string;
   evidence_url: string;
-  before_date?: string | null;
-  after_date?: string | null;
-  before_evidence?: string | null;
-  after_evidence?: string | null;
 };
 type Review = {
   reviewer_id: string;
@@ -34,13 +30,7 @@ type Review = {
   submitted_at: string;
 };
 type Result = { outcome: "winner" | "no_award"; result_label: string; public_reason: string };
-const title = (type: AwardType) =>
-  ({
-    employee_month: "Employee of the Month",
-    teamwork_month: "Best Teamwork",
-    most_improved_month: "Most Improved Employee",
-  })[type];
-const isTeam = (type: AwardType) => type.startsWith("teamwork_");
+const title = () => "Employee of the Month";
 
 function NominationForm({
   type,
@@ -65,16 +55,16 @@ function NominationForm({
           <input type="hidden" name="period_start" value={period} />
           <fieldset>
             <legend>
-              {isTeam(type) ? "Explicit collaborators · choose at least two" : "Eligible employee"}
+              Eligible Employee
               {candidates.length > 0 && (
                 <span className="period-recognition__candidate-list">
                   {candidates.map((person) => (
                     <label key={person.user_id}>
                       <input
                         name="contributor_ids"
-                        type={isTeam(type) ? "checkbox" : "radio"}
+                        type="radio"
                         value={person.user_id}
-                        required={!isTeam(type)}
+                        required
                       />
                       {person.display_name}
                     </label>
@@ -87,47 +77,8 @@ function NominationForm({
             What did they do?
             <textarea name="what_they_did" required maxLength={1500} />
           </label>
-          {type === "most_improved_month" && (
-            <fieldset>
-              <legend>Dated before-and-after evidence · selected month</legend>
-              <label>
-                Before date
-                <input
-                  name="before_date"
-                  type="date"
-                  required
-                  min={period}
-                  max={`${period.slice(0, 7)}-${new Date(Date.UTC(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 0)).getUTCDate().toString().padStart(2, "0")}`}
-                />
-              </label>
-              <label>
-                Before evidence
-                <textarea name="before_evidence" required maxLength={1200} />
-              </label>
-              <label>
-                After date
-                <input
-                  name="after_date"
-                  type="date"
-                  required
-                  min={period}
-                  max={`${period.slice(0, 7)}-${new Date(Date.UTC(Number(period.slice(0, 4)), Number(period.slice(5, 7)), 0)).getUTCDate().toString().padStart(2, "0")}`}
-                />
-              </label>
-              <label>
-                After evidence
-                <textarea name="after_evidence" required maxLength={1200} />
-              </label>
-              <p>
-                Describe a specific improvement between these records. Do not use message counts,
-                sign-ins or unsupported activity statistics.
-              </p>
-            </fieldset>
-          )}
           <label>
-            {isTeam(type)
-              ? "How did they collaborate?"
-              : "How did this contribution involve or support others?"}
+            How did this contribution involve or support others?
             <textarea name="collaboration" required maxLength={1500} />
           </label>
           <label>
@@ -358,7 +309,7 @@ export function PeriodAward({
       <header>
         <div>
           <p className="recognition-kicker">MONTHLY AWARD</p>
-          <h2>{title(type)}</h2>
+          <h2>{title()}</h2>
         </div>
         <span className="period-recognition__pill">{periodStatus}</span>
       </header>
@@ -418,18 +369,6 @@ export function PeriodAward({
                         <dt>Evidence date</dt>
                         <dd>{n.evidence_date}</dd>
                       </div>
-                      {n.before_date && (
-                        <div>
-                          <dt>Before · {n.before_date}</dt>
-                          <dd>{n.before_evidence}</dd>
-                        </div>
-                      )}
-                      {n.after_date && (
-                        <div>
-                          <dt>After · {n.after_date}</dt>
-                          <dd>{n.after_evidence}</dd>
-                        </div>
-                      )}
                     </dl>
                     <a href={n.evidence_url} target="_blank" rel="noopener noreferrer">
                       Open evidence
@@ -487,7 +426,7 @@ export function PeriodAward({
               ))}
             </details>
           )}
-          {periodClosed && role === "CEO" && publishId !== undefined && !result && (
+          {periodClosed && (role === "CEO" || role === "Admin") && publishId !== undefined && !result && (
             <PublishForm
               type={type}
               period={period}

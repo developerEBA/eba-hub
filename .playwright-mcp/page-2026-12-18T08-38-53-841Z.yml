@@ -1,0 +1,135 @@
+- main [ref=e2]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - heading "Calendar" [level=1] [ref=e5]
+      - button "＋ Add meeting" [ref=e6] [cursor=pointer]
+    - generic [ref=e7]:
+      - generic [ref=e8]:
+        - button "Today" [ref=e9] [cursor=pointer]
+        - button "‹" [ref=e10] [cursor=pointer]
+        - button "›" [ref=e11] [cursor=pointer]
+        - strong [ref=e12]: 14 Dec 2026 – 20 Dec 2026
+      - generic [ref=e13]:
+        - navigation [ref=e14]:
+          - button "Week" [pressed] [ref=e15] [cursor=pointer]
+          - button "Agenda" [ref=e16] [cursor=pointer]
+        - button "Upcoming" [ref=e17] [cursor=pointer]
+        - generic [ref=e18]: Lagos time
+        - button "Refresh calendar" [ref=e19] [cursor=pointer]: ↻
+    - paragraph [ref=e20]: 15 meetings
+    - generic [ref=e21]:
+      - generic [ref=e23]:
+        - generic [ref=e24]: Mon
+        - strong [ref=e25]: "14"
+        - generic [ref=e26]: Today
+      - generic [ref=e28]:
+        - generic [ref=e29]:
+          - generic [ref=e30]: Tue
+          - strong [ref=e31]: "15"
+          - generic [ref=e32]: Today
+        - generic [ref=e33]:
+          - generic [ref=e34]:
+            - button "09:30–10:30 Quarterly leadership and department planning review with extended agenda title" [ref=e35] [cursor=pointer]:
+              - generic [ref=e36]: 09:30–10:30
+              - strong [ref=e37]: Quarterly leadership and department planning review with extended agenda title
+            - generic [ref=e38]: Ended
+          - generic [ref=e41]:
+            - button "09:30–10:30 Marketing resourcing" [ref=e42] [cursor=pointer]:
+              - generic [ref=e43]: 09:30–10:30
+              - strong [ref=e44]: Marketing resourcing
+            - generic [ref=e45]: Opens at scheduled start
+          - generic [ref=e48]:
+            - button "09:30–10:30 Team meeting 3" [ref=e49] [cursor=pointer]:
+              - generic [ref=e50]: 09:30–10:30
+              - strong [ref=e51]: Team meeting 3
+            - generic [ref=e53]:
+              - generic [ref=e54]: Ready
+              - generic [ref=e55]: Join Meeting ↗
+          - generic [ref=e56]:
+            - button "09:30–10:30 Team meeting 4" [ref=e57] [cursor=pointer]:
+              - generic [ref=e58]: 09:30–10:30
+              - strong [ref=e59]: Team meeting 4
+            - generic [ref=e60]: Meet setup pending
+          - generic [ref=e63]:
+            - button "09:30–10:30 Team meeting 5" [ref=e64] [cursor=pointer]:
+              - generic [ref=e65]: 09:30–10:30
+              - strong [ref=e66]: Team meeting 5
+            - generic [ref=e67]: Meet setup pending
+      - generic [ref=e71]:
+        - generic [ref=e72]: Wed
+        - strong [ref=e73]: "16"
+        - generic [ref=e74]: Today
+      - generic [ref=e76]:
+        - generic [ref=e77]:
+          - generic [ref=e78]: Thu
+          - strong [ref=e79]: "17"
+          - generic [ref=e80]: Today
+        - generic [ref=e81]:
+          - generic [ref=e82]:
+            - button "09:30–10:30 Quarterly leadership and department planning review with extended agenda title" [ref=e83] [cursor=pointer]:
+              - generic [ref=e84]: 09:30–10:30
+              - strong [ref=e85]: Quarterly leadership and department planning review with extended agenda title
+            - generic [ref=e86]: Ended
+          - generic [ref=e89]:
+            - button "09:30–10:30 Marketing resourcing" [ref=e90] [cursor=pointer]:
+              - generic [ref=e91]: 09:30–10:30
+              - strong [ref=e92]: Marketing resourcing
+            - generic [ref=e93]: Opens at scheduled start
+          - generic [ref=e96]:
+            - button "09:30–10:30 Team meeting 3" [ref=e97] [cursor=pointer]:
+              - generic [ref=e98]: 09:30–10:30
+              - strong [ref=e99]: Team meeting 3
+            - generic [ref=e101]:
+              - generic [ref=e102]: Ready
+              - generic [ref=e103]: Join Meeting ↗
+          - generic [ref=e104]:
+            - button "09:30–10:30 Team meeting 4" [ref=e105] [cursor=pointer]:
+              - generic [ref=e106]: 09:30–10:30
+              - strong [ref=e107]: Team meeting 4
+            - generic [ref=e108]: Meet setup pending
+          - generic [ref=e111]:
+            - button "09:30–10:30 Team meeting 5" [ref=e112] [cursor=pointer]:
+              - generic [ref=e113]: 09:30–10:30
+              - strong [ref=e114]: Team meeting 5
+            - generic [ref=e115]: Meet setup pending
+      - generic [ref=e118]:
+        - generic [ref=e119]:
+          - generic [ref=e120]: Fri
+          - strong [ref=e121]: "18"
+          - generic [ref=e122]: Today
+        - generic [ref=e123]:
+          - generic [ref=e124]:
+            - button "09:30–10:30 Quarterly leadership and department planning review with extended agenda title" [ref=e125] [cursor=pointer]:
+              - generic [ref=e126]: 09:30–10:30
+              - strong [ref=e127]: Quarterly leadership and department planning review with extended agenda title
+            - generic [ref=e128]: Ended
+          - generic [ref=e131]:
+            - button "09:30–10:30 Marketing resourcing" [ref=e132] [cursor=pointer]:
+              - generic [ref=e133]: 09:30–10:30
+              - strong [ref=e134]: Marketing resourcing
+            - generic [ref=e135]: Opens at scheduled start
+          - generic [ref=e138]:
+            - button "09:30–10:30 Team meeting 3" [ref=e139] [cursor=pointer]:
+              - generic [ref=e140]: 09:30–10:30
+              - strong [ref=e141]: Team meeting 3
+            - generic [ref=e143]:
+              - generic [ref=e144]: Ready
+              - generic [ref=e145]: Join Meeting ↗
+          - generic [ref=e146]:
+            - button "09:30–10:30 Team meeting 4" [ref=e147] [cursor=pointer]:
+              - generic [ref=e148]: 09:30–10:30
+              - strong [ref=e149]: Team meeting 4
+            - generic [ref=e150]: Meet setup pending
+          - generic [ref=e153]:
+            - button "09:30–10:30 Team meeting 5" [ref=e154] [cursor=pointer]:
+              - generic [ref=e155]: 09:30–10:30
+              - strong [ref=e156]: Team meeting 5
+            - generic [ref=e157]: Meet setup pending
+      - generic [ref=e161]:
+        - generic [ref=e162]: Sat
+        - strong [ref=e163]: "19"
+        - generic [ref=e164]: Today
+      - generic [ref=e167]:
+        - generic [ref=e168]: Sun
+        - strong [ref=e169]: "20"
+        - generic [ref=e170]: Today

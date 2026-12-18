@@ -22,9 +22,6 @@ export default function Home() {
               <path d="M4 12h15m-6-6 6 6-6 6" />
             </svg>
           </Link>
-          <div className="eba-home__secondary">
-            <Link href="/client/sign-in">Client Portal</Link>
-          </div>
         </nav>
       </div>
 

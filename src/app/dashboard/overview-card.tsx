@@ -15,11 +15,11 @@ export type OverviewMetricItem = {
   accent?: "gold";
 };
 
-export function OverviewMetrics({ items, label = "Workspace summary" }: { items: OverviewMetricItem[]; label?: string }) {
-  return <section className="eba-overview__tiles" aria-label={label}>
+export function OverviewMetrics({ items, label = "Workspace summary", columns = 4 }: { items: OverviewMetricItem[]; label?: string; columns?: 3 | 4 }) {
+  return <section className="eba-overview__tiles" data-columns={columns} aria-label={label}>
     {items.map((item) => <Link className="eba-overview__tile" data-accent={item.accent} href={item.href} key={item.label}>
       <DashboardIcon path={item.icon}/>
-      <div><h2>{item.label}</h2><p className="eba-overview__count">{item.value}</p><p>{item.description}</p></div>
+      <div><h2>{item.label}</h2><p className="eba-overview__count">{item.value}</p></div>
     </Link>)}
   </section>;
 }

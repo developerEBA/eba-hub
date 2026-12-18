@@ -12,7 +12,6 @@ export function GamesOverview() {
     <p className="overview-game-shortcuts__intro">Take a quick break with a game or invite your teammates to play.</p>
     <div className="overview-game-shortcuts__visual" aria-hidden="true">
       <Image src="/games/clubhouse.webp" alt="" width={640} height={427} sizes="(max-width: 48rem) 80vw, 28vw" />
-      <span>Good games. Good company.</span>
     </div>
     <div className="overview-game-shortcuts__grid">
       {overviewGames.map((game) => <Link className="overview-game-shortcuts__item" href={game.href} key={game.id}>

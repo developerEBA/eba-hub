@@ -20,11 +20,11 @@ export function meetPresentation(meeting: Meeting,now=Date.now()) {
   const error = meeting.link_error_code;
   const label = meeting.status === "cancelled" ? meeting.sync_status === "synced" ? "Cancelled" : "Cancellation pending"
     : window.state==="closed"?"Joining closed"
-    : window.state==="expired"?"Joining window ended"
+    : window.state==="expired"?"Ended"
     : error === "reconnect_required" ? "Reconnect required"
     : error ? "Meeting needs attention"
     : link&&window.state==="waiting"?"Opens at scheduled start"
     : url ? meeting.sync_status === "synced" ? "Ready" : "Updating meeting"
-    : meeting.source === "google" ? "No Meet link in Google" : meeting.sync_status ? "Preparing meeting" : "Meet setup pending";
+    : meeting.source === "google" ? "No Meet link in Google" : meeting.sync_status ? "Preparing meeting" : "Preparing Meet link";
   return { url, label, warning: error ? syncMessages[error] : null,window,link };
 }

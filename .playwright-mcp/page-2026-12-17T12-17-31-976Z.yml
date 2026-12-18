@@ -1,0 +1,35 @@
+- generic [ref=f2e2]:
+  - complementary "Dashboard navigation" [ref=f2e3]:
+    - generic [ref=f2e4]:
+      - generic "EBA Hub" [ref=f2e41]:
+        - generic [aria-hidden] [ref=f2e42]: E
+      - button "Expand dashboard sidebar" [expanded] [active] [ref=f2e5] [cursor=pointer]:
+        - generic [aria-hidden] [ref=f2e6]: E
+    - navigation "Dashboard" [ref=f2e9]:
+      - link "Overview" [ref=f2e44] [cursor=pointer]:
+        - /url: "#"
+      - link "Projects" [ref=f2e45] [cursor=pointer]:
+        - /url: "#"
+      - link "Calendar" [ref=f2e46] [cursor=pointer]:
+        - /url: "#"
+      - link "Settings" [ref=f2e47] [cursor=pointer]:
+        - /url: "#"
+    - generic [ref=f2e26]:
+      - link "AB Ada Brand Admin" [ref=f2e48] [cursor=pointer]:
+        - /url: "#"
+        - generic [ref=f2e28]: AB
+        - generic [ref=f2e49]:
+          - generic [ref=f2e50]: Ada Brand
+          - generic [ref=f2e51]: Admin
+      - button "Sign out" [ref=f2e29] [cursor=pointer]: ↪
+  - generic [ref=f2e30]:
+    - banner [ref=f2e31]:
+      - button "Open dashboard navigation" [ref=f2e32] [cursor=pointer]:
+        - text: ☰
+        - generic [ref=f2e33]: Open menu
+      - button "Notifications" [ref=f2e35] [cursor=pointer]: 🔔
+    - main [ref=f2e36]:
+      - generic [ref=f2e37]:
+        - heading "Projects" [level=1] [ref=f2e38]
+        - paragraph [ref=f2e39]: Sidebar layout preview using the shared dashboard stylesheet.
+        - paragraph [ref=f2e40]: Dashboard content resizes beside the sidebar. Resize this page to check mobile overlay behavior.

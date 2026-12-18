@@ -78,6 +78,12 @@ export async function staffRPC(
         ? await db
             .rpc("staff_access_update_assignments", { p_actor: actor, p_data: data })
             .abortSignal(AbortSignal.timeout(8000))
+        : action === "deactivate"
+          ? await db.rpc("staff_access_deactivate", { p_actor: actor, p_data: data }).abortSignal(AbortSignal.timeout(8000))
+          : action === "reactivate"
+            ? await db.rpc("staff_access_reactivate", { p_actor: actor, p_data: data }).abortSignal(AbortSignal.timeout(8000))
+          : action === "impact"
+            ? await db.rpc("staff_access_deactivation_impact", { p_actor: actor, p_target: data.id }).abortSignal(AbortSignal.timeout(8000))
         : action === "delete_member"
           ? await db
               .rpc("staff_access_delete_member", { p_actor: actor, p_data: data })
@@ -95,6 +101,25 @@ export async function staffRPC(
     throw Error(staffFailureMessage(action, error));
   }
 }
+
+export async function cleanupDeactivatedStaff(db: NonNullable<ReturnType<typeof staffAdmin>>, userId: string) {
+  const attempt = async (operation: () => PromiseLike<unknown>) => {
+    try {
+      const result = await operation() as { error?: unknown } | null;
+      return !result?.error;
+    } catch {
+      return false;
+    }
+  };
+  const [authBan, queuedPush, subscriptions] = await Promise.all([
+    attempt(() => db.auth.admin.updateUserById(userId, { ban_duration: "876000h" })),
+    attempt(() => db.from("web_push_outbox").update({ status: "skipped", locked_until: null, claim_token: null })
+      .eq("recipient_id", userId).in("status", ["pending", "leased"])),
+    attempt(() => db.from("web_push_subscriptions").delete().eq("user_id", userId)),
+  ]);
+  return { authBan, queuedPush, subscriptions, complete: authBan && queuedPush && subscriptions };
+}
+
 export async function manageStaff(action: string, actor: string, body: Record<string, unknown>) {
   if (action === "invite") {
     const origin = appOrigin(),
@@ -162,14 +187,50 @@ export async function manageStaff(action: string, actor: string, body: Record<st
   if (action === "deactivate" && body.confirm !== true) throw Error("Confirm deactivation first.");
   if (action === "delete_member" && body.confirm !== true)
     throw Error("Confirm staff removal first.");
+  if (action === "reactivate") {
+    const db = staffAdmin();
+    if (!db) throw Error("Staff access unavailable.");
+    const member = await db.from("staff_memberships").select("deactivation_prior_ban")
+      .eq("user_id", body.id).maybeSingle();
+    if (member.error || !member.data) throw Error("Refresh this staff record before restoring sign-in.");
+    const prior = member.data.deactivation_prior_ban ? new Date(member.data.deactivation_prior_ban).getTime() : 0;
+    const remainingSeconds = Math.max(1, Math.ceil((prior - Date.now()) / 1_000));
+    const restored = await db.auth.admin.updateUserById(body.id, {
+      ban_duration: prior > Date.now() ? `${remainingSeconds}s` : "none",
+    });
+    if (restored.error) throw Error("Hub membership is still inactive, but Auth sign-in could not be restored. Retry safely.");
+    await staffRPC("reactivate", actor, { id: body.id, version: body.version });
+    return { message: "Staff access restored. Existing device notifications must be enabled again.", delivery: "not_configured" };
+  }
+  if (action === "deactivate" && typeof body.reason === "string" && body.reason.trim().length > 500)
+    throw Error("Reason must be 500 characters or fewer.");
   const values = action === "update" ? assignment(body) : {};
   if (action === "update")
     await staffRPC("update_assignments", actor, { id: body.id, version: body.version, ...values });
-  else await staffRPC(action, actor, { id: body.id, version: body.version, ...values });
+  else
+    await staffRPC(action, actor, {
+      id: body.id,
+      version: body.version,
+      ...values,
+      ...(action === "delete_member" || action === "deactivate" ? { confirm: body.confirm } : {}),
+      ...(action === "deactivate" && typeof body.reason === "string" ? { reason: body.reason.trim() } : {}),
+    });
+  let deactivationCleanupComplete = true;
+  if (action === "deactivate") {
+    const db = staffAdmin();
+    if (!db) throw Error("Membership changed, but account cleanup is unavailable. Retry from Staff access.");
+    const cleanup = await cleanupDeactivatedStaff(db, body.id);
+    deactivationCleanupComplete = cleanup.complete;
+    if (!deactivationCleanupComplete) {
+      console.warn({ event: "staff_deactivation_cleanup_incomplete", auth_ban: !cleanup.authBan, queued_push: !cleanup.queuedPush, subscriptions: !cleanup.subscriptions });
+    }
+  }
   return {
     message:
       action === "deactivate"
-        ? "Membership deactivated. Protected Hub requests will be denied; previously issued Auth tokens are not claimed to be revoked."
+        ? deactivationCleanupComplete
+          ? "Hub access disabled. Sign-in is blocked, and current membership checks deny existing sessions. Previously issued JWTs expire normally."
+          : "Hub access disabled by membership checks. Auth or notification cleanup failed; retry deactivation. Previously issued JWTs expire normally."
         : action === "delete_member"
           ? "Staff membership and department assignments removed. The sign-in identity and existing records were preserved."
           : "Staff access updated.",

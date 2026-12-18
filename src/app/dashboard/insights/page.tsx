@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { requireHodDashboardAccess } from "../access";
+import { requireOverviewAccess } from "../access";
 import { DashboardShell } from "../dashboard-shell";
 import DashboardLoading from "../loading";
 import { recognitionPath } from "./recognition";
 import { PeriodAward } from "./period-award";
+import { EmployeeMonthVoteCard } from "./employee-month-vote-card";
+import { BestDepartmentPanel } from "./best-department-panel";
 import {
   isRecognitionPeriod,
   latestCompletedRecognitionPeriod,
@@ -18,8 +19,8 @@ import {
 import "./insights.css";
 
 type Query = Record<string, string | string[] | undefined>;
-type AwardType = "employee_month" | "teamwork_month" | "most_improved_month";
-const awardTypes: AwardType[] = ["employee_month", "teamwork_month", "most_improved_month"];
+type AwardType = "employee_month";
+const awardTypes: AwardType[] = ["employee_month"];
 type Candidate = { user_id: string; display_name: string };
 type PeriodNomination = {
   id: string;
@@ -30,10 +31,6 @@ type PeriodNomination = {
   what_changed: string;
   evidence_date: string;
   evidence_url: string;
-  before_date: string | null;
-  after_date: string | null;
-  before_evidence: string | null;
-  after_evidence: string | null;
 };
 type PeriodReview = {
   reviewer_id: string;
@@ -56,29 +53,34 @@ export default function Insights({ searchParams }: { searchParams: Promise<Query
 }
 
 async function Recognition({ searchParams }: { searchParams: Promise<Query> }) {
-  const { client, role, user } = await requireHodDashboardAccess();
-  if (role === "HOD") redirect("/dashboard");
+  const { client, role, user } = await requireOverviewAccess();
+  if (role === "Employee" || role === "HOD") {
+    return (
+      <DashboardShell role={role} section="insights">
+        <section className="eba-recognition" aria-labelledby="employee-recognition-title">
+          <header className="recognition-page-heading">
+            <div>
+              <p className="recognition-kicker">Recognition</p>
+              <h1 id="employee-recognition-title">Recognition and awards</h1>
+            </div>
+          </header>
+          <EmployeeMonthPublishedResults client={client} />
+          <EmployeeMonthVoteCard />
+          <AwardCriteriaDraft />
+          <BestDepartmentPanel client={client} role={role} userId={user.id} />
+        </section>
+      </DashboardShell>
+    );
+  }
   const query = await searchParams;
   if (query.archive === "recognition") {
-    const [weekly, period, retiredMonthly] = await Promise.all([
-      client
-        .from("weekly_recognition")
-        .select("week_start,winner_name,reason,outcome")
-        .order("week_start", { ascending: false })
-        .limit(50),
-      client
+    const published = await client
         .from("period_recognition_results")
         .select("award_type,period_start,outcome,result_label,public_reason")
-        .in("award_type", ["employee_year", "teamwork_year"])
+        .eq("award_type", "employee_month")
         .order("period_start", { ascending: false })
-        .limit(100),
-      client
-        .from("period_recognition_results")
-        .select("award_type,period_start,outcome,result_label,public_reason")
-        .in("award_type", ["employee_month", "teamwork_month"])
-        .order("period_start", { ascending: false })
-        .limit(100),
-    ]);
+        .not("published_at", "is", null)
+        .limit(100);
     return (
       <DashboardShell role={role} section="insights">
         <section className="eba-recognition">
@@ -86,48 +88,23 @@ async function Recognition({ searchParams }: { searchParams: Promise<Query> }) {
             <div>
               <p className="recognition-kicker">Insights</p>
               <h1>Historical recognition archive</h1>
-              <p>
-                Read-only published results from retired weekly and yearly categories. New
-                nominations and reviews are disabled.
-              </p>
+              <p>Read-only published Employee of the Month results.</p>
               <Link href={recognitionPath}>Back to monthly recognition</Link>
             </div>
           </header>
           <section className="period-recognition">
             <h2>Published historical results</h2>
-            {weekly.error || period.error || retiredMonthly.error ? (
+            {published.error ? (
               <p role="alert">Historical results could not be loaded.</p>
             ) : (
               <ul>
-                {[
-                  ...(weekly.data ?? []).map((row) => ({
-                    label: "Employee of the Week",
-                    period: row.week_start,
-                    outcome: row.outcome,
-                    name: row.winner_name,
-                    reason: row.reason,
-                  })),
-                  ...(period.data ?? []).map((row) => ({
-                    label:
-                      row.award_type === "employee_year"
-                        ? "Employee of the Year"
-                        : "Best Teamwork · Year",
+                {(published.data ?? []).map((row) => ({
+                    label: "Employee of the Month",
                     period: row.period_start,
                     outcome: row.outcome,
                     name: row.result_label,
                     reason: row.public_reason,
-                  })),
-                  ...(retiredMonthly.data ?? []).map((row) => ({
-                    label:
-                      row.award_type === "employee_month"
-                        ? "Employee of the Month"
-                        : "Best Teamwork",
-                    period: row.period_start,
-                    outcome: row.outcome,
-                    name: row.result_label,
-                    reason: row.public_reason,
-                  })),
-                ].map((row) => (
+                  })).map((row) => (
                   <li key={`${row.label}-${row.period}`}>
                     <strong>
                       {row.label} · {row.period}
@@ -138,12 +115,7 @@ async function Recognition({ searchParams }: { searchParams: Promise<Query> }) {
                 ))}
               </ul>
             )}
-            {!weekly.data?.length &&
-              !period.data?.length &&
-              !retiredMonthly.data?.length &&
-              !weekly.error &&
-              !period.error &&
-              !retiredMonthly.error && <p>No historical published results.</p>}
+            {!published.data?.length && !published.error && <p>No historical published results.</p>}
           </section>
         </section>
       </DashboardShell>
@@ -165,7 +137,7 @@ async function Recognition({ searchParams }: { searchParams: Promise<Query> }) {
         client
           .from("period_recognition_nominations")
           .select(
-            "id,contributor_ids,what_they_did,collaboration,who_benefited,what_changed,evidence_date,evidence_url,before_date,after_date,before_evidence,after_evidence",
+            "id,contributor_ids,what_they_did,collaboration,who_benefited,what_changed,evidence_date,evidence_url",
           )
           .eq("award_type", type)
           .eq("period_start", period)
@@ -196,6 +168,10 @@ async function Recognition({ searchParams }: { searchParams: Promise<Query> }) {
   ][];
   const candidates = candidatesResult.data ?? [];
   const periodClosed = recognitionPeriodClosed(cadence, period);
+  const ballotTotals = await client.rpc("period_recognition_employee_month_vote_totals", { p_period: period })
+    .returns<{ nominee_id: string; vote_count: number }[]>();
+  const ballotRows = Array.isArray(ballotTotals.data) ? ballotTotals.data as { nominee_id: string; vote_count: number }[] : [];
+  const candidateNames = new Map(candidates.map((candidate) => [candidate.user_id, candidate.display_name]));
   return (
     <DashboardShell role={role} section="insights">
       <section className="eba-recognition" aria-labelledby="recognition-title">
@@ -204,11 +180,7 @@ async function Recognition({ searchParams }: { searchParams: Promise<Query> }) {
           <header>
             <div>
               <p className="recognition-kicker">Recognition</p>
-              <h2 id="period-recognition-heading">Monthly evidence awards</h2>
-              <p>
-                Each award uses evidence from the selected month, with Africa/Lagos period
-                boundaries.
-              </p>
+              <h2 id="period-recognition-heading">Employee of the Month</h2>
             </div>
           </header>
           {!periodClosed && (
@@ -217,6 +189,12 @@ async function Recognition({ searchParams }: { searchParams: Promise<Query> }) {
               reviews become available after the month closes.
             </p>
           )}
+          <section className="period-recognition__ballot-totals" aria-labelledby="employee-month-ballot-totals">
+            <h3 id="employee-month-ballot-totals">Employee nominations and vote totals</h3>
+            {ballotTotals.error ? <p role="status">Employee nomination totals are temporarily unavailable.</p>
+              : !ballotRows.length ? <p>No Employee nominations have been submitted for this period.</p>
+              : <ul>{ballotRows.map((row) => <li key={row.nominee_id}><span>{candidateNames.get(row.nominee_id) ?? "Former eligible Employee"}</span><strong>{row.vote_count} {row.vote_count === 1 ? "vote" : "votes"}</strong></li>)}</ul>}
+          </section>
           <div className="period-recognition__grid">
             {types.map((type, index) => {
               const [nominations, reviews, result] = awards[index];
@@ -240,9 +218,38 @@ async function Recognition({ searchParams }: { searchParams: Promise<Query> }) {
           </div>
         </section>
         <ActivitySection cadence={cadence} period={period} />
+        <AwardCriteriaDraft />
+        <BestDepartmentPanel client={client} role={role} userId={user.id} />
       </section>
     </DashboardShell>
   );
+}
+
+async function EmployeeMonthPublishedResults({ client }: { client: Awaited<ReturnType<typeof requireOverviewAccess>>["client"] }) {
+  const { data, error } = await client.from("period_recognition_results")
+    .select("period_start,outcome,result_label,public_reason")
+    .eq("award_type", "employee_month").not("published_at", "is", null)
+    .order("period_start", { ascending: false }).limit(6);
+  return <section className="period-recognition__public-results" aria-labelledby="published-employee-month">
+    <h2 id="published-employee-month">Employee of the Month · published results</h2>
+    {error ? <p role="status">Published results are temporarily unavailable.</p>
+      : !data?.length ? <p>No Employee of the Month result published yet.</p>
+      : <ul>{data.map((result) => <li key={result.period_start}>
+        <strong>{result.period_start} · {result.outcome === "no_award" ? "No award" : result.result_label}</strong>
+        <p>{result.public_reason}</p>
+      </li>)}</ul>}
+  </section>;
+}
+
+function AwardCriteriaDraft() {
+  return <details className="period-recognition__criteria-draft">
+    <summary>Draft measurable Employee of the Month criteria · pending EBA approval</summary>
+    <p>Proposal only; not active company policy. Use dated, verifiable records where available. Missing evidence should be marked unavailable, not guessed.</p>
+    <ul><li>Punctuality · 20%: scheduled attendance and on-time arrival records.</li>
+      <li>Task completion · 30%: assigned work completed, with reopened work shown separately.</li>
+      <li>Timely delivery · 25%: due-date performance for work with documented deadlines.</li>
+      <li>Quality of work · 25%: documented review, corrections and accepted deliverables.</li></ul>
+  </details>;
 }
 
 function RecognitionHeader({
@@ -263,7 +270,7 @@ function RecognitionHeader({
         <p className="recognition-kicker">Insights</p>
         <h1 id="recognition-title">Employee Recognition</h1>
         <p className="recognition-subtitle">
-          Admin and CEO nominate and review. CEO publishes the agreed result.
+          CEO and Admin nominate and review. CEO or Admin publishes an agreed result.
         </p>
         <nav className="period-recognition__tabs" aria-label="Recognition month">
           <Link

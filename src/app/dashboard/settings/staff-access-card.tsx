@@ -8,22 +8,35 @@ import {
   type StaffRow,
 } from "../../../lib/staff-access/model";
 function DeactivateConfirmation({
-  name,
+  person,
   pending,
   onCancel,
   onConfirm,
 }: {
-  name: string;
+  person: StaffRow;
   pending: boolean;
   onCancel: () => void;
-  onConfirm: () => void;
+  onConfirm: (reason: string) => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const [impact, setImpact] = useState<{ employee_tasks: { id: string; title: string; status: string; due_date: string | null; source: string; relation: string; plan?: string; department?: string }[]; department_tasks: { id: string; title: string; status: string; due_date: string | null; source: string; relation: string; plan?: string; department?: string }[]; employee_task_count: number; department_task_count: number } | null>(null);
+  const [impactError, setImpactError] = useState("");
+  const [reason, setReason] = useState("");
+  const [loadingImpact, setLoadingImpact] = useState(true);
+  const [retryCount, setRetryCount] = useState(0);
   useEffect(() => {
     const node = ref.current;
     node?.showModal();
-    return () => node?.close();
-  }, []);
+    const controller = new AbortController();
+    void fetch(`/dashboard/settings/staff/impact?id=${encodeURIComponent(person.id)}`, { cache: "no-store", signal: controller.signal })
+      .then(async (response) => { const result = await response.json(); if (!response.ok) throw new Error(result.error); setImpact(result); })
+      .catch((error) => { if (!controller.signal.aborted) setImpactError(error instanceof Error ? error.message : "Unfinished work could not be loaded."); })
+      .finally(() => { if (!controller.signal.aborted) setLoadingImpact(false); });
+    return () => { controller.abort(); node?.close(); };
+  }, [person.id, retryCount]);
+  const work = [...(impact?.employee_tasks ?? []), ...(impact?.department_tasks ?? [])];
+  const totalWork = Number(impact?.employee_task_count ?? 0) + Number(impact?.department_task_count ?? 0);
+  const retryImpact = () => { setImpact(null); setImpactError(""); setLoadingImpact(true); setRetryCount((count) => count + 1); };
   return (
     <dialog
       className="staff-confirm"
@@ -49,14 +62,21 @@ function DeactivateConfirmation({
         }
       }}
     >
-      <h3 id="staff-confirm-title">Deactivate {name}?</h3>
+      <h3 id="staff-confirm-title">Deactivate {person.name}?</h3>
       <p id="staff-confirm-detail">
-        Their Hub access will be disabled. Messages, plans, approvals and history will be preserved.
+        {person.email} will lose Hub access. Existing work stays assigned; messages and records remain. Company mailbox access is managed separately.
       </p>
+      {loadingImpact ? <p role="status">Loading unfinished work…</p> : impactError ? <div role="alert"><p>{impactError}</p><button type="button" onClick={retryImpact}>Retry</button></div> : <section aria-label="Unfinished work">
+        <strong>{totalWork} unfinished items</strong>
+        {work.length ? <ul>{work.slice(0, 20).map((task) => <li key={task.id}>{task.title} · {task.relation}{task.plan ? ` · ${task.plan}` : ""}</li>)}</ul> : <p>No unfinished assigned work.</p>}
+        {totalWork > 20 && <p>Showing 20 of {totalWork}. Review the rest in Projects after deactivation.</p>}
+        {totalWork > 0 && <p>Reassign work from Projects after deactivation.</p>}
+      </section>}
+      <label>Reason (optional)<textarea value={reason} maxLength={500} onChange={(event) => setReason(event.target.value)} /></label>
       <button type="button" autoFocus disabled={pending} onClick={onCancel}>
         Keep access
       </button>
-      <button type="button" className="staff-primary" disabled={pending} onClick={onConfirm}>
+      <button type="button" className="staff-primary" disabled={pending || loadingImpact || Boolean(impactError) || !impact} onClick={() => onConfirm(reason)}>
         {pending ? "Saving…" : "Deactivate access"}
       </button>
     </dialog>
@@ -289,8 +309,8 @@ export function StaffAccessCard({ role }: { role: "CEO" | "Admin" }) {
         <span className="staff-pill">{admin ? "Admin management" : "CEO · View only"}</span>
       </header>
       <p className="staff-coming-soon">
-        Employee dashboards remain unavailable. Active HOD accounts with verified department
-        assignments can use their department workspace.
+        Active HOD accounts with verified department assignments can use their assigned workspace.
+        Employees can use Overview, Projects and personal Settings.
       </p>
       {loading && <p role="status">Loading staff…</p>}
       {error && (
@@ -563,15 +583,16 @@ export function StaffAccessCard({ role }: { role: "CEO" | "Admin" }) {
       )}
       {confirm && (
         <DeactivateConfirmation
-          name={confirm.name}
+          person={confirm}
           pending={busy}
           onCancel={() => setConfirm(null)}
-          onConfirm={() =>
+          onConfirm={(reason) =>
             void command({
               action: "deactivate",
               id: confirm.id,
               version: confirm.version,
               confirm: true,
+              reason,
             })
           }
         />
