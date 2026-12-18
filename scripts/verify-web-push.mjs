@@ -82,7 +82,8 @@ test("subscriptions are authenticated, same-origin, device-bound and account cha
 test("desktop notification settings stay compact and require a saved device subscription before Enabled",()=>{
   assert.match(files.settings,/className="eba-push-settings__row"/);
   assert.match(files.settings,/<summary>Help<\/summary>/);
-  assert.match(files.settings,/state\.setup!=="enabled"&&\['default','granted'\]\.includes\(state\.permission\)/);
+  assert.match(files.settings,/useState<State>\(\{permission:"default",setup:"checking"/);
+  assert.match(files.settings,/state\.setup!=="checking"&&state\.setup!=="enabled"&&\['default','granted'\]\.includes\(state\.permission\)/);
   assert.match(files.settings,/setupAvailable\?enable:\(\)=>window\.location\.reload\(\)/);
   assert.match(files.settings,/Notification\.permission==="granted"\?"granted":await Notification\.requestPermission\(\)/);
   assert.match(files.settings,/setupAvailable&&state\.permission==="default"\?"Enable":"Retry"/);

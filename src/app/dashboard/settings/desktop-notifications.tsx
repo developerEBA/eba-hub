@@ -16,7 +16,10 @@ async function clearCurrentSubscription(){
 }
 
 export function DesktopNotifications({userId,publicKey,setupAvailable}:{userId:string;publicKey:string;setupAvailable:boolean}){
-  const [state,setState]=useState<State>({permission:typeof Notification==="undefined"?"unsupported":Notification.permission,setup:"checking",busy:false,helpReason:null});
+  // Keep the first render identical on the server and browser. Browser APIs are
+  // read only in the effect after hydration, so permission-dependent controls
+  // cannot change the initial HTML tree.
+  const [state,setState]=useState<State>({permission:"default",setup:"checking",busy:false,helpReason:null});
   useEffect(()=>{
     let cancelled=false;
     if(!("serviceWorker" in navigator)||!("PushManager" in window)||typeof Notification==="undefined"){
@@ -87,7 +90,7 @@ export function DesktopNotifications({userId,publicKey,setupAvailable}:{userId:s
       <span className="eba-push-settings__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
       <h2 id="desktop-push-title">Desktop notifications</h2>
       <span className="eba-push-settings__status" data-enabled={status==="Enabled"}>{status}</span>
-      {state.setup!=="enabled"&&['default','granted'].includes(state.permission)&&<button className="eba-push-settings__enable" type="button" disabled={state.busy} onClick={setupAvailable?enable:()=>window.location.reload()}>{state.busy?(state.permission==="granted"?"Retrying…":"Enabling…"):setupAvailable&&state.permission==="default"?"Enable":"Retry"}</button>}
+      {state.setup!=="checking"&&state.setup!=="enabled"&&['default','granted'].includes(state.permission)&&<button className="eba-push-settings__enable" type="button" disabled={state.busy} onClick={setupAvailable?enable:()=>window.location.reload()}>{state.busy?(state.permission==="granted"?"Retrying…":"Enabling…"):setupAvailable&&state.permission==="default"?"Enable":"Retry"}</button>}
       <details className="eba-push-settings__help"><summary>Help</summary><p>{helpText}</p></details>
     </div>
   </section>;
