@@ -9,8 +9,7 @@ import {StaffAccessCard} from "./staff-access-card";
 import "./staff-access.css";
 import { AccountProfileForm } from "../../account/profile/profile-form";
 import "../../account/profile/profile.css";
-import { DesktopNotifications } from "./desktop-notifications";
-import { ManualInstallButton } from "../pwa-install";
+import { BrowserAlertsPreference } from "./desktop-notifications";
 import { GoodVibesPreference, GoodVibesTimingSettings } from "../good-vibes";
 
 async function SettingsContent({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
@@ -25,13 +24,13 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ googl
     &&Buffer.from(senderPublicKey,"base64url").length===65&&Buffer.from(privateKey,"base64url").length===32
     &&/^(mailto:|https:\/\/)/.test(subject);
   if(role==="Admin"&&!pushSetupAvailable)console.warn("[web-push] Settings setup diagnostics",pushDiagnostics);
-  const push=<DesktopNotifications userId={user.id} publicKey={pushPublicKey} setupAvailable={pushSetupAvailable}/>;
+  const notificationControl=<BrowserAlertsPreference userId={user.id} publicKey={pushPublicKey} setupAvailable={pushSetupAvailable}/>;
 
   const message = google && google !== "connected" && Object.hasOwn(notices, google) ? notices[google as Notice] : undefined;
   if (role === "Employee") return <DashboardShell role={role} section="settings">
     <section className="eba-settings" aria-labelledby="settings-title">
       <p className="eba-settings__eyebrow">Personal account</p><h1 id="settings-title">Settings</h1>
-      <p>Manage your own profile and account details.</p><AccountProfileForm/><section className="eba-pwa-settings"><div><h2>Install EBA Hub</h2><p>Add EBA Hub to this device for a standalone app experience.</p></div><ManualInstallButton/></section><GoodVibesPreference/>{push}
+      <p>Manage your own profile and account details.</p><AccountProfileForm/><GoodVibesPreference/>{notificationControl}
     </section>
   </DashboardShell>;
   return <DashboardShell role={role} section="settings">
@@ -40,10 +39,9 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ googl
       <h1 id="settings-title">Settings</h1>
       <p>{role === "HOD" ? "Manage your personal workspace profile." : "Keep your team’s tools connected and ready."}</p>
       <AccountProfileForm/>
-      <section className="eba-pwa-settings"><div><h2>Install EBA Hub</h2><p>Add EBA Hub to this device for a standalone app experience.</p></div><ManualInstallButton/></section>
       <GoodVibesPreference/>
       {(role === "Admin" || role === "CEO") && <GoodVibesTimingSettings/>}
-      {push}
+      {notificationControl}
       {role !== "HOD" && <><GoogleConnectionCard role={role} message={message}/><StaffAccessCard role={role}/></>}
     </section>
   </DashboardShell>;

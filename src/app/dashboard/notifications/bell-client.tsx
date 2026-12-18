@@ -56,7 +56,7 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
       setItems((current) => removeConfirmedUnread(current, removedIds));
       if (result.unreadCount !== null) {
         setCount(result.unreadCount);
-        if (unreadCountError) void syncNotificationBadge(userId, result.unreadCount);
+        void syncNotificationBadge(userId, result.unreadCount);
       }
       else router.refresh();
       if (navigate) { setOpen(false); router.push(navigate); }
@@ -66,7 +66,7 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
       setRetryId(id);
       return false;
     } finally { busyRef.current = false; setBusy(false); }
-  }, [router, userId, unreadCountError]);
+  }, [router, userId]);
   const retry = () => { if (retryId !== null) void mark(retryId); };
   const latestUnreadId = Math.max(initialLatestId, ...initialUnreadNotifications.map((item) => item.id), 0);
   return <div className="eba-notifications" ref={root}>

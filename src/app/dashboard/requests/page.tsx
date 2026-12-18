@@ -63,7 +63,7 @@ async function Content({ searchParams }: { searchParams: Promise<Query> }) {
         <span>{approvalTypes[item.request_type] ?? "Request"} · {departmentNames[item.department] ?? item.department}</span><span>{formatTimestamp(item.submitted_at)}</span>
       </Link></li>)}</ul>}</section>
       {(page > 1 || (result.count ?? 0) > offset + listSize) && <nav className="eba-approvals__pages" aria-label="Request pages">{page > 1 && <Link href={pageHref(page - 1)}>Previous</Link>}{(result.count ?? 0) > offset + listSize && <Link href={pageHref(page + 1)}>Next</Link>}</nav>}
-      {selected && <section className="eba-approvals__detail" aria-label="Your request details" id="request-details"><Link className="eba-approvals__back" href={route}>← Back to requests</Link>
+      {selected && <section className="eba-approvals__detail" aria-label="Your request details" id="request-details">
         {detail?.error ? <p role="alert">Request details could not be loaded. Refresh to retry.</p> : detail?.data ? <><ApprovalDetail request={detail.data} canDecide={false} attachmentBase="/dashboard/requests/attachments" />{detail.data.status === "changes_requested" && <p>Corrections and resubmission are not available in the current approval workflow. Contact an authorized reviewer for next steps.</p>}</> : <p role="status">This request is unavailable or outside your account scope.</p>}</section>}
     </section>
   </DashboardShell>;

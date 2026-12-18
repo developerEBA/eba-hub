@@ -47,29 +47,49 @@ export function ApprovalDetail({ request, canDecide = true, attachmentBase = "/d
   const files = request.attachment_names.filter(isAttachmentName);
   const preview = request.request_type === "graphics"
     ? files.find((name) => /\.(png|jpe?g|webp|gif)$/i.test(name)) : undefined;
+  const status = approvalStatuses[request.status] ?? request.status.replaceAll("_", " ");
+  const statusKind = request.status === "approved" ? "approved"
+    : request.status === "rejected" ? "declined"
+      : request.status === "changes_requested" ? "changes-requested" : "pending";
 
   return (
     <>
       <header className="eba-approvals__detail-masthead">
-        <p className="eba-approvals__eyebrow">{approvalTypes[request.request_type]} · {request.department}</p>
         <div className="eba-approvals__detail-heading">
-          <h2>{request.title}</h2>
-          <span className="eba-approvals__badge" data-status={request.status}>{approvalStatuses[request.status]}</span>
+          <div className="eba-approvals__detail-title">
+            <p className="eba-approvals__eyebrow">{approvalTypes[request.request_type]}</p>
+            <h2>{request.title}</h2>
+            <p className="eba-approvals__detail-department">{request.department}</p>
+          </div>
+          <section className="eba-approvals__status-panel" data-status-kind={statusKind} role="status" aria-label={`Approval status: ${status}`}>
+            <span className="eba-approvals__status-icon" aria-hidden="true">
+              {statusKind === "approved" ? <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                : statusKind === "declined" ? <svg viewBox="0 0 24 24" fill="none"><path d="m7 7 10 10M17 7 7 17"/></svg>
+                  : statusKind === "changes-requested" ? <svg viewBox="0 0 24 24" fill="none"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6a7.5 7.5 0 1 1 17-3.5Z"/><path d="M8 11h8"/></svg>
+                    : <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>}
+            </span>
+            <span className="eba-approvals__status-copy"><span>Status</span><strong>{status}</strong></span>
+            {request.decision_note && <p className="eba-approvals__decision-note">{request.decision_note}</p>}
+          </section>
         </div>
-        <p className="eba-approvals__metadata">Submitted by <strong>{request.requester_name}</strong> · <time dateTime={request.submitted_at}>{formatTimestamp(request.submitted_at)} WAT</time></p>
+        <dl className="eba-approvals__metadata-grid">
+          <div><dt>Submitted by</dt><dd>{request.requester_name}</dd></div>
+          <div><dt>Submitted</dt><dd><time dateTime={request.submitted_at}>{formatTimestamp(request.submitted_at)} WAT</time></dd></div>
+          {request.start_date && request.end_date && <div><dt>Dates</dt><dd><time dateTime={request.start_date}>{request.start_date}</time><span aria-hidden="true"> – </span><time dateTime={request.end_date}>{request.end_date}</time></dd></div>}
+          {request.decided_at && <div><dt>Reviewed</dt><dd>{request.reviewer_email ? `${request.reviewer_email} · ` : ""}<time dateTime={request.decided_at}>{formatTimestamp(request.decided_at)} WAT</time></dd></div>}
+        </dl>
       </header>
-      {request.start_date && request.end_date && <p>Dates: <time>{request.start_date}</time> to <time>{request.end_date}</time></p>}
-      <div className="eba-approvals__message">
+      {request.message.trim() && <section className="eba-approvals__message">
         <h3>{request.request_type === "marketing" ? "Campaign brief" : request.request_type === "sick" || request.request_type === "absence" ? "Employee message" : "Submission notes"}</h3>
         <p>{request.message}</p>
-      </div>
+      </section>}
       {externalUrl && (request.request_type === "website" || request.request_type === "marketing") && (
         <a className="eba-approvals__external" href={externalUrl} target="_blank" rel="noopener noreferrer">
           {request.request_type === "website" ? "Open website ↗" : "Open supporting link ↗"}
         </a>
       )}
-      {request.request_type === "website" && !externalUrl && <p>No valid HTTPS website link was supplied.</p>}
-      {request.department_plans && <p>Department plan: <Link href={{ pathname: "/dashboard/projects", query: {
+      {request.request_type === "website" && !externalUrl && <p className="eba-approvals__validation" role="status">No valid HTTPS website link was supplied.</p>}
+      {request.department_plans && <p className="eba-approvals__related">Department plan: <Link href={{ pathname: "/dashboard/projects", query: {
         department: request.department_plans.department, period: request.department_plans.period_kind, date: request.department_plans.period_start,
       } }}>{request.department_plans.title}</Link></p>}
       {preview && (
@@ -83,14 +103,7 @@ export function ApprovalDetail({ request, canDecide = true, attachmentBase = "/d
           ))}
         </ul>
       )}
-      {request.decided_at && (
-        <div className="eba-approvals__decision">
-          <strong>{approvalStatuses[request.status]}</strong>
-          <p>Reviewed by {request.reviewer_email} · {formatTimestamp(request.decided_at)} WAT</p>
-          {request.decision_note && <p>{request.decision_note}</p>}
-        </div>
-      )}
-      {canDecide && <ReviewActions key={request.id} id={request.id} canDecide={request.status === "pending"} />}
+      {canDecide && request.status === "pending" && <ReviewActions key={request.id} id={request.id} canDecide />}
     </>
   );
 }

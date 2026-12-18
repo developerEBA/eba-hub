@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
+import { announceTodayFocusTaskChange, subscribeTodayFocusTaskChanges } from "./today-focus-refresh";
 import { meetPresentation } from "./calendar/meet-model";
 import type { Meeting } from "./calendar/model";
 import {
@@ -60,6 +61,8 @@ export function TodayFocus({
     return () => window.clearInterval(timer);
   }, []);
 
+  useEffect(() => subscribeTodayFocusTaskChanges(userId, () => router.refresh()), [router, userId]);
+
   useEffect(() => {
     if (!meetingsReady) return;
     let active = true;
@@ -100,7 +103,7 @@ export function TodayFocus({
       });
       const result = await response.json().catch(() => null) as { error?: unknown } | null;
       if (!response.ok) throw new Error(typeof result?.error === "string" ? result.error : "Task completion could not be saved. Retry shortly.");
-      router.refresh();
+      announceTodayFocusTaskChange(userId);
     } catch (error) {
       setTaskErrors((current) => ({ ...current, [key]: error instanceof Error ? error.message : "Task completion could not be saved. Retry shortly." }));
     } finally {
@@ -121,7 +124,7 @@ export function TodayFocus({
       {entry.task.can_update === true
         ? <input className="eba-today-focus__checkbox" type="checkbox" checked={false} disabled={pendingTasks.has(focusTaskKey(entry.task))} aria-label={`Mark ${entry.task.title} complete`} onChange={() => void completeTask(entry.task)} />
         : <span className="eba-today-focus__readonly" aria-label="Read only" title="Read only">Read only</span>}
-      <div className="eba-today-focus__entry-copy"><Link href={`/dashboard/projects?tab=${entry.task.assigned_by_user_id === userId ? "my-tasks" : "assigned-to-me"}`}>{entry.task.title}</Link>{taskErrors[focusTaskKey(entry.task)] && <span className="eba-today-focus__task-error" role="status">{taskErrors[focusTaskKey(entry.task)]}</span>}</div>
+      <div className="eba-today-focus__entry-copy"><Link href={`/dashboard/projects?tab=${entry.task.assigned_by_user_id === userId ? "my-tasks" : "assigned-to-me"}#task-${entry.task.task_id}`}>{entry.task.title}</Link>{taskErrors[focusTaskKey(entry.task)] && <span className="eba-today-focus__task-error" role="status">{taskErrors[focusTaskKey(entry.task)]}</span>}</div>
     </li>)}</ul> : <p className="eba-today-focus__empty" role={taskError ? "status" : undefined}>{taskError ? "Today’s task list is unavailable right now." : "No urgent tasks or ongoing or imminent meetings."}</p>}
     {meetingError && !taskError && <p className="eba-today-focus__error" role="status">Today’s meetings are unavailable right now.</p>}
   </section>;

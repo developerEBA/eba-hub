@@ -1,15 +1,10 @@
-import type { FocusTask } from "./today-focus-model";
+import { todayFocusAssignedTasks, type FocusTask } from "./today-focus-model";
 
 export type HODOverviewTask = FocusTask & { is_assignee?: boolean };
 export type HODAttentionTask = FocusTask & { assigned_by_role?: string };
 
 export function assignedHodTasks(rows: HODOverviewTask[]) {
-  return rows.filter(task => task.is_assignee);
-}
-
-export function activeHodTaskCount(rows: HODOverviewTask[]) {
-  return new Set(assignedHodTasks(rows).filter(task => task.status !== "completed")
-    .map(task => `${task.record_type}:${task.task_id}`)).size;
+  return todayFocusAssignedTasks(rows);
 }
 
 export function ownHodTasks(rows: HODOverviewTask[], userId: string) {

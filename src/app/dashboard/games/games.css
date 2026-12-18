@@ -1066,7 +1066,13 @@
   border-radius: 1rem;
   background: #fffdf7;
   box-shadow: 0 3px 12px #8a682008;
+  opacity: 1;
+  min-height: 0;
+  max-height: 12rem;
+  overflow: hidden;
+  transition: opacity 300ms ease, max-height 300ms ease, padding 300ms ease, margin 300ms ease, border-width 300ms ease;
 }
+.lounge-invitation--fading { opacity: 0; max-height: 0; padding-block: 0; margin-block: 0; border-width: 0; }
 .lounge-invitation__art {
   width: 4.5rem;
   flex: none;
@@ -2171,3 +2177,4 @@
 .lounge-invitations__empty { margin: 0; color: var(--muted, #647067); }
 .lounge-invitations .lounge-notice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 @media (max-width: 40rem) { .lounge-invitations .lounge-notice { align-items: flex-start; flex-direction: column; } }
+@media (prefers-reduced-motion: reduce) { .lounge-invitation { transition: none; } }

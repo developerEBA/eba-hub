@@ -13,6 +13,8 @@ const files=Object.fromEntries(await Promise.all([
   ["badgeMigration","supabase/migrations/20261218001700_notification_app_badge_counts.sql"],
   ["worker","public/sw.js"],
   ["settings","src/app/dashboard/settings/desktop-notifications.tsx"],
+  ["settingsPage","src/app/dashboard/settings/page.tsx"],
+  ["settingsCss","src/app/dashboard/settings/settings.css"],
   ["api","src/app/api/web-push/subscriptions/route.ts"],
   ["delivery","src/lib/web-push/delivery.ts"],
   ["sender","src/lib/web-push/sender.ts"],
@@ -20,9 +22,13 @@ const files=Object.fromEntries(await Promise.all([
   ["chime","src/app/dashboard/notifications/notification-chime.tsx"],
   ["frame","src/app/dashboard/dashboard-frame.tsx"],
   ["badge","src/app/dashboard/notifications/badge.ts"],
+  ["manifest","src/app/manifest.ts"],
+  ["layout","src/app/layout.tsx"],
+  ["install","src/app/dashboard/pwa-install.tsx"],
   ["shell","src/app/dashboard/dashboard-shell.tsx"],
   ["logout","src/app/dashboard/logout-control.tsx"],
   ["notificationBell","src/app/dashboard/notifications/bell.tsx"],
+  ["notificationBellClient","src/app/dashboard/notifications/bell-client.tsx"],
   ["notificationData","src/app/dashboard/notifications/data.ts"],
 ].map(async([key,path])=>[key,await readFile(path,"utf8")])));
 
@@ -74,25 +80,32 @@ test("subscriptions are authenticated, same-origin, device-bound and account cha
   assert.match(files.settings,/previous!==userId/);
   assert.match(files.settings,/unsubscribe\(\)/);
   assert.match(files.settings,/state\.permission==="denied"/);
-  assert.match(files.settings,/EBA Hub’s site permissions/);
+  assert.match(files.settings,/Blocked in browser/);
   assert.match(files.logout,/cleanupPushBeforeLogout\(\);await signOutStaff\(\)/);
   assert.match(files.delivery,/status===404\|\|status===410/);
   assert.match(files.delivery,/attempts>=8/);
 });
-test("desktop notification settings stay compact and require a saved device subscription before Enabled",()=>{
-  assert.match(files.settings,/className="eba-push-settings__row"/);
-  assert.match(files.settings,/<summary>Help<\/summary>/);
+test("Settings keeps browser alerts as an inline control without the desktop-notifications banner",()=>{
+  assert.match(files.settings,/className="eba-notification-control"/);
+  assert.match(files.settings,/role="group" aria-labelledby="browser-alerts-title"/);
+  assert.doesNotMatch(files.settings,/Desktop notifications|Setup pending|Retry|<summary>Help<\/summary>/);
+  assert.match(files.settingsPage,/notificationControl=<BrowserAlertsPreference/);
+  assert.match(files.settingsPage,/GoodVibesPreference/);
+  assert.match(files.settingsCss,/\.eba-notification-control \{[^}]*display: flex/s);
+  assert.doesNotMatch(files.settingsCss,/eba-push-settings/);
   assert.match(files.settings,/useState<State>\(\{permission:"default",setup:"checking"/);
-  assert.match(files.settings,/state\.setup!=="checking"&&state\.setup!=="enabled"&&\['default','granted'\]\.includes\(state\.permission\)/);
-  assert.match(files.settings,/setupAvailable\?enable:\(\)=>window\.location\.reload\(\)/);
+  assert.match(files.settings,/setupAvailable&&state\.setup!=="checking"&&state\.setup!=="enabled"&&\['default','granted'\]\.includes\(state\.permission\)/);
   assert.match(files.settings,/Notification\.permission==="granted"\?"granted":await Notification\.requestPermission\(\)/);
-  assert.match(files.settings,/setupAvailable&&state\.permission==="default"\?"Enable":"Retry"/);
   assert.match(files.settings,/setupAvailable:boolean/);
   assert.match(files.settings,/response\?\.ok\).*setup:"enabled"/);
-  assert.match(files.settings,/"Setup pending"/);
   assert.doesNotMatch(files.settings,/WEB_PUSH_VAPID|private key|service database client/);
-  assert.match(files.settings,/Enable asks your browser to allow desktop alerts/);
   assert.match(files.settings,/cleanupPushBeforeLogout/);
+  assert.match(files.settings,/localStorage\.getItem\(accountKey\)/);
+  assert.match(files.shell,/PushAccountGuard userId=\{userId\}/);
+  assert.match(files.shell,/PwaInstallExperience userId=\{userId\}/);
+  assert.match(files.shell,/GoodVibesDashboardEntry userId=\{userId\}/);
+  assert.match(files.settings,/previous===userId&&Notification\.permission==="granted"/);
+  assert.match(files.settings,/pushManager\.getSubscription\(\)/);
   assert.match(files.api,/sender configuration incomplete/);
   assert.match(files.api,/database registration failed/);
 });
@@ -150,6 +163,8 @@ test("message badges are scoped and sound deduplicates across tabs",()=>{
   assert.match(files.sender,/unreadNotifications/);
   assert.match(files.badgeMigration,/n\.read_at is null/);
   assert.match(files.badgeMigration,/connect_is_active\(p_person\)/);
+  assert.match(files.notificationBellClient,/setCount\(result\.unreadCount\);\s*void syncNotificationBadge\(userId, result\.unreadCount\);/);
+  assert.match(files.settings,/await clearNotificationBadge\(\)/);
   assert.match(files.chime,/localStorage\.getItem\(key\)/);
   assert.match(files.chime,/eba-hub-notification-sound/);
 });
@@ -173,6 +188,36 @@ test("Badging API sync clears on zero and account changes before setting the new
   assert.deepEqual(calls,[["set",4],["clear"],["clear"],["set",2]]);
 });
 
+test("badge updates serialize so delayed unread counts cannot override a later read or logout clear",async()=>{
+  const js=ts.transpileModule(files.badge,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+  const stored=new Map(),calls=[],badgeHarness={exports:{}};let release;
+  const navigator={setAppBadge:count=>{calls.push(["set-start",count]);return new Promise(resolve=>{release=()=>{calls.push(["set-finish",count]);resolve();};});},clearAppBadge:async()=>calls.push(["clear"])};
+  const localStorage={getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value),removeItem:key=>stored.delete(key)};
+  vm.runInNewContext(js,{module:badgeHarness,exports:badgeHarness.exports,navigator,localStorage,Number,Promise});
+  const stale=badgeHarness.exports.syncNotificationBadge("account-a",7);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(calls,[["set-start",7]],"the first native badge call has started and is deliberately delayed");
+  const cleared=badgeHarness.exports.clearNotificationBadge();
+  release();
+  await Promise.all([stale,cleared]);
+  assert.deepEqual(calls,[["set-start",7],["set-finish",7],["clear"]],"the newest logout clear runs last");
+  assert.equal(stored.size,0,"logout removes the remembered badge account");
+});
+
+test("cache-versioned manifest, metadata, install and worker keep one PWA identity and icon family",()=>{
+  assert.match(files.manifest,/id:\s*"\/dashboard"/);
+  assert.match(files.manifest,/start_url:\s*"\/dashboard"/);
+  assert.match(files.manifest,/eba-hub-icon-192-20261219\.png/);
+  assert.match(files.manifest,/eba-hub-icon-512-20261219\.png/);
+  assert.match(files.layout,/eba-hub-icon-16-20261219\.png/);
+  assert.match(files.layout,/eba-hub-icon-32-20261219\.png/);
+  assert.match(files.layout,/eba-hub-icon-48-20261219\.png/);
+  assert.match(files.layout,/eba-hub-apple-touch-20261219\.png/);
+  assert.match(files.install,/register\("\/sw\.js",\s*\{\s*scope:\s*"\/"/);
+  assert.match(files.install,/eba-hub-icon-192-20261219\.png/);
+  assert.match(files.worker,/eba-hub-icon-192-20261219\.png/);
+});
+
 test("real service-worker handler suppresses foreground duplicates, badges silently, and focuses authorized pages",async()=>{
   const handlers={},shown=[],badges=[],messages=[],navigated=[];
   const registration={skipWaiting:async()=>{},showNotification:async(title,opts)=>shown.push({title,...opts}),getNotifications:async()=>[],setAppBadge:async(n)=>badges.push(n),clearAppBadge:async()=>badges.push(0)};
@@ -190,9 +235,12 @@ test("real service-worker handler suppresses foreground duplicates, badges silen
   await push({id:2,kind:"badge",body:"badge only",path:"/dashboard",unreadMessages:0,unreadNotifications:0});
   assert.equal(shown.length,0,"read-count changes do not become desktop alerts");
   assert.equal(badges.at(-1),0,"zero clears the installed-app badge");
-  await push({id:3,kind:"good_vibes",body:"Optional: Smile",path:"/dashboard",unreadMessages:0});
+  clients=[{visibilityState:"hidden",postMessage:message=>messages.push(message)}];
+  await push({id:3,kind:"good_vibes",body:"Optional: Smile",path:"/dashboard",unreadMessages:0,unreadNotifications:99});
   assert.equal(badges.at(-1),0,"Good Vibes do not change the important-alert badge");
+  assert.equal(messages.at(-1).unreadNotifications,undefined,"Good Vibes badge values are ignored in foreground messages too");
   assert.equal(shown.at(-1).title,"EBA Good Vibes");
+  clients=[];
   await push({id:4,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:3,unreadNotifications:5});
   assert.equal(shown.length,2);
   assert.equal(shown[1].body,"You have a new message");

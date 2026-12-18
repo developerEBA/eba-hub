@@ -77,7 +77,7 @@ export async function POST(request: Request) {
         find: async (requestId, requesterId) => { const { data, error } = await client.from("approval_requests").select("id,title,request_type,department,message,external_url,start_date,end_date,attachment_names").eq("id", requestId).eq("requester_id", requesterId).maybeSingle(); return { data, error: error ? { code: error.code ?? "db_error" } : null }; },
       },
     });
-    if (result.ok) return Response.json({ ok: true, id: result.id, ...(result.replayed ? { replayed: true } : {}) }, { headers });
+    if (result.ok === true) return Response.json({ ok: true, id: result.id, ...(result.replayed ? { replayed: true } : {}) }, { headers });
     console.error("[approval-submit] stage failed", { actor: user.id, requestId: id, stage: result.stage, code: result.code ?? "unknown", cleanupCode: result.cleanupCode });
     return Response.json({ error: result.stage === "replay_check" ? "The save result could not be confirmed. Retry with this form still open." : "Request could not be saved. Your details and selected files are still in this form; retry safely." }, { status: 503, headers });
   } catch {

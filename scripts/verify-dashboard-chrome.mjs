@@ -13,12 +13,24 @@ require.extensions[".ts"] = (module, filename) => module._compile(ts.transpileMo
 }).outputText, filename);
 const stateModule = require(path.join(root, "src/app/dashboard/dashboard-sidebar-state.ts"));
 
-test("sidebar toggles on desktop and mobile and closes after mobile navigation", () => {
+test("sidebar toggles between desktop rail and responsive drawer modes", () => {
   const { toggleDashboardSidebar, closeDashboardSidebar } = stateModule;
-  assert.deepEqual(toggleDashboardSidebar({ collapsed: false, mobileOpen: false }, false), { collapsed: true, mobileOpen: false });
-  assert.deepEqual(toggleDashboardSidebar({ collapsed: true, mobileOpen: false }, false), { collapsed: false, mobileOpen: false });
-  assert.deepEqual(toggleDashboardSidebar({ collapsed: false, mobileOpen: false }, true), { collapsed: false, mobileOpen: true });
-  assert.deepEqual(closeDashboardSidebar({ collapsed: false, mobileOpen: true }, true), { collapsed: false, mobileOpen: false });
+  assert.deepEqual(toggleDashboardSidebar({ collapsed: false, drawerOpen: false }, false), { collapsed: true, drawerOpen: false });
+  assert.deepEqual(toggleDashboardSidebar({ collapsed: true, drawerOpen: false }, false), { collapsed: false, drawerOpen: false });
+  assert.deepEqual(toggleDashboardSidebar({ collapsed: true, drawerOpen: false }, true), { collapsed: true, drawerOpen: true });
+  assert.deepEqual(closeDashboardSidebar({ collapsed: true, drawerOpen: true }, true), { collapsed: true, drawerOpen: false });
+});
+
+test("viewport breakpoints reset drawer state when a PWA window is resized", () => {
+  const { dashboardViewportMode, resetDashboardSidebarForViewport } = stateModule;
+  assert.deepEqual(dashboardViewportMode(320, 844), { phone: true, drawer: true });
+  assert.deepEqual(dashboardViewportMode(704, 900), { phone: true, drawer: true });
+  assert.deepEqual(dashboardViewportMode(705, 900), { phone: false, drawer: true });
+  assert.deepEqual(dashboardViewportMode(1088, 768), { phone: false, drawer: true });
+  assert.deepEqual(dashboardViewportMode(1089, 768), { phone: false, drawer: false });
+  assert.deepEqual(dashboardViewportMode(844, 390), { phone: true, drawer: true });
+  assert.deepEqual(resetDashboardSidebarForViewport(true), { collapsed: true, drawerOpen: false });
+  assert.deepEqual(resetDashboardSidebarForViewport(false), { collapsed: false, drawerOpen: false });
 });
 
 test("shared sidebar puts branding controls and account controls in the rail", () => {
@@ -28,14 +40,14 @@ test("shared sidebar puts branding controls and account controls in the rail", (
   const css = fs.readFileSync(path.join(root, "src/app/dashboard/dashboard.css"), "utf8");
   assert.match(frame, /aria-expanded=\{expanded\}/);
   assert.match(frame, /aria-controls="dashboard-sidebar"/);
-  assert.match(frame, /aria-label=\{mobile \? "Close dashboard navigation"/);
+  assert.match(frame, /aria-label=\{drawerMode \? drawerOpen \? "Close dashboard navigation"/);
   assert.match(frame, /event\.key !== "Escape"/);
-  assert.match(frame, /onClick=\{\(\) => closeMobile\(true\)\}/);
+  assert.match(frame, /onClick=\{\(\) => closeDrawer\(true\)\}/);
   assert.match(frame, /aria-label="Dashboard navigation"/);
-  assert.match(frame, /aria-modal=\{mobile && sidebar\.mobileOpen \? true : undefined\}/);
+  assert.match(frame, /aria-modal=\{drawerOpen \? true : undefined\}/);
   assert.match(frame, /workspace\.inert = true/);
   assert.match(frame, /document\.activeElement === first/);
-  assert.match(frame, /data-tooltip=\{sidebar\.collapsed && !mobile \? label : undefined\}/);
+  assert.match(frame, /data-tooltip=\{sidebar\.collapsed && !drawerOpen \? label : undefined\}/);
   assert.match(frame, /className="eba-dashboard__sidebar-account"/);
   assert.match(frame, /className="eba-dashboard__brand-toggle-logo" aria-hidden="true">E/);
   assert.equal((frame.match(/className="eba-dashboard__brand-toggle"/g) ?? []).length, 1);
@@ -43,7 +55,8 @@ test("shared sidebar puts branding controls and account controls in the rail", (
   assert.match(shell, /sidebarAccount=\{<DashboardAccount role=\{role\} actor=/);
   assert.match(logout, /className="eba-dashboard__logout"[^>]*aria-label="Sign out"/);
   assert.match(shell, /account=\{<NotificationBell role=\{role\} unreadMessageCount=\{unreadMessageCount\} actor=/);
-  assert.match(frame, /data-mobile-open/);
+  assert.match(frame, /data-drawer-mode=\{drawerMode \|\| undefined\}/);
+  assert.match(frame, /data-drawer-open=\{drawerOpen \|\| undefined\}/);
   assert.match(css, /grid-template-columns:var\(--dashboard-sidebar-expanded\) minmax\(0,1fr\)/);
   assert.match(css, /grid-template-columns:var\(--dashboard-sidebar-collapsed\) minmax\(0,1fr\)/);
   assert.match(css, /\.eba-dashboard__sidebar nav \{[\s\S]*?overflow-y:auto/);
@@ -59,6 +72,9 @@ test("shared sidebar puts branding controls and account controls in the rail", (
   assert.match(css, /data-mobile-open[^\n]*\.eba-dashboard__sidebar/);
   assert.match(css, /\.eba-dashboard__sidebar-overlay/);
   assert.match(css, /\.eba-dashboard\[data-sidebar-collapsed\] \.eba-dashboard__nav-label/);
+  assert.match(css, /@media \(min-width:44rem\) and \(max-width:68rem\)/);
+  assert.match(css, /\.eba-dashboard\[data-drawer-open\] > \.eba-dashboard__sidebar/);
+  assert.match(css, /\.eba-dashboard\[data-drawer-open\] \.eba-dashboard__sidebar-overlay \{ display:block/);
 });
 
 test("shared dashboard restores the top bar and keeps notification access there", () => {
@@ -86,10 +102,11 @@ test("dashboard uses a phone drawer, a compact tablet rail, safe areas, and touc
   const css = fs.readFileSync(path.join(root, "src/app/dashboard/dashboard.css"), "utf8");
   const global = fs.readFileSync(path.join(root, "src/app/globals.css"), "utf8");
   const layout = fs.readFileSync(path.join(root, "src/app/layout.tsx"), "utf8");
-  assert.match(frame, /matchMedia\("\(max-width: 44rem\)"\)/);
-  assert.match(frame, /matchMedia\("\(min-width: 44\.01rem\) and \(max-width: 68rem\)"\)/);
-  assert.match(css, /@media \(min-width:44\.01rem\) and \(max-width:68rem\)[\s\S]*?grid-template-columns:var\(--dashboard-sidebar-collapsed\)/);
+  assert.match(frame, /matchMedia\("\(max-width: 44rem\), \(max-height: 30rem\) and \(max-width: 56\.25rem\)"\)/);
+  assert.match(frame, /matchMedia\("\(max-width: 68rem\)"\)/);
+  assert.match(css, /@media \(min-width:44rem\) and \(max-width:68rem\)[\s\S]*?grid-template-columns:var\(--dashboard-sidebar-collapsed\)/);
   assert.match(css, /@media \(max-width:44rem\)[\s\S]*?data-mobile-open\] \.eba-dashboard__sidebar/);
+  assert.match(css, /@media \(max-width:44rem\), \(max-height:30rem\) and \(max-width:56\.25rem\)/);
   assert.match(css, /@media \(hover:none\)[\s\S]*?min-height:2\.75rem/);
   assert.match(css, /env\(safe-area-inset-top\)/);
   assert.match(global, /box-sizing: border-box/);

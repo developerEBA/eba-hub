@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { DashboardIcon, type DashboardSection } from "./navigation";
 import { NavigationLink } from "./navigation-link";
-import { closeDashboardSidebar, toggleDashboardSidebar } from "./dashboard-sidebar-state";
+import { closeDashboardSidebar, dashboardViewportMode, resetDashboardSidebarForViewport, toggleDashboardSidebar } from "./dashboard-sidebar-state";
 
 type Role = "CEO" | "Admin" | "HOD" | "Employee";
 type NavItem = { key: string; label: string; href: string; icon: string };
@@ -25,31 +25,30 @@ export function DashboardFrame({
   unreadMessageCount?: number;
   children: ReactNode;
 }) {
-  const [sidebar, setSidebar] = useState({ collapsed: false, mobileOpen: false });
-  const [mobile, setMobile] = useState(false);
+  const [sidebar, setSidebar] = useState({ collapsed: false, drawerOpen: false });
+  const [viewport, setViewport] = useState({ phone: false, drawer: false });
   const toggleRef = useRef<HTMLButtonElement>(null);
   const brandToggleRef = useRef<HTMLButtonElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
-  const expanded = mobile ? sidebar.mobileOpen : !sidebar.collapsed;
+  const drawerMode = viewport.drawer;
+  const drawerOpen = drawerMode && sidebar.drawerOpen;
+  const expanded = drawerMode ? drawerOpen : !sidebar.collapsed;
 
   useEffect(() => {
-    const mobileMedia = window.matchMedia("(max-width: 44rem)");
-    const tabletMedia = window.matchMedia("(min-width: 44.01rem) and (max-width: 68rem)");
+    const phoneMedia = window.matchMedia("(max-width: 44rem), (max-height: 30rem) and (max-width: 56.25rem)");
+    const drawerMedia = window.matchMedia("(max-width: 68rem)");
     const update = () => {
-      setMobile(mobileMedia.matches);
-      setSidebar((current) => ({
-        ...current,
-        collapsed: tabletMedia.matches ? true : mobileMedia.matches ? current.collapsed : false,
-        mobileOpen: mobileMedia.matches ? false : current.mobileOpen,
-      }));
+      const { phone, drawer } = dashboardViewportMode(window.innerWidth, window.innerHeight);
+      setViewport({ phone, drawer });
+      setSidebar(resetDashboardSidebarForViewport(drawer));
     };
     update();
-    mobileMedia.addEventListener("change", update);
-    tabletMedia.addEventListener("change", update);
+    phoneMedia.addEventListener("change", update);
+    drawerMedia.addEventListener("change", update);
     return () => {
-      mobileMedia.removeEventListener("change", update);
-      tabletMedia.removeEventListener("change", update);
+      phoneMedia.removeEventListener("change", update);
+      drawerMedia.removeEventListener("change", update);
     };
   }, []);
 
@@ -59,7 +58,7 @@ export function DashboardFrame({
   },[unreadMessageCount]);
 
   useEffect(() => {
-    if (!mobile || !sidebar.mobileOpen) return;
+    if (!drawerMode || !drawerOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const workspace = workspaceRef.current;
@@ -70,7 +69,7 @@ export function DashboardFrame({
       if (event.key !== "Escape") return;
       event.preventDefault();
       setSidebar((current) => closeDashboardSidebar(current, true));
-      requestAnimationFrame(() => toggleRef.current?.focus());
+      requestAnimationFrame(() => (viewport.phone ? toggleRef.current : brandToggleRef.current)?.focus());
     };
     const trapFocus = (event: KeyboardEvent) => {
       if (event.key !== "Tab" || !sidebarRef.current) return;
@@ -96,22 +95,25 @@ export function DashboardFrame({
       document.removeEventListener("keydown", escape);
       document.removeEventListener("keydown", trapFocus);
     };
-  }, [mobile, sidebar.mobileOpen]);
+  }, [drawerMode, drawerOpen, viewport.phone]);
 
-  const toggle = () => setSidebar((current) => toggleDashboardSidebar(current, mobile));
-  const closeMobile = (restoreFocus = false) => {
-    setSidebar((current) => closeDashboardSidebar(current, mobile));
-    if (restoreFocus && mobile) requestAnimationFrame(() => toggleRef.current?.focus());
+  const toggle = () => setSidebar((current) => toggleDashboardSidebar(current, drawerMode));
+  const closeDrawer = (restoreFocus = false) => {
+    setSidebar((current) => closeDashboardSidebar(current, drawerMode));
+    if (restoreFocus && drawerMode) requestAnimationFrame(() => (viewport.phone ? toggleRef.current : brandToggleRef.current)?.focus());
   };
   const toggleFromBrand = () => {
-    if (mobile) closeMobile(true);
+    if (drawerMode) {
+      setSidebar((current) => toggleDashboardSidebar(current, true));
+      requestAnimationFrame(() => brandToggleRef.current?.focus());
+    }
     else {
       setSidebar((current) => toggleDashboardSidebar(current, false));
       requestAnimationFrame(() => brandToggleRef.current?.focus());
     }
   };
-  const toggleLabel = mobile
-    ? sidebar.mobileOpen ? "Close dashboard navigation" : "Open dashboard navigation"
+  const toggleLabel = drawerMode
+    ? drawerOpen ? "Close dashboard navigation" : "Open dashboard navigation"
     : sidebar.collapsed ? "Expand dashboard sidebar" : "Collapse dashboard sidebar";
   const mobileMenuControl = <button
     ref={toggleRef}
@@ -125,7 +127,7 @@ export function DashboardFrame({
     <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
       {expanded ? <><path d="M4 6h16M4 12h16M4 18h16" /></> : <><path d="M4 6h16M4 12h16M4 18h16" /><path d="m9 8 4 4-4 4" /></>}
     </svg>
-    <span>{mobile ? sidebar.mobileOpen ? "Close menu" : "Open menu" : sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}</span>
+    <span>{drawerMode ? drawerOpen ? "Close menu" : "Open menu" : sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}</span>
   </button>;
 
   return (
@@ -135,15 +137,17 @@ export function DashboardFrame({
       data-role={role.toLowerCase()}
       data-full-screen={fullScreen || undefined}
       data-sidebar-collapsed={sidebar.collapsed || undefined}
-      data-mobile-open={sidebar.mobileOpen || undefined}
+      data-drawer-mode={drawerMode || undefined}
+      data-drawer-open={drawerOpen || undefined}
+      data-mobile-open={viewport.phone && drawerOpen || undefined}
     >
-      <aside ref={sidebarRef} id="dashboard-sidebar" className="eba-dashboard__sidebar" aria-label="Dashboard navigation" role={mobile && sidebar.mobileOpen ? "dialog" : undefined} aria-modal={mobile && sidebar.mobileOpen ? true : undefined}>
+      <aside ref={sidebarRef} id="dashboard-sidebar" className="eba-dashboard__sidebar" aria-label="Dashboard navigation" role={drawerOpen ? "dialog" : undefined} aria-modal={drawerOpen ? true : undefined}>
         <div className="eba-dashboard__brand">
           <div className="eba-dashboard__brand-content">{brand}</div>
-          <button ref={brandToggleRef} className="eba-dashboard__brand-toggle" type="button" onClick={toggleFromBrand} aria-expanded={expanded} aria-controls="dashboard-sidebar" aria-label={mobile ? "Close dashboard navigation" : sidebar.collapsed ? "Expand dashboard sidebar" : "Collapse dashboard sidebar"} title={mobile ? "Close navigation" : sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+          <button ref={brandToggleRef} className="eba-dashboard__brand-toggle" type="button" onClick={toggleFromBrand} aria-expanded={expanded} aria-controls="dashboard-sidebar" aria-label={drawerMode ? drawerOpen ? "Close dashboard navigation" : "Open dashboard navigation" : sidebar.collapsed ? "Expand dashboard sidebar" : "Collapse dashboard sidebar"} title={drawerMode ? drawerOpen ? "Close navigation" : "Open navigation" : sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}>
             <span className="eba-dashboard__brand-toggle-logo" aria-hidden="true">E</span>
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              {mobile ? <path d="m6 6 12 12M18 6 6 18"/> : <><path d="M4 6h16M4 12h16M4 18h16"/>{sidebar.collapsed ? <path d="m9 8 4 4-4 4"/> : <path d="m15 8-4 4 4 4"/>}</>}
+              {drawerMode ? drawerOpen ? <path d="m6 6 12 12M18 6 6 18"/> : <><path d="M4 6h16M4 12h16M4 18h16"/><path d="m9 8 4 4-4 4"/></> : <><path d="M4 6h16M4 12h16M4 18h16"/>{sidebar.collapsed ? <path d="m9 8 4 4-4 4"/> : <path d="m15 8-4 4 4 4"/>}</>}
             </svg>
           </button>
         </div>
@@ -154,10 +158,10 @@ export function DashboardFrame({
               className="eba-dashboard__overview"
               href={href}
               aria-label={label}
-              title={sidebar.collapsed && !mobile ? label : undefined}
-              data-tooltip={sidebar.collapsed && !mobile ? label : undefined}
+              title={sidebar.collapsed && !drawerOpen ? label : undefined}
+              data-tooltip={sidebar.collapsed && !drawerOpen ? label : undefined}
               aria-current={section === key ? "page" : undefined}
-              onClick={() => closeMobile(true)}
+              onClick={() => closeDrawer(true)}
             >
               <DashboardIcon path={icon} />
               <span className="eba-dashboard__nav-label">{label}</span>
@@ -167,8 +171,8 @@ export function DashboardFrame({
         </nav>
         <div className="eba-dashboard__sidebar-account" aria-label="Account controls">{sidebarAccount}</div>
       </aside>
-      {mobile && sidebar.mobileOpen && (
-        <button className="eba-dashboard__sidebar-overlay" type="button" aria-label="Close dashboard navigation" tabIndex={-1} onClick={() => closeMobile(true)} />
+      {drawerOpen && (
+        <button className="eba-dashboard__sidebar-overlay" type="button" aria-label="Close dashboard navigation" tabIndex={-1} onClick={() => closeDrawer(true)} />
       )}
       <div ref={workspaceRef} className="eba-dashboard__workspace">
         <div className="eba-dashboard__masthead">

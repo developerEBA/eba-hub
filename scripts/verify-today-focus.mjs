@@ -13,6 +13,7 @@ require.extensions[".ts"] = (module, filename) => module._compile(ts.transpileMo
 }).outputText, filename);
 const focus = require(path.join(root, "src/app/dashboard/today-focus-model.ts"));
 const employeeOverview = require(path.join(root, "src/app/dashboard/employee-overview-model.ts"));
+const hodOverview = require(path.join(root, "src/app/dashboard/hod-overview-model.ts"));
 const calendar = require(path.join(root, "src/app/dashboard/calendar/model.ts"));
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), "utf8");
 
@@ -48,6 +49,29 @@ test("management-only Needs Attention does not remove personal tasks from Today�
   assert.deepEqual(buckets.myTasks.map(row => row.task_id), ["personal"]);
   assert.deepEqual(buckets.needsAttention, []);
   assert.deepEqual(focus.tasksForTodayFocus(buckets.assignedToEmployee, [], "2026-12-17").map(row => row.task_id), ["personal", "received"]);
+});
+
+test("Admin self-assigned project and plan tasks stay visible in Today’s Focus across all dashboard roles", () => {
+  const adminId = "admin-123";
+  const rows = [
+    task("admin-self", { record_type: "employee_task", assignee_user_id: adminId, assigned_by_user_id: adminId, is_assignee: true, due_date: "2026-12-17" }),
+    task("admin-plan-self", { record_type: "department_plan", assignee_user_id: adminId, assigned_by_user_id: adminId, is_assignee: true, due_date: "2026-12-17", status: "in_progress" }),
+    task("assigned-by-manager", { assignee_user_id: adminId, assigned_by_user_id: "hod-456", is_assignee: true, due_date: "2026-12-17" }),
+    task("complete", { assignee_user_id: adminId, assigned_by_user_id: adminId, is_assignee: true, due_date: "2026-12-17", status: "completed" }),
+    task("future", { assignee_user_id: adminId, assigned_by_user_id: adminId, is_assignee: true, due_date: "2026-12-18" }),
+    task("not-assignee", { assignee_user_id: "other-user", assigned_by_user_id: adminId, is_assignee: false, due_date: "2026-12-17" }),
+  ];
+  const duplicateRows = [...rows, rows[0]];
+  const roleTasks = {
+    CEO: focus.todayFocusAssignedTasks(duplicateRows),
+    Admin: focus.todayFocusAssignedTasks(duplicateRows),
+    HOD: hodOverview.assignedHodTasks(duplicateRows),
+    Employee: employeeOverview.employeeOverviewTaskBuckets(duplicateRows, [], adminId, "2026-12-17").assignedToEmployee,
+  };
+  for (const [role, scoped] of Object.entries(roleTasks)) {
+    const visible = focus.tasksForTodayFocus(scoped, [], "2026-12-17");
+    assert.deepEqual(visible.map(row => row.task_id), ["admin-plan-self", "admin-self", "assigned-by-manager"], `${role} receives deduplicated assigned work`);
+  }
 });
 
 test("Today Focus includes overdue and due-today work, supports extra tasks without changing due dates, and drops completed tasks", () => {
@@ -155,6 +179,9 @@ test("shared Overview exposes compact focus and a role-scoped My Tasks progress 
   const model = read("src", "app", "dashboard", "today-focus-model.ts");
   const taskUi = read("src", "app", "dashboard", "overview-my-tasks.tsx");
   const css = read("src", "app", "dashboard", "dashboard.css");
+  const focusRefresh = read("src", "app", "dashboard", "today-focus-refresh.ts");
+  const projectTasks = read("src", "app", "dashboard", "projects", "employee-projects.tsx");
+  const planEditor = read("src", "app", "dashboard", "projects", "hod-plan-editor.tsx");
   assert.match(page, /client\.rpc\("employee_project_list"\)/);
   assert.match(model, /\.slice\(0, 2\)/);
   assert.match(focusUi, /href="#overview-my-tasks">View today’s work/);
@@ -180,6 +207,11 @@ test("shared Overview exposes compact focus and a role-scoped My Tasks progress 
   assert.match(focusUi, /entry\.task\.can_update === true[\s\S]*?type="checkbox"[\s\S]*?onChange=\{\(\) => void completeTask\(entry\.task\)\}/);
   assert.match(focusUi, /fetch\("\/dashboard\/projects\/api"[\s\S]*?action: "update_status"[\s\S]*?status: "completed"/);
   assert.match(focusUi, /router\.refresh\(\)/);
+  assert.match(focusRefresh, /localStorage\.setItem/);
+  assert.match(focusRefresh, /storage/);
+  assert.match(projectTasks, /announceTodayFocusTaskChange\(userId\)/);
+  assert.match(planEditor, /announceTodayFocusTaskChange\(userId\)/);
+  assert.match(focusUi, /#task-\$\{entry\.task\.task_id\}/);
   assert.match(focusUi, /setTaskErrors\([\s\S]*?role="status"/);
   assert.match(focusUi, /entry\.task\.can_update === true[\s\S]*?: <span className="eba-today-focus__readonly"/);
   assert.match(focusUi, /entry-copy"><Link[^>]*>\{meeting\.title\}<\/Link><span>\{clock\.format/);

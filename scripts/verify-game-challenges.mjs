@@ -29,8 +29,41 @@ test("pending challenge expires at the boundary; accepted and declined states re
  assert.equal(challengeModel.challengeView({...row,status:"declined"},"host").status,"declined");
 });
 
+test("expiration notice lasts two seconds, fades, then dismisses persistently per user and challenge",()=>{
+ const expiredAt=1000;
+ assert.equal(challengeModel.expiredChallengePhase(expiredAt,expiredAt),"notice");
+ assert.equal(challengeModel.expiredChallengePhase(expiredAt,expiredAt+1999),"notice");
+ assert.equal(challengeModel.expiredChallengePhase(expiredAt,expiredAt+2000),"fading");
+ assert.equal(challengeModel.expiredChallengePhase(expiredAt,expiredAt+2300),"dismissed");
+ assert.equal(challengeModel.expiredChallengeKey("user-a","room-1:guest"),"eba-expired-challenge:user-a:room-1:guest");
+ assert.notEqual(challengeModel.expiredChallengeKey("user-a","room-1:guest"),challengeModel.expiredChallengeKey("user-b","room-1:guest"));
+ const pending={room_id:"room-1",user_id:"guest",invited_by:"host",expires_at:"2026-12-17T12:00:00Z",status:"pending"};
+ assert.equal(challengeModel.shouldShowChallenge(pending,"guest",false,true,Date.parse(pending.expires_at)),true);
+ assert.equal(challengeModel.shouldShowChallenge(pending,"guest",false,false,Date.parse(pending.expires_at)),false);
+ assert.equal(challengeModel.shouldShowChallenge({...pending,status:"accepted"},"guest",false,false),true);
+});
+
+test("duplicate challenge records collapse to one card without merging distinct invitees",()=>{
+ const first={room_id:"room-1",user_id:"guest-a",invited_by:"host",expires_at:"2099-01-01T00:00:00Z",status:"pending"};
+ const duplicate={...first};
+ const second={...first,user_id:"guest-b"};
+ assert.deepEqual(challengeModel.uniqueChallenges([first,duplicate,second]),[first,second]);
+});
+
+test("expiration persistence is refreshed from account storage and the shared UI serves every dashboard role",()=>{
+ const cards=read("src","app","dashboard","games","lounge-overview.tsx");
+ const lounge=read("src","app","dashboard","games","lounge.tsx");
+ assert.match(cards,/localStorage\.setItem\(expiredChallengeKey\(userId,key\),"1"\)/);
+ assert.match(cards,/localStorage\.getItem\(expiredChallengeKey\(userId,key\)\)==="1"/);
+ assert.match(cards,/dismissedExpired\.has\(key\)/);
+ assert.match(cards,/if\(!error&&!visibleChallenges\.length\)return null/);
+ assert.match(cards,/uniqueChallenges\(challenges\)/);
+ assert.match(lounge,/role: "CEO" \| "Admin" \| "HOD" \| "Employee"/);
+ assert.match(lounge,/<GameInvitations[\s\S]*userId/);
+});
+
 test("declined outgoing challenge banners stay briefly visible before account-scoped dismissal",()=>{
- const pending={room_id:"room-1",user_id:"guest",invited_by:"host",expires_at:"2026-12-18T12:00:00Z",status:"pending"};
+ const pending={room_id:"room-1",user_id:"guest",invited_by:"host",expires_at:"2099-12-18T12:00:00Z",status:"pending"};
  const declined={...pending,status:"declined"};
  assert.equal(challengeModel.shouldShowChallenge(pending,"host"),true);
  assert.equal(challengeModel.shouldShowChallenge(declined,"host",false),true);
@@ -40,7 +73,7 @@ test("declined outgoing challenge banners stay briefly visible before account-sc
  const cards=read("src","app","dashboard","games","lounge-overview.tsx");
  const lounge=read("src","app","dashboard","games","lounge.tsx");
  const endpoint=read("src","app","dashboard","games","api","challenges","route.ts");
- assert.match(cards,/challenges\.filter\(\(challenge\) => shouldShowChallenge\(challenge, userId, dismissed\.has/);
+ assert.match(cards,/uniqueChallenges\(challenges\)/);
  assert.match(cards,/declinedChallengeKey\(userId/);
  assert.match(cards,/document\.visibilityState===\"visible\"&&document\.hasFocus\(\)/);
  assert.match(lounge,/api\/challenges/);
@@ -133,7 +166,7 @@ test("shared Games UI offers colleague challenges with voluntary Accept and Decl
  assert.match(detail,/games_challenge_respond/);
  assert.match(cards,/window\.history\.pushState[\s\S]*roomId/);
  assert.match(lounge,/maxInvitees = create === "ludo" \|\| create === "trivia" \? 3 : 1/);
- assert.match(cards,/No invitations yet\./); assert.match(cards,/Game invitations couldn’t be loaded/);
+ assert.doesNotMatch(cards,/No invitations yet\./); assert.match(cards,/Game invitations couldn’t be loaded/);
  assert.match(cards,/Try again/);
  assert.match(api,/games_challenge_create_group/);
  assert.match(read("src","app","dashboard","games","server.ts"),/const ids=memberships\.map\(\(member\)=>member\.user_id\)/);

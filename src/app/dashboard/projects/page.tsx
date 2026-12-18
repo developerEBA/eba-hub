@@ -171,6 +171,9 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
     ]);
     const employeeTasks = (taskResult.data ?? []) as EmployeeProjectTask[];
     const counts = taskResult.error ? undefined : projectTaskCounts(employeeTasks, overview.user.id);
+    if (query.assigned === "active") {
+      return <ActiveAssignedProjectsPage client={overview.client} userId={overview.user.id} role="Employee" query={query} />;
+    }
     const assignedDepartments = (departmentResult.data ?? []).map((row) => row.department).filter((key): key is string => departments.some(([department]) => department === key));
     if (tab === "department-plans") {
       const selected = assignedDepartments.includes(String(query.department)) ? String(query.department) : assignedDepartments[0] ?? null;
@@ -221,6 +224,9 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
   />;
 
   if (role === "HOD") {
+    if (query.assigned === "active") {
+      return <ActiveAssignedProjectsPage client={client} userId={user.id} role={role} query={query} />;
+    }
     if (tab === "department-plans") {
       const selected = typeof query.department === "string" && assignedDepartments.includes(query.department)
         ? query.department : assignedDepartments.length === 1 ? assignedDepartments[0] : null;
@@ -246,6 +252,9 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
       userId={user.id} loadError={!!assignmentTasks.error || !!assignmentPeople.error} role="HOD"
       activeView={tab === "assigned-to-me" ? "assigned-to-me" : "my-tasks"}
     /></ProjectsFrame></DashboardShell>;
+  }
+  if (query.assigned === "active") {
+    return <ActiveAssignedProjectsPage client={client} userId={user.id} role={role} query={query} />;
   }
   if (tab !== "department-plans") {
     return <DashboardShell role={role} section="projects"><ProjectsFrame tab={tab} query={query} counts={counts}>{assignmentsPanel}</ProjectsFrame></DashboardShell>;
@@ -324,4 +333,28 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
       </section>
       </ProjectsFrame></DashboardShell>
   );
+}
+
+async function ActiveAssignedProjectsPage({ client, userId, role, query }: {
+  client: Awaited<ReturnType<typeof requireOverviewAccess>>["client"];
+  userId: string;
+  role: "CEO" | "Admin" | "HOD" | "Employee";
+  query: Query;
+}) {
+  const result = await client.from("department_plans")
+    .select("id,title,summary,department,period_kind,period_start,status,submitted_by,department_plan_items!inner(id,title,owner,due_date,status),department_plan_attachments(id,filename)")
+    .eq("status", "submitted")
+    .eq("department_plan_items.assignee_user_id", userId)
+    .in("department_plan_items.status", ["not_started", "in_progress", "blocked"])
+    .order("period_start", { ascending: false }).order("id");
+  const plans = (result.data ?? []) as unknown as Plan[];
+  const submitters = await loadPlanSubmitters(plans.map((plan) => plan.submitted_by ?? ""));
+  return <DashboardShell role={role} section="projects"><ProjectsFrame tab="department-plans" query={query}>
+    <section className="eba-project-plans" aria-labelledby="active-assigned-projects-heading">
+      <h2 id="active-assigned-projects-heading">Active projects assigned to you</h2>
+      {result.error ? <p role="alert">Assigned projects could not be loaded. Retry after checking account access.</p>
+        : plans.length ? <SubmittedDepartmentPlans plans={plans} submitters={submitters} />
+          : <p>No active projects are assigned to you.</p>}
+    </section>
+  </ProjectsFrame></DashboardShell>;
 }

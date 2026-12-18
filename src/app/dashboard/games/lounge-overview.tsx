@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { gameCatalog, type GameId } from "./catalog";
 import { GameArt } from "./game-art";
 import type { PersonalRecord } from "./record";
 import type { GameChallenge } from "./server";
-import { advanceDeclineVisibleTime, challengeView, declinedChallengeKey, shouldDismissDeclined, shouldShowChallenge } from "./challenge-model";
+import { advanceDeclineVisibleTime, challengeIdentity, challengeView, declinedChallengeKey, EXPIRED_CHALLENGE_FADE_MS, EXPIRED_CHALLENGE_VISIBLE_MS, expiredChallengeKey, shouldDismissDeclined, shouldShowChallenge, uniqueChallenges } from "./challenge-model";
 
 const declineListeners=new Set<()=>void>();
 function subscribeDeclines(listener:()=>void){declineListeners.add(listener);const onStorage=()=>listener();window.addEventListener("storage",onStorage);return()=>{declineListeners.delete(listener);window.removeEventListener("storage",onStorage)}}
 function publishDeclines(){for(const listener of declineListeners)listener()}
 function declinedSnapshot(userId:string,keys:string[]){try{return keys.filter(key=>{const [room,invitee]=key.split(":");return localStorage.getItem(declinedChallengeKey(userId,room??"",invitee??""))==="1"}).join("|")}catch{return ""}}
+function expiredSnapshot(userId:string,keys:string[]){try{return keys.filter(key=>localStorage.getItem(expiredChallengeKey(userId,key))==="1").sort().join("|")}catch{return ""}}
+function persistExpiredChallenge(userId:string,key:string){try{localStorage.setItem(expiredChallengeKey(userId,key),"1");publishDeclines()}catch{}}
 
 export function RoomLink({
   room,
@@ -39,10 +41,61 @@ export function RoomLink({
 }
 
 export function GameInvitations({ challenges, userId, onChanged, error = false, retrying = false, onRetry }: { challenges: GameChallenge[]; userId: string; onChanged: () => void; error?: boolean; retrying?: boolean; onRetry?: () => void }) {
-  const declinedKeys = useMemo(() => challenges.filter((challenge) => challenge.invited_by === userId && challenge.status === "declined").map(challenge => `${challenge.room_id}:${challenge.user_id}`).sort(), [challenges,userId]).join("|");
+  const uniqueRecords = useMemo(() => uniqueChallenges(challenges), [challenges]);
+  const challengeIds = useMemo(() => uniqueRecords.map(challengeIdentity), [uniqueRecords]);
+  const challengeIdList = challengeIds.join("|");
+  const declinedKeys = useMemo(() => uniqueRecords.filter((challenge) => challenge.invited_by === userId && challenge.status === "declined").map(challengeIdentity).sort(), [uniqueRecords,userId]).join("|");
   const declinedIds=declinedKeys?declinedKeys.split("|"):[];
   const dismissedSnapshot=useSyncExternalStore(subscribeDeclines,()=>declinedSnapshot(userId,declinedIds),()=>"");
-  const dismissed=new Set(dismissedSnapshot?dismissedSnapshot.split("|"):[]);
+  const dismissed=useMemo(()=>new Set(dismissedSnapshot?dismissedSnapshot.split("|"):[]),[dismissedSnapshot]);
+  const expiredDismissalSnapshot=useSyncExternalStore(subscribeDeclines,()=>expiredSnapshot(userId,challengeIds),()=>"");
+  const dismissedExpired=useMemo(()=>new Set(expiredDismissalSnapshot?expiredDismissalSnapshot.split("|"):[]),[expiredDismissalSnapshot]);
+  const activePending=useRef(new Set<string>());
+  const seenExpired=useRef(new Set<string>());
+  const transientTimers=useRef(new Set<number>());
+  const [recentlyExpired,setRecentlyExpired]=useState<Record<string,number>>({});
+  const [fadingExpired,setFadingExpired]=useState<Set<string>>(()=>new Set());
+  const beginExpiry=useCallback((key:string,expiresAt=Date.now())=>{
+    if(!activePending.current.has(key)||seenExpired.current.has(key))return;
+    activePending.current.delete(key);
+    seenExpired.current.add(key);
+    persistExpiredChallenge(userId,key);
+    const elapsed=Math.max(0,Date.now()-expiresAt);
+    if(document.visibilityState!=="visible"||!document.hasFocus()||elapsed>=EXPIRED_CHALLENGE_VISIBLE_MS+EXPIRED_CHALLENGE_FADE_MS)return;
+    setRecentlyExpired(current=>current[key]!==undefined?current:{...current,[key]:expiresAt});
+    const fadeTimer=window.setTimeout(()=>{
+      transientTimers.current.delete(fadeTimer);
+      setFadingExpired(current=>new Set(current).add(key));
+    },Math.max(0,EXPIRED_CHALLENGE_VISIBLE_MS-elapsed));
+    const removeTimer=window.setTimeout(()=>{
+      transientTimers.current.delete(removeTimer);
+      setRecentlyExpired(current=>{const next={...current};delete next[key];return next});
+      setFadingExpired(current=>{const next=new Set(current);next.delete(key);return next});
+    },Math.max(0,EXPIRED_CHALLENGE_VISIBLE_MS+EXPIRED_CHALLENGE_FADE_MS-elapsed));
+    transientTimers.current.add(fadeTimer);
+    transientTimers.current.add(removeTimer);
+  },[userId]);
+  useEffect(()=>()=>{for(const timer of transientTimers.current)window.clearTimeout(timer);transientTimers.current.clear()},[]);
+  useEffect(()=>{
+    const timers:number[]=[];
+    const now=Date.now();
+    for(const challenge of uniqueRecords){
+      const key=challengeIdentity(challenge);
+      if(dismissedExpired.has(key))continue;
+      const status=challengeView(challenge,userId,now).status;
+      if(status==="expired"){
+        if(activePending.current.has(key))beginExpiry(key,Date.parse(challenge.expires_at));
+        else persistExpiredChallenge(userId,key);
+        continue;
+      }
+      if(challenge.status==="pending"){
+        activePending.current.add(key);
+        const expiresAt=Date.parse(challenge.expires_at);
+        timers.push(window.setTimeout(()=>beginExpiry(key,expiresAt),Math.max(0,expiresAt-now)));
+      }else activePending.current.delete(key);
+    }
+    return()=>{for(const timer of timers)window.clearTimeout(timer)};
+  },[beginExpiry,challengeIdList,dismissedExpired,uniqueRecords,userId]);
   useEffect(()=>{
     const keys=declinedKeys?declinedKeys.split("|"):[];
     if(!keys.length)return;
@@ -63,14 +116,21 @@ export function GameInvitations({ challenges, userId, onChanged, error = false, 
     document.addEventListener("visibilitychange",tick);window.addEventListener("focus",tick);window.addEventListener("blur",tick);
     return()=>{clearInterval(timer);document.removeEventListener("visibilitychange",tick);window.removeEventListener("focus",tick);window.removeEventListener("blur",tick)};
   },[declinedKeys,userId]);
-  const visibleChallenges = challenges.filter((challenge) => shouldShowChallenge(challenge, userId, dismissed.has(`${challenge.room_id}:${challenge.user_id}`)));
+  const visibleChallenges = uniqueRecords.filter((challenge) => {
+    const key=challengeIdentity(challenge);
+    const isRecentlyExpired=recentlyExpired[key]!==undefined;
+    if(dismissedExpired.has(key)&&!isRecentlyExpired)return false;
+    return shouldShowChallenge(challenge,userId,dismissed.has(key),isRecentlyExpired);
+  });
+  if(!error&&!visibleChallenges.length)return null;
   return (
     <section id="game-challenges" className="lounge-invitations" aria-label="Game challenges" aria-live="polite">
       {error ? <div className="lounge-notice" role="alert"><p>Game invitations couldn’t be loaded. Try again.</p><button type="button" onClick={onRetry} disabled={retrying}>{retrying ? "Checking…" : "Try again"}</button></div>
-        : !visibleChallenges.length ? <p className="lounge-invitations__empty" role="status">No invitations yet.</p>
         : visibleChallenges.map((challenge) => {
+        const key=challengeIdentity(challenge);
         const { outgoing: sender, status, label } = challengeView(challenge,userId);
-        return <article className="lounge-invitation" key={`${challenge.room_id}:${challenge.user_id}`}>
+        const expiredAt=recentlyExpired[key];
+        return <article className={`lounge-invitation${fadingExpired.has(key)?" lounge-invitation--fading":""}`} data-expiring={expiredAt!==undefined||undefined} key={key}>
           <div className="lounge-invitation__art"><GameArt game={challenge.game as GameId} /></div>
           <div><h2>{sender ? "Challenge sent" : status === "pending" ? "You’re invited" : "Game challenge"}</h2>
             <p><strong>{sender ? challenge.invitee_name : challenge.host_name}</strong> · <strong>{gameCatalog.find((game) => game.id === challenge.game)?.name ?? "Game"}</strong></p>

@@ -299,6 +299,43 @@ export function StaffAccessCard({ role }: { role: "CEO" | "Admin" }) {
     data?.members.filter((p) => matches(p.name, p.email, p.departments, p.status)) ?? [];
   const invites =
     data?.invitations.filter((p) => matches(p.name, p.email, [p.department], p.status)) ?? [];
+  const pendingInvites = invites.filter((invite) => invite.status === "pending");
+  const invitationHistory = invites.filter((invite) => invite.status !== "pending");
+  const renderInvitations = (items: typeof invites) => (
+    <ul className="staff-invitations">
+      {items.map((i) => (
+        <li key={i.id}>
+          <div>
+            <strong>{i.name}</strong>
+            <small>
+              {i.email} · {roleName(i.role)} · {departments[i.department as keyof typeof departments]}
+            </small>
+            <small>
+              {i.account_status ?? "Account status unavailable"} · No Hub access from this invitation
+            </small>
+            <small>
+              Expires{" "}
+              {new Intl.DateTimeFormat("en-GB", {
+                timeZone: "Africa/Lagos",
+                dateStyle: "medium",
+                timeStyle: "short",
+              }).format(new Date(i.expires_at))}{" "}· Lagos
+            </small>
+          </div>
+          <span className="staff-pill">{i.status}</span>
+          {admin && i.status === "pending" && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void command({ action: "revoke", id: i.id })}
+            >
+              Revoke invitation
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <section className="staff-access" aria-labelledby="staff-access-title">
       <header>
@@ -509,46 +546,19 @@ export function StaffAccessCard({ role }: { role: "CEO" | "Admin" }) {
             </table>
           </div>
           {!members.length && <p className="staff-empty">No staff accounts match these filters.</p>}
-          <h3>Invitations</h3>
-          {!invites.length ? (
-            <p className="staff-empty">No invitations match these filters.</p>
+          {pendingInvites.length > 0 ? (
+            <section className="staff-pending-invitations" aria-labelledby="staff-pending-invitations-title">
+              <h3 id="staff-pending-invitations-title">Pending invitations · {pendingInvites.length}</h3>
+              {renderInvitations(pendingInvites)}
+            </section>
           ) : (
-            <ul className="staff-invitations">
-              {invites.map((i) => (
-                <li key={i.id}>
-                  <div>
-                    <strong>{i.name}</strong>
-                    <small>
-                      {i.email} · {roleName(i.role)} ·{" "}
-                      {departments[i.department as keyof typeof departments]}
-                    </small>
-                    <small>
-                      {i.account_status ?? "Account status unavailable"} · No Hub access from this
-                      invitation
-                    </small>
-                    <small>
-                      Expires{" "}
-                      {new Intl.DateTimeFormat("en-GB", {
-                        timeZone: "Africa/Lagos",
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      }).format(new Date(i.expires_at))}{" "}
-                      · Lagos
-                    </small>
-                  </div>
-                  <span className="staff-pill">{i.status}</span>
-                  {admin && i.status === "pending" && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void command({ action: "revoke", id: i.id })}
-                    >
-                      Revoke invitation
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <p className="staff-empty">No pending invitations match these filters.</p>
+          )}
+          {invitationHistory.length > 0 && (
+            <details className="staff-invitation-history">
+              <summary>Past invitations · {invitationHistory.length}</summary>
+              {renderInvitations(invitationHistory)}
+            </details>
           )}
           {data.truncated && (
             <p role="status">

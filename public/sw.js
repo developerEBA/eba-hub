@@ -7,7 +7,7 @@ self.addEventListener("push",event=>{
   const safePath=typeof data.path==="string"&&data.path.startsWith("/dashboard/")&&!data.path.startsWith("//")?data.path:"/dashboard";
   const body=typeof data.body==="string"?data.body.slice(0,140):"You have a new Hub notification";
   const unreadMessages=Math.max(0,Number(data.unreadMessages)||0);
-  const hasUnreadNotificationCount=Number.isSafeInteger(data.unreadNotifications)&&data.unreadNotifications>=0;
+  const hasUnreadNotificationCount=data.kind!=="good_vibes"&&Number.isSafeInteger(data.unreadNotifications)&&data.unreadNotifications>=0;
   event.waitUntil((async()=>{
     const clients=await self.clients.matchAll({type:"window",includeUncontrolled:true});
     const foreground=clients.find(client=>client.visibilityState==="visible"&&"focus" in client);
@@ -21,7 +21,7 @@ self.addEventListener("push",event=>{
     const tag=data.kind==="good_vibes"?`eba-good-vibes-${String(data.id??"").slice(0,100)}`:`eba-hub-${String(data.id??"").slice(0,100)}`;
     const existing=await self.registration.getNotifications({tag});if(existing.length)return;
     const title=data.kind==="good_vibes"?"EBA Good Vibes":"EBA Hub";
-    await self.registration.showNotification(title,{body,tag,renotify:false,icon:"/eba-hub-icon-192.png",badge:"/eba-hub-icon-192.png",data:{path:safePath,unreadMessages,unreadNotifications:hasUnreadNotificationCount?data.unreadNotifications:undefined}});
+    await self.registration.showNotification(title,{body,tag,renotify:false,icon:"/eba-hub-icon-192-20261219.png",badge:"/eba-hub-icon-192-20261219.png",data:{path:safePath,unreadMessages,unreadNotifications:hasUnreadNotificationCount?data.unreadNotifications:undefined}});
   })());
 });
 self.addEventListener("notificationclick",event=>{

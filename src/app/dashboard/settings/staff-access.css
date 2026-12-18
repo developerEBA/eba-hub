@@ -230,6 +230,23 @@
   flex: 1;
   min-width: 180px;
 }
+.staff-invitation-history {
+  margin-top: 10px;
+  border: 1px solid #e5eadf;
+  border-radius: 9px;
+  background: #fbfcf8;
+}
+.staff-invitation-history > summary {
+  padding: 10px 12px;
+  color: #315b43;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.staff-invitation-history[open] { padding: 0 12px 8px; }
+.staff-invitation-history .staff-invitations { margin: 0; }
+.staff-invitation-history .staff-invitations li { padding: 10px 0; }
+.staff-pending-invitations h3 { margin-block: 18px 4px; }
 .staff-audit {
   border-top: 1px solid #e5eadf;
   padding-top: 18px;

@@ -461,6 +461,54 @@ test("Delete confirmation keeps server failures visible inside the open modal", 
   assert.match(ui, /catch \(e\) \{[\s\S]*?setError\([\s\S]*?e instanceof Error \? e\.message/);
 });
 
+test("Staff access keeps pending invites visible and collapses old invitation history", () => {
+  const ui = fs.readFileSync(root + "/src/app/dashboard/settings/staff-access-card.tsx", "utf8");
+  assert.match(ui, /const pendingInvites = invites\.filter\(\(invite\) => invite\.status === "pending"\)/);
+  assert.match(ui, /const invitationHistory = invites\.filter\(\(invite\) => invite\.status !== "pending"\)/);
+  assert.match(ui, /<summary>Past invitations · \{invitationHistory\.length\}<\/summary>/);
+  assert.match(ui, /<details className="staff-invitation-history">[\s\S]*?renderInvitations\(invitationHistory\)/);
+  assert.match(ui, /summary>＋ Invite staff<\/summary>[\s\S]*?Create invitation link/);
+  assert.doesNotMatch(ui, /delete\(\)\.from\("staff_access_invites"\)|\.from\("staff_access_invites"\)\.delete\(\)/);
+});
+
+test("Invitation cleanup preview is read-only and approved deletion is exact-ID and FK guarded", () => {
+  const preview = fs.readFileSync(root + "/supabase/checks/staff_invitation_cleanup_preview.sql", "utf8");
+  const cleanup = fs.readFileSync(root + "/supabase/maintenance/delete_approved_staff_invitations.sql", "utf8");
+  assert.match(preview, /begin transaction read only[\s\S]*rollback;/i);
+  assert.match(preview, /lower\(btrim\(i\.email\)\) = t\.email/);
+  assert.match(preview, /name_mentions_damian_or_damien/);
+  assert.doesNotMatch(preview, /\bi\.token_hash\b/);
+  assert.match(cleanup, /create temporary table approved_staff_invitation_ids/);
+  assert.match(cleanup, /v_approved_count <> 3/);
+  assert.match(cleanup, /v_matching_count <> 3/);
+  assert.match(cleanup, /v_damian_count <> 3/);
+  assert.match(cleanup, /for update of invite/);
+  assert.match(cleanup, /contype = 'f' and con\.confrelid = v_invites/);
+  assert.match(cleanup, /lower\(btrim\(invite\.email\)\) not in/);
+  assert.match(cleanup, /delete from public\.staff_access_invites as invite[\s\S]*?returning invite\.id/);
+  assert.doesNotMatch(cleanup, /delete from auth\.users|delete from public\.staff_memberships|delete from public\.staff_department_assignments|delete from public\.staff_access_audit/i);
+  const confirmedTestEmails = [
+    "eba-ceo-test@enibrand.com",
+    "eba-admin-test@enibrand.com",
+    "hub-hod-test@enibrand.com",
+    "hub-employee-test@enibrand.com",
+    "hub-admin-test@enibrand.com",
+    "eba-calendar-uninvited-test@enibrand.com",
+    "eba-recognition-test@enibrand.com",
+  ];
+  for (const email of confirmedTestEmails) {
+    assert.ok(preview.includes(`'${email}'`), `preview must preserve ${email}`);
+    assert.equal(cleanup.split(`'${email}'`).length - 1, 2, `guard and delete predicate must preserve ${email}`);
+  }
+  for (const id of [
+    "204b2074-5b8b-4b53-b763-8e7b50e0e84c",
+    "1f8a76d8-1a87-48b4-9def-44ce98eab556",
+    "25ae980b-4608-44b2-b689-82487d934890",
+  ]) {
+    assert.equal(cleanup.split(`'${id}'`).length - 1, 1, `approved UUID ${id} must be an explicit target`);
+  }
+});
+
 test("Confirmed staff removal passes the dialog safeguard to the database RPC", async () => {
   const f = serviceFixture();
   try {

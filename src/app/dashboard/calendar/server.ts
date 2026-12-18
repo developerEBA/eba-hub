@@ -148,7 +148,14 @@ export async function loadDirectory(role?: CalendarRole): Promise<Directory> {
   const assignments = lookups.flatMap(([,response]) => response.data ?? []);
   const users = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (users.error) return { people: [], requiredParticipants: [], departments: [], ready: false };
-  const verified = new Set(users.data.users.filter((user) => user.email && /^[^@]+@enibrand\.com$/i.test(user.email)
+  const directoryUsers = users.data.users as unknown as {
+    id: string;
+    email?: string;
+    email_confirmed_at?: string | null;
+    deleted_at?: string | null;
+    banned_until?: string | null;
+  }[];
+  const verified = new Set(directoryUsers.filter((user) => user.email && /^[^@]+@enibrand\.com$/i.test(user.email)
     && user.email_confirmed_at && !user.deleted_at && (!user.banned_until || new Date(user.banned_until) <= new Date())).map((user) => user.id));
   const eligibleAssignments = assignments.filter((row) => verified.has(row.user_id));
   const people = (memberships.data ?? []).map((person) => ({ user_id: person.user_id, role: person.role,

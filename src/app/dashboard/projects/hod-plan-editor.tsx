@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { announceTodayFocusTaskChange } from "../today-focus-refresh";
 import type { PlanAssignee } from "./assignees";
 
 type WorkItem = { id?: string | null; title: string; assignee_user_id: string | null; due_date: string | null; status: string };
@@ -29,7 +30,7 @@ export function HodPlanEditor({ department, period, periodStart, existing, assig
         title,summary,items,submit,
       })});
       const value=await response.json();if(!response.ok)throw new Error(value.error??"Plan could not be saved.");
-      setNotice(submit?"Plan submitted for CEO/Admin oversight.":"Draft saved.");dialog.current?.close();setOpen(false);router.refresh();
+      setNotice(submit?"Plan submitted for CEO/Admin oversight.":"Draft saved.");dialog.current?.close();setOpen(false);announceTodayFocusTaskChange(userId);router.refresh();
     }catch(failure){setError(failure instanceof Error?failure.message:"Plan could not be saved. Retry when connected.")}
     finally{setBusy(false)}
   }

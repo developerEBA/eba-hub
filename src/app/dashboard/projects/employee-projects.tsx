@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { announceTodayFocusTaskChange } from "../today-focus-refresh";
 import { taskDueDateError, taskTitleError, parseBulkTaskLines } from "./bulk-task-input";
 import { taskStatusLabel } from "../task-status";
 import { TodayTaskSelector } from "./today-task-selector";
@@ -123,6 +124,7 @@ export function EmployeeProjects({
       setRequestId(null);
       setDialogMode(null);
       await refresh();
+      announceTodayFocusTaskChange(userId);
       return true;
     } catch (cause) {
       setDialogError(cause instanceof Error ? cause.message : "Task could not be saved. Retry shortly.");
@@ -155,6 +157,7 @@ export function EmployeeProjects({
       setNotice("Task updated.");
       setEditing(null);
       await refresh();
+      announceTodayFocusTaskChange(userId);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Task could not be saved. Retry shortly.");
     } finally {
@@ -177,6 +180,7 @@ export function EmployeeProjects({
         ? { ...item, status: result.status, version: result.version ?? item.version, employee_reported_at: result.employee_reported_at ?? null }
         : item));
       setNotice("Progress updated.");
+      announceTodayFocusTaskChange(userId);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Task status could not be saved. Retry shortly.");
     } finally {
@@ -234,7 +238,7 @@ export function EmployeeProjects({
       setBulkDrafts(drafts);
       if (rowError) setDialogError("Some tasks could not be saved. Correct or retry the rows marked below.");
     }
-    if (saved) await refresh();
+    if (saved) { await refresh(); announceTodayFocusTaskChange(userId); }
     const complete = drafts.every((draft) => Boolean(draft.savedTaskId));
     if (complete) {
       setNotice(`${drafts.length} ${drafts.length === 1 ? "task" : "tasks"} added to My tasks.`);

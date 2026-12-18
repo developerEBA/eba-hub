@@ -46,9 +46,15 @@ export function employeeNeedsAttention(tasks: FocusTask[], userId: string, today
 
 export function tasksForTodayFocus(tasks: FocusTask[], selected: readonly string[], today: string) {
   const selectedKeys = new Set(selected);
-  return tasks
+  return [...new Map(tasks
     .filter((task) => open(task) && ((task.due_date !== null && task.due_date <= today) || selectedKeys.has(key(task))))
+    .map((task) => [key(task), task])).values()]
     .sort((a, b) => sortFocus(a, b, today));
+}
+
+export function todayFocusAssignedTasks<T extends FocusTask & { is_assignee?: boolean }>(tasks: T[]) {
+  return [...new Map(tasks.filter((task) => task.is_assignee === true)
+    .map((task) => [key(task), task])).values()];
 }
 
 export function prioritizeTodayEntries<M extends FocusMeeting>(meetings: M[], tasks: FocusTask[], now: Date, today: string): TodayFocusEntry<M>[] {

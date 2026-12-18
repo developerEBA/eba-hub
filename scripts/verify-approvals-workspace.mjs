@@ -32,6 +32,25 @@ test("Employee list, counts, details, and files stay limited to their own reques
   assert.match(detail, /attachmentBase = "\/dashboard\/approvals\/attachments"/);
 });
 
+test("Shared request details use compact metadata, state panels, conditional content, and responsive sizing", () => {
+  assert.doesNotMatch(employee, /eba-approvals__back/);
+  assert.match(detail, /eba-approvals__metadata-grid/);
+  assert.match(detail, /data-status-kind=\{statusKind\}/);
+  assert.match(detail, /role="status" aria-label=\{`Approval status:/);
+  assert.match(detail, /request\.message\.trim\(\)/);
+  assert.match(detail, /externalUrl &&/);
+  assert.match(detail, /files\.length > 0/);
+  assert.match(detail, /canDecide && request\.status === "pending"/);
+  assert.match(detail, /request\.decision_note/);
+  const dashboardCss = read("src", "app", "dashboard", "dashboard.css");
+  assert.match(dashboardCss, /\.eba-approvals__status-panel\[data-status-kind="approved"\]/);
+  assert.match(dashboardCss, /\.eba-approvals__status-panel\[data-status-kind="declined"\]/);
+  assert.match(dashboardCss, /\.eba-approvals__status-panel\[data-status-kind="pending"\]/);
+  assert.match(dashboardCss, /@media \(max-width:68rem\)[\s\S]*?\.eba-approvals__metadata-grid/);
+  assert.match(dashboardCss, /@media \(max-width:48rem\)[\s\S]*?\.eba-approvals__detail-heading/);
+  assert.match(dashboardCss, /:has\(#request-details\) #request-details\s*\{\s*padding-bottom:/);
+});
+
 test("HOD requests, explicitly routed reviews, details and attachments retain separate access scopes", () => {
   assert.match(management, /\.eq\(review \? "assigned_reviewer_id" : "requester_id", workspace\.user\.id\)/);
   assert.match(management, /if \(review\) ownQuery = ownQuery\.in\("request_type", \["leave", "sick", "absence"\]\)/);

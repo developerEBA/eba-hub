@@ -12,7 +12,9 @@ import { approvalStatuses } from "./approvals/review";
 import { formatTimestamp } from "./approvals/approval-detail";
 import { taskStatusLabel } from "./task-status";
 import { TodayFocus } from "./today-focus";
-import { lagosToday, type FocusTask } from "./today-focus-model";
+import { lagosToday, todayFocusAssignedTasks, type FocusTask } from "./today-focus-model";
+import { activeProjectsHref } from "./active-projects-model";
+import { loadActiveAssignedProjects } from "./active-projects-query";
 import { employeeOverviewTaskBuckets } from "./employee-overview-model";
 import { OverviewMyTasks } from "./overview-my-tasks";
 import { UpcomingMeetings } from "./calendar/upcoming-meetings";
@@ -23,7 +25,7 @@ import {
   type OverviewWinner,
   type OverviewWinnerLookup,
 } from "./overview-recognition";
-import { activeHodTaskCount, assignedHodTasks, ownHodTasks, receivedHodTasks } from "./hod-overview-model";
+import { assignedHodTasks, ownHodTasks, receivedHodTasks } from "./hod-overview-model";
 
 const metricIcons = {
   projects: dashboardNavigation.find(({ key }) => key === "projects")!.icon,
@@ -39,7 +41,6 @@ export default function Dashboard() {
     </Suspense>
   );
 }
-
 async function ProtectedOverview() {
   const {
     role,
@@ -51,7 +52,7 @@ async function ProtectedOverview() {
   }
   if (role === "HOD")
     return <HodOverview client={client} userId={user.id} />;
-  const [approvals, plans, myTasks, unread, recognition, meetings, taskListResult, focusMeetings, attentionResult] = await Promise.all([
+  const [approvals, plans, myTasks, unread, recognition, meetings, taskListResult, focusMeetings, attentionResult, activeProjectsResult] = await Promise.all([
     client
       .from("approval_requests")
       .select("id,title,department", { count: "exact" })
@@ -78,21 +79,22 @@ async function ProtectedOverview() {
     client.rpc("employee_project_list"),
     loadTodayFocusMeetings(client,user.id,role),
     client.rpc("employee_overview_open_tasks"),
+    loadActiveAssignedProjects(client, user.id, role),
   ]);
   const attentionTasks = Array.isArray(attentionResult.data) ? attentionResult.data as {task_id:string;record_type:string;title:string;status:string;assigned_by_name:string|null;assigned_by_role:string|null}[] : [];
-  const overviewTasks = Array.isArray(taskListResult.data)
-    ? (taskListResult.data as (FocusTask & { is_assignee?: boolean })[]).filter((task) => task.is_assignee)
-    : [];
+  const overviewTasks = todayFocusAssignedTasks(Array.isArray(taskListResult.data)
+    ? taskListResult.data as (FocusTask & { is_assignee?: boolean })[]
+    : []);
 
   const count = approvals.error ? null : approvals.count;
   const unreadRows: UnreadConversation[] = Array.isArray(unread.data) ? unread.data : [];
   const metrics = [
     {
       label: "Active Projects",
-      value: "—",
-      description: "Project tracking is temporarily unavailable.",
+      value: activeProjectsResult.error ? "—" : activeProjectsResult.projects.length,
+      description: activeProjectsResult.error ? "Assigned projects are temporarily unavailable." : "Active department plans assigned to you.",
       icon: metricIcons.projects,
-      href: "/dashboard/projects",
+      href: activeProjectsHref(),
     },
     {
       label: "My Tasks",
@@ -270,7 +272,7 @@ async function HodOverview({
   client: Awaited<ReturnType<typeof requireHodDashboardAccess>>["client"];
   userId: string;
 }) {
-  const [unread, meetings, recognition, taskListResult, focusMeetings, attentionResult, reviewQueue, announcementResult] = await Promise.all([
+  const [unread, meetings, recognition, taskListResult, focusMeetings, attentionResult, reviewQueue, announcementResult, activeProjectsResult] = await Promise.all([
     client.rpc("connect_unread_counts"),
     loadOverviewMeetings(client, userId, "HOD"),
     loadRecognitionOverview(client),
@@ -281,11 +283,11 @@ async function HodOverview({
       .eq("assigned_reviewer_id", userId).eq("status", "pending")
       .order("submitted_at", { ascending: false }).order("id").limit(3),
     client.rpc("announcement_history"),
+    loadActiveAssignedProjects(client, userId, "HOD"),
   ]);
   const taskRows = Array.isArray(taskListResult.data) ? taskListResult.data as (FocusTask & { is_assignee?: boolean })[] : [];
   const assignedTasks = assignedHodTasks(taskRows);
   const ownTasks = ownHodTasks(taskRows, userId);
-  const activeTasks = activeHodTaskCount(taskRows);
   const attentionRows = Array.isArray(attentionResult.data) ? attentionResult.data as (FocusTask & { assigned_by_role?: string })[] : [];
   const attentionTasks = receivedHodTasks(attentionRows, userId);
   const unreadRows: UnreadConversation[] = Array.isArray(unread.data) ? unread.data : [];
@@ -293,10 +295,10 @@ async function HodOverview({
   const metrics = [
     {
       label: "Active Projects",
-      value: taskListResult.error ? "Unavailable" : activeTasks,
-      description: taskListResult.error ? "Assigned task count unavailable." : "Unfinished tasks assigned to you.",
+      value: activeProjectsResult.error ? "—" : activeProjectsResult.projects.length,
+      description: activeProjectsResult.error ? "Assigned projects are temporarily unavailable." : "Active department plans assigned to you.",
       icon: metricIcons.projects,
-      href: "/dashboard/projects",
+      href: activeProjectsHref(),
     },
     {
       label: "Unread Messages",
@@ -405,3 +407,4 @@ async function loadRecognitionOverview(
   );
   return { awards, profiles: new Map<string, OverviewWinnerLookup>(profileResults), unavailable };
 }
+

@@ -142,87 +142,37 @@
   outline: 3px solid #b49b58;
   outline-offset: 3px;
 }
-.eba-push-settings {
-  margin-top: 18px;
-  padding: 12px 15px;
-  border: 1px solid #dedfd5;
-  border-radius: 12px;
-  background: #fffefa;
-  color: #263c30;
-}
-.eba-push-settings__row {
+.eba-notification-control {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   min-width: 0;
+  margin: 8px 0 14px;
+  color: #263c30;
 }
-.eba-push-settings__icon {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  place-items: center;
-  color: #244e3b;
-  background: #f0f4ec;
-  border: 1px solid #cbd7ce;
-  border-radius: 9px;
-}
-.eba-push-settings__icon svg { width: 17px; height: 17px; }
-.eba-push-settings h2 {
+.eba-notification-control h2 {
   margin: 0;
   color: #263c30;
   font-size: 14px;
   font-weight: 650;
   letter-spacing: -.01em;
 }
-.eba-push-settings__status {
-  margin-left: auto;
-  padding: 4px 9px;
-  border: 1px solid #ddd7c9;
-  border-radius: 99px;
-  background: #f6f2e7;
-  color: #71624a;
-  font-size: 11px;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-.eba-push-settings__status[data-enabled="true"] {
-  border-color: #ccddc8;
-  background: #edf5eb;
-  color: #26593a;
-}
-.eba-push-settings__enable {
-  min-height: 32px;
-  padding: 5px 12px;
+.eba-notification-control__status { color: #52645a; font-size: 12px; }
+.eba-notification-control button {
+  min-height: 36px;
+  padding: 6px 12px;
   border: 1px solid #244e3b;
   border-radius: 8px;
   background: #244e3b;
   color: #fff;
   font: inherit;
   font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
-.eba-push-settings__enable:disabled { opacity: .6; cursor: wait; }
-.eba-push-settings__enable:focus-visible,
-.eba-push-settings__help summary:focus-visible { outline: 3px solid #b49b58; outline-offset: 3px; }
-.eba-push-settings__help { position: relative; flex: 0 0 auto; color: #52645a; font-size: 12px; }
-.eba-push-settings__help summary { padding: 5px 3px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.eba-push-settings__help p {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 8px);
-  right: 0;
-  width: min(320px, calc(100vw - 48px));
-  margin: 0;
-  padding: 12px 14px;
-  border: 1px solid #d9ded4;
-  border-radius: 10px;
-  background: #fffefa;
-  box-shadow: 0 8px 24px rgb(24 61 48 / 12%);
-  color: #53635a;
-  font-size: 12px;
-  line-height: 1.55;
-}
+.eba-notification-control button:disabled { opacity: .6; cursor: wait; }
+.eba-notification-control button:focus-visible { outline: 3px solid #b49b58; outline-offset: 3px; }
 @media (max-width: 540px) {
   .eba-google__status {
     margin-left: 58px;
@@ -240,15 +190,5 @@
   .eba-google footer button {
     width: 100%;
   }
-  .eba-push-settings__row { flex-wrap: wrap; gap: 8px; }
-  .eba-push-settings h2 { flex: 1 1 calc(100% - 42px); }
-  .eba-push-settings__status { margin-left: 38px; }
-  .eba-push-settings__help { margin-left: auto; }
 }
-.eba-pwa-settings { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin:1rem 0; padding:.85rem 1rem; border:1px solid #dce5dc; border-radius:12px; background:#fffefa; }
-.eba-pwa-settings h2 { margin:0; color:#173f30; font-size:.95rem; }
-.eba-pwa-settings p { margin:.2rem 0 0; color:#64746a; font-size:.8rem; }
-.eba-install-manual { flex:none; padding:.55rem .8rem; border:0; border-radius:8px; background:#173f30; color:#fff; font:inherit; font-size:.8rem; font-weight:700; cursor:pointer; }
-.eba-install-manual:focus-visible { outline:3px solid #c49b3c; outline-offset:2px; }
-@media (max-width:480px) { .eba-pwa-settings { align-items:flex-start; flex-direction:column; } }
 @media (max-width:480px) { .eba-good-vibes-preference { align-items:flex-start; } .eba-good-vibes-preference button { align-self:center; } }
