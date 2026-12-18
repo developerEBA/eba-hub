@@ -39,7 +39,7 @@ test("shared sidebar puts branding controls and account controls in the rail", (
   assert.match(frame, /className="eba-dashboard__sidebar-account"/);
   assert.match(frame, /className="eba-dashboard__brand-toggle-logo" aria-hidden="true">E/);
   assert.equal((frame.match(/className="eba-dashboard__brand-toggle"/g) ?? []).length, 1);
-  assert.match(shell, /className="eba-dashboard__wordmark eba-dashboard__wordmark--sidebar" src="\/images\/eba-hub-wordmark\.webp" alt="EBA Hub"/);
+  assert.match(shell, /className="eba-dashboard__wordmark eba-dashboard__wordmark--sidebar" src="\/images\/eba-hub-wordmark\.webp" alt="EBA Hub" width=\{480\} height=\{182\}/);
   assert.match(shell, /sidebarAccount=\{<DashboardAccount role=\{role\} actor=/);
   assert.match(logout, /className="eba-dashboard__logout"[^>]*aria-label="Sign out"/);
   assert.match(shell, /account=\{<NotificationBell role=\{role\} unreadMessageCount=\{unreadMessageCount\} actor=/);

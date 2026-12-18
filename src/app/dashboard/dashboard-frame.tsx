@@ -175,7 +175,7 @@ export function DashboardFrame({
           <header className="eba-dashboard__topbar">
             <div className="eba-dashboard__topbar-heading">
               <div className="eba-dashboard__mobile-menu-control">{mobileMenuControl}</div>
-              <Image className="eba-dashboard__wordmark eba-dashboard__wordmark--header" src="/images/eba-hub-wordmark.webp" alt="EBA Hub" width={1877} height={713} priority />
+              <Image className="eba-dashboard__wordmark eba-dashboard__wordmark--header" src="/images/eba-hub-wordmark.webp" alt="EBA Hub" width={480} height={182} sizes="(max-width: 48rem) 22vw, 136px" unoptimized priority />
             </div>
             <div className="eba-dashboard__account">{account}</div>
           </header>

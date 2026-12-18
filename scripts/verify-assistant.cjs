@@ -20,7 +20,7 @@ test("same floating read-only helper is mounted in the shared shell for every ro
   assert.match(ui, /Quick workspace guidance · read-only/);
   assert.match(ui, /role: "CEO" \| "Admin" \| "HOD" \| "Employee"/);
   assert.match(ui, /className="eba-assistant-launcher"/);
-  assert.match(ui, /eba-assistant-robot\.png/);
+  assert.match(ui, /eba-assistant-robot\.webp/);
 });
 
 test("data endpoint checks active dashboard access and returns minimal uncached results", () => {

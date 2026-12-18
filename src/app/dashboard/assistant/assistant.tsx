@@ -189,11 +189,12 @@ export function EbaAssistant({ role, employeeCalendarAvailable = false }: { role
         >
           <Image
             className="eba-assistant-launcher__robot"
-            src="/images/eba-assistant-robot.png"
+            src="/images/eba-assistant-robot.webp"
             alt=""
             aria-hidden="true"
             width={352}
             height={352}
+            unoptimized
             priority
           />
           <span className="eba-assistant-launcher__label" aria-hidden="true">

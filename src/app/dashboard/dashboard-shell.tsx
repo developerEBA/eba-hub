@@ -84,7 +84,7 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
       section={section}
       links={navigationForRole(role, employeeCalendarAvailable)}
       fullScreen={fullScreen}
-      brand={<Image className="eba-dashboard__wordmark eba-dashboard__wordmark--sidebar" src="/images/eba-hub-wordmark.webp" alt="EBA Hub" width={1877} height={713} priority />}
+      brand={<Image className="eba-dashboard__wordmark eba-dashboard__wordmark--sidebar" src="/images/eba-hub-wordmark.webp" alt="EBA Hub" width={480} height={182} sizes="160px" unoptimized loading="eager" />}
       account={<NotificationBell role={role} unreadMessageCount={unreadMessageCount} actor={actor?.role === role ? actor : null}/>}
       sidebarAccount={<DashboardAccount role={role} actor={actor?.role === role ? actor : null}/>}
       banner={banner}
