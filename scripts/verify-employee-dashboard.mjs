@@ -177,14 +177,14 @@ test("Employee Overview separates actual RPC task rows by assignee, author and t
 
 test("Employee shell exposes account settings and logout without executive widgets", () => {
   assert.match(shell, /<NotificationBell role=\{role\}/);
-  assert.match(read("src", "app", "dashboard", "notifications", "bell.tsx"), /approval_id/);
-  assert.match(read("src", "app", "dashboard", "notifications", "bell.tsx"), /decisionLabel/);
-  assert.doesNotMatch(read("src", "app", "dashboard", "notifications", "bell.tsx"), /role==="Employee"\)query=query\.not\("calendar_occurrence_id","is",null\)/);
+  const notificationData=read("src", "app", "dashboard", "notifications", "data.ts");
+  assert.match(notificationData, /approval_id/);
+  assert.match(notificationData, /decisionLabel/);
   assert.match(shell, /<AnnouncementPrompt\s*\/>/);
   assert.match(shell, /<EbaAssistant role=\{role\} employeeCalendarAvailable=\{employeeCalendarAvailable\}\/>/);
   assert.match(shell, /className="eba-dashboard__logout-form"><LogoutControl\s*\/>/);
   assert.match(read("src", "app", "dashboard", "logout-control.tsx"), /aria-label="Sign out"/);
-  assert.match(shell, /sidebarAccount=\{<DashboardAccount role=\{role\}\/?>\}/);
+  assert.match(shell, /sidebarAccount=\{<DashboardAccount role=\{role\} actor=/);
   assert.match(read("src", "app", "sign-in", "actions.ts"), /export async function signOutStaff\(\)[\s\S]*?clearStaffSession\(client\)[\s\S]*?redirect\("\/sign-in"\)/);
   assert.match(settings, /if \(role === "Employee"\)/);
   assert.match(settings, /<AccountProfileForm\/>/);
@@ -205,7 +205,7 @@ test("existing executive and HOD role mapping and dashboard gates remain intact"
 test("calendar remains fail-closed for Employees until its own prerequisites pass", () => {
   assert.match(auth, /export async function getEmployeeCalendarAccess/);
   assert.match(calendarPage, /getEmployeeCalendarAccess\(client, user\)/);
-  assert.match(calendarPage, /Calendar setup is pending/);
+  assert.match(calendarPage, /Calendar is temporarily unavailable for this account/);
   assert.match(calendarServer, /getEmployeeCalendarAccess\(client, data\.user\)/);
   assert.match(navigation, /employeeCalendarAvailable = false/);
   assert.match(navigation, /key === "calendar" && employeeCalendarAvailable/);

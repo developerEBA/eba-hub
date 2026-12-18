@@ -10,7 +10,7 @@ export async function goodVibesActor() {
   if (!role) return null;
   if (role === "Employee" && !await getEmployeeDashboardAccess(client, user)) return null;
   if (role === "HOD" && !await getHodDashboardAccess(client, user)) return null;
-  return { client, user };
+  return { client, user, role };
 }
 
 export function goodVibesSameOrigin(request: Request) {

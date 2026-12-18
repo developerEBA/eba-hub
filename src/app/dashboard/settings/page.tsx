@@ -11,7 +11,7 @@ import { AccountProfileForm } from "../../account/profile/profile-form";
 import "../../account/profile/profile.css";
 import { DesktopNotifications } from "./desktop-notifications";
 import { ManualInstallButton } from "../pwa-install";
-import { GoodVibesPreference } from "../good-vibes";
+import { GoodVibesPreference, GoodVibesTimingSettings } from "../good-vibes";
 
 async function SettingsContent({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
   const { role, user } = await requireOverviewAccess();
@@ -42,6 +42,7 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ googl
       <AccountProfileForm/>
       <section className="eba-pwa-settings"><div><h2>Install EBA Hub</h2><p>Add EBA Hub to this device for a standalone app experience.</p></div><ManualInstallButton/></section>
       <GoodVibesPreference/>
+      {(role === "Admin" || role === "CEO") && <GoodVibesTimingSettings/>}
       {push}
       {role !== "HOD" && <><GoogleConnectionCard role={role} message={message}/><StaffAccessCard role={role}/></>}
     </section>

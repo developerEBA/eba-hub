@@ -7,6 +7,9 @@ import { DashboardIcon } from "../navigation";
 import { NotificationJoin } from "../calendar/notification-join";
 import { NotificationUpdates } from "./controls";
 import type { NotificationView } from "./data";
+import { syncNotificationBadge } from "./badge";
+import { notificationCategory } from "./category-model";
+import { NotificationCategoryIcon } from "./presentation";
 import { closesForKey, closesForOutsidePointer, mergeUnreadSnapshot, removeConfirmedUnread, requestNotificationRead } from "./inbox-model";
 
 export function NotificationBellClient({ userId, initialItems, initialCount, initialLatestId, initialUnreadNotifications, unreadCountError, loadError, unreadMessageCount }: {
@@ -26,6 +29,9 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
     if (countDelta) setCount((current) => Math.max(0, current + countDelta));
     if (!loadError) setListError("");
   }, [initialItems, initialCount, initialLatestId, loadError]);
+  useEffect(() => {
+    if (!unreadCountError) void syncNotificationBadge(userId, count);
+  }, [userId, count, unreadCountError]);
   useEffect(() => {
     if (open) panel.current?.querySelector<HTMLElement>("button:not(:disabled), a")?.focus();
   }, [open]);
@@ -48,8 +54,11 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
       const removedIds = id === "all" ? result.markedIds : [id];
       removedIds.forEach((markedId) => locallyRead.current.add(markedId));
       setItems((current) => removeConfirmedUnread(current, removedIds));
-      if (result.unreadCount !== null) setCount(result.unreadCount);
-      else setCount((current) => Math.max(0, current - removedIds.length));
+      if (result.unreadCount !== null) {
+        setCount(result.unreadCount);
+        if (unreadCountError) void syncNotificationBadge(userId, result.unreadCount);
+      }
+      else router.refresh();
       if (navigate) { setOpen(false); router.push(navigate); }
       return true;
     } catch (error) {
@@ -57,7 +66,7 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
       setRetryId(id);
       return false;
     } finally { busyRef.current = false; setBusy(false); }
-  }, [router]);
+  }, [router, userId, unreadCountError]);
   const retry = () => { if (retryId !== null) void mark(retryId); };
   const latestUnreadId = Math.max(initialLatestId, ...initialUnreadNotifications.map((item) => item.id), 0);
   return <div className="eba-notifications" ref={root}>
@@ -80,7 +89,8 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
           : <>
           {actionError && <div className="eba-notifications__state" role="alert">{actionError}<button type="button" onClick={retry} disabled={busy}>Retry</button></div>}
           {items.length === 0 ? <p className="eba-notifications__caught-up" role="status">You’re all caught up</p>
-          : <ul>{items.map((item) => <li key={item.id} data-unread="true">
+          : <ul>{items.map((item) => <li key={item.id} data-unread="true" data-category={notificationCategory(item.href)}>
+            <span className="eba-notification__category-icon" aria-hidden="true"><NotificationCategoryIcon category={notificationCategory(item.href)}/></span>
             <Link href={item.href} prefetch={false} onClick={(event) => { event.preventDefault(); void mark(item.id, item.href); }}>
               <span className="eba-notifications__title">{item.title}</span><time dateTime={item.createdAt}>{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(item.createdAt))}</time>
             </Link>

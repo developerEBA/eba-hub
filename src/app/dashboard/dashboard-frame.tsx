@@ -56,8 +56,6 @@ export function DashboardFrame({
   useEffect(() => {
     const title=unreadMessageCount>0?`(${unreadMessageCount}) EBA Hub`:"EBA Hub";
     document.title=title;
-    if("setAppBadge" in navigator && unreadMessageCount>0) void navigator.setAppBadge(unreadMessageCount).catch(()=>{});
-    else if("clearAppBadge" in navigator && unreadMessageCount===0) void navigator.clearAppBadge().catch(()=>{});
   },[unreadMessageCount]);
 
   useEffect(() => {
@@ -177,7 +175,7 @@ export function DashboardFrame({
           <header className="eba-dashboard__topbar">
             <div className="eba-dashboard__topbar-heading">
               <div className="eba-dashboard__mobile-menu-control">{mobileMenuControl}</div>
-              <Image className="eba-dashboard__wordmark eba-dashboard__wordmark--header" src="/images/eba-hub-wordmark.png" alt="EBA Hub" width={1877} height={713} priority />
+              <Image className="eba-dashboard__wordmark eba-dashboard__wordmark--header" src="/images/eba-hub-wordmark.webp" alt="EBA Hub" width={1877} height={713} priority />
             </div>
             <div className="eba-dashboard__account">{account}</div>
           </header>

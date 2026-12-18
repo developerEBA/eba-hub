@@ -6,9 +6,11 @@ import { createECDH } from "node:crypto";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { mapBoundedSettled } from "../src/lib/web-push/map-bounded.mjs";
 const require=createRequire(import.meta.url),ts=require("typescript");
 const files=Object.fromEntries(await Promise.all([
   ["migration","supabase/migrations/20261217001800_web_push_outbox.sql"],
+  ["badgeMigration","supabase/migrations/20261218001700_notification_app_badge_counts.sql"],
   ["worker","public/sw.js"],
   ["settings","src/app/dashboard/settings/desktop-notifications.tsx"],
   ["api","src/app/api/web-push/subscriptions/route.ts"],
@@ -17,8 +19,11 @@ const files=Object.fromEntries(await Promise.all([
   ["workerRoute","src/app/api/calendar/sync/route.ts"],
   ["chime","src/app/dashboard/notifications/notification-chime.tsx"],
   ["frame","src/app/dashboard/dashboard-frame.tsx"],
+  ["badge","src/app/dashboard/notifications/badge.ts"],
   ["shell","src/app/dashboard/dashboard-shell.tsx"],
   ["logout","src/app/dashboard/logout-control.tsx"],
+  ["notificationBell","src/app/dashboard/notifications/bell.tsx"],
+  ["notificationData","src/app/dashboard/notifications/data.ts"],
 ].map(async([key,path])=>[key,await readFile(path,"utf8")])));
 
 test("outbox deduplicates existing inbox events and only queues subscribed recipients",()=>{
@@ -104,13 +109,67 @@ test("push-only worker mode remains separate from calendar and task jobs",()=>{
   const branch=files.workerRoute.slice(files.workerRoute.indexOf('if(mode==="web-push-only")'),files.workerRoute.indexOf("// Run task reminders first"));
   assert.match(branch,/deliverWebPushBatch/);
   assert.doesNotMatch(branch,/runTaskDeadlineReminders|runCalendarCycle|runGoogleImport|runCallEnding/);
-  assert.match(files.workerRoute,/mode!=="web-push-only"/);
+  assert.match(files.workerRoute,/mode!=="good-vibes-only"/);
+  const workOnly=files.workerRoute.slice(files.workerRoute.indexOf('if(mode==="work-push-only")'),files.workerRoute.indexOf('if(mode==="good-vibes-only")'));
+  assert.match(workOnly,/deliverWebPushBatch/);
+  assert.doesNotMatch(workOnly,/deliverGoodVibesBatch|runTaskDeadlineReminders|runCalendarCycle|runGoogleImport|runCallEnding/);
+  const goodVibesOnly=files.workerRoute.slice(files.workerRoute.indexOf('if(mode==="good-vibes-only")'),files.workerRoute.indexOf('if(mode==="web-push-only")'));
+  assert.match(goodVibesOnly,/deliverGoodVibesBatch/);
+  assert.doesNotMatch(goodVibesOnly,/deliverWebPushBatch|runTaskDeadlineReminders|runCalendarCycle|runGoogleImport|runCallEnding/);
+});
+test("push batches deliver with bounded parallelism and isolate one failed job",async()=>{
+  let active=0,maxActive=0,finished=0;
+  const results=await mapBoundedSettled(Array.from({length:12},(_,i)=>i),4,async(value)=>{
+    active++;maxActive=Math.max(maxActive,active);
+    await new Promise(resolve=>setTimeout(resolve,value===2?25:8));
+    active--;finished++;
+    if(value===2)throw new Error("provider failure");
+    return value*2;
+  });
+  assert.equal(maxActive,4,"only four provider requests run at once");
+  assert.equal(finished,12,"one rejection does not stop later claimed jobs");
+  assert.deepEqual(results[0],{status:"fulfilled",value:0});
+  assert.equal(results[2].status,"rejected");
+  assert.equal(results[11].status,"fulfilled");
+  assert.match(files.delivery,/WEB_PUSH_CONCURRENCY\s*=\s*8/);
+  assert.match(files.delivery,/mapBoundedSettled\(data\?\?\[\]/);
+  assert.match(files.delivery,/unreadNotificationCounts\.get\(person\)/);
+  assert.match(files.delivery,/unreadNotificationCounts\.set\(person,pending\)/);
+  assert.match(files.delivery,/finalize\(row,"skipped",`http_\$\{status\}`\)/);
+  const combinedMode=files.workerRoute.slice(files.workerRoute.indexOf('if(mode==="web-push-only")'),files.workerRoute.indexOf("// Run task reminders first"));
+  assert(combinedMode.indexOf("deliverWebPushBatch(50)")<combinedMode.indexOf("deliverGoodVibesBatch(10)"),"ordinary work notifications are delivered before Good Vibes scheduling/delivery");
 });
 test("message badges are scoped and sound deduplicates across tabs",()=>{
   assert.match(files.shell,/connect_unread_counts/);
-  assert.match(files.frame,/setAppBadge/);
+  assert.match(files.badge,/browser\.setAppBadge\(count\)/);
+  assert.match(files.badge,/browser\.clearAppBadge\(\)/);
+  assert.match(files.badge,/priorUser && priorUser !== userId/);
+  assert.doesNotMatch(files.frame,/setAppBadge|clearAppBadge/);
+  assert.match(files.delivery,/web_push_unread_notification_count/);
+  assert.match(files.sender,/unreadNotifications/);
+  assert.match(files.badgeMigration,/n\.read_at is null/);
+  assert.match(files.badgeMigration,/connect_is_active\(p_person\)/);
   assert.match(files.chime,/localStorage\.getItem\(key\)/);
   assert.match(files.chime,/eba-hub-notification-sound/);
+});
+test("shared dashboard shell reuses active identity and notification rows return the exact badge count in one query",()=>{
+  assert.match(files.shell,/const actor = await accountActor\(\)/);
+  assert.match(files.shell,/NotificationBell role=\{role\} unreadMessageCount=\{unreadMessageCount\} actor=/);
+  assert.match(files.notificationBell,/loadNotificationRows\(client, user\.id, \{ unreadOnly: true, limit: 25, count: true \}\)/);
+  assert.doesNotMatch(files.notificationBell,/select\("id", \{ count: "exact", head: true \}\)/);
+  assert.match(files.notificationData,/select\(columns, options\.count \? \{ count: "exact" \} : undefined\)/);
+});
+
+test("Badging API sync clears on zero and account changes before setting the new count",async()=>{
+  const js=ts.transpileModule(files.badge,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
+  const stored=new Map(),calls=[],badgeModule={exports:{}};
+  const navigator={setAppBadge:async count=>calls.push(["set",count]),clearAppBadge:async()=>calls.push(["clear"])};
+  const localStorage={getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value)};
+  vm.runInNewContext(js,{module:badgeModule,exports:badgeModule.exports,navigator,localStorage,Number});
+  await badgeModule.exports.syncNotificationBadge("account-a",4);
+  await badgeModule.exports.syncNotificationBadge("account-a",0);
+  await badgeModule.exports.syncNotificationBadge("account-b",2);
+  assert.deepEqual(calls,[["set",4],["clear"],["clear"],["set",2]]);
 });
 
 test("real service-worker handler suppresses foreground duplicates, badges silently, and focuses authorized pages",async()=>{
@@ -122,17 +181,22 @@ test("real service-worker handler suppresses foreground duplicates, badges silen
   vm.runInNewContext(files.worker,{self,URL,Promise,Number,String,Math});
   const push=async(data)=>{let pending;handlers.push({data:{json:()=>data},waitUntil:p=>pending=p});await pending;};
   clients=[{visibilityState:"visible",focus:async()=>{},postMessage:message=>messages.push(message)}];
-  await push({id:1,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:2});
+  await push({id:1,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:200,unreadNotifications:3});
   assert.equal(shown.length,0,"focused Hub receives the realtime update without a second system alert");
-  assert.equal(messages[0].unreadMessages,2);
+  assert.equal(messages[0].unreadMessages,200);
+  assert.equal(badges.at(-1),3,"badge uses unread notifications rather than unread chat messages");
   clients=[];
-  await push({id:2,kind:"badge",body:"badge only",path:"/dashboard",unreadMessages:0});
+  await push({id:2,kind:"badge",body:"badge only",path:"/dashboard",unreadMessages:0,unreadNotifications:0});
   assert.equal(shown.length,0,"read-count changes do not become desktop alerts");
   assert.equal(badges.at(-1),0,"zero clears the installed-app badge");
-  await push({id:3,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:3});
-  assert.equal(shown.length,1);
-  assert.equal(shown[0].body,"You have a new message");
-  assert.equal(shown[0].tag,"eba-hub-3");
+  await push({id:3,kind:"good_vibes",body:"Optional: Smile",path:"/dashboard",unreadMessages:0});
+  assert.equal(badges.at(-1),0,"Good Vibes do not change the important-alert badge");
+  assert.equal(shown.at(-1).title,"EBA Good Vibes");
+  await push({id:4,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:3,unreadNotifications:5});
+  assert.equal(shown.length,2);
+  assert.equal(shown[1].body,"You have a new message");
+  assert.equal(shown[1].tag,"eba-hub-4");
+  assert.equal(badges.at(-1),5);
   let focused=0;
   clients=[{url:"https://hub.example/dashboard",navigate:async url=>navigated.push(url),focus:async()=>focused++}];
   let clickPromise;handlers.notificationclick({notification:{data:{path:"/dashboard/approvals?request=private"},close(){}},waitUntil:p=>clickPromise=p});await clickPromise;

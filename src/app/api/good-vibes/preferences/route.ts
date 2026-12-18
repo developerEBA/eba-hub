@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { goodVibesActor, goodVibesSameOrigin } from "../actor";
 
 const headers = { "Cache-Control": "private, no-store", "Vary": "Cookie", "X-Content-Type-Options": "nosniff" };
-export async function GET(request: Request) {
+export async function GET() {
   const actor = await goodVibesActor();
   if (!actor) return NextResponse.json({ error: "An active Hub account is required." }, { status: 401, headers });
   const { data, error } = await actor.client.rpc("good_vibes_get_preference");

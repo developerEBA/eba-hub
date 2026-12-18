@@ -39,10 +39,10 @@ test("shared sidebar puts branding controls and account controls in the rail", (
   assert.match(frame, /className="eba-dashboard__sidebar-account"/);
   assert.match(frame, /className="eba-dashboard__brand-toggle-logo" aria-hidden="true">E/);
   assert.equal((frame.match(/className="eba-dashboard__brand-toggle"/g) ?? []).length, 1);
-  assert.match(shell, /className="eba-dashboard__wordmark eba-dashboard__wordmark--sidebar" src="\/images\/eba-hub-wordmark\.png" alt="EBA Hub"/);
-  assert.match(shell, /sidebarAccount=\{<DashboardAccount role=\{role\}\/?>\}/);
+  assert.match(shell, /className="eba-dashboard__wordmark eba-dashboard__wordmark--sidebar" src="\/images\/eba-hub-wordmark\.webp" alt="EBA Hub"/);
+  assert.match(shell, /sidebarAccount=\{<DashboardAccount role=\{role\} actor=/);
   assert.match(logout, /className="eba-dashboard__logout"[^>]*aria-label="Sign out"/);
-  assert.match(shell, /account=\{<NotificationBell role=\{role\} unreadMessageCount=\{unreadMessageCount\}\/?>\}/);
+  assert.match(shell, /account=\{<NotificationBell role=\{role\} unreadMessageCount=\{unreadMessageCount\} actor=/);
   assert.match(frame, /data-mobile-open/);
   assert.match(css, /grid-template-columns:var\(--dashboard-sidebar-expanded\) minmax\(0,1fr\)/);
   assert.match(css, /grid-template-columns:var\(--dashboard-sidebar-collapsed\) minmax\(0,1fr\)/);
@@ -73,7 +73,7 @@ test("shared dashboard restores the top bar and keeps notification access there"
   assert.match(frame, /className="eba-dashboard__sidebar-account" aria-label="Account controls">\{sidebarAccount\}/);
   assert.match(frame, /className="eba-dashboard__mobile-menu-control">\{mobileMenuControl\}/);
   assert.match(frame, /className="eba-dashboard__overview-layout"/);
-  assert.match(bell, /initialCount=\{count\.count \?\? 0\}/);
+  assert.match(bell, /initialCount=\{rows\.count \?\? 0\}/);
   assert.match(bellClient, /aria-label=\{unreadCountError \? "Notifications, count unavailable" : `Notifications, \$\{count\} unread`\}/);
   assert.match(bellClient, /count > 99 \? "99\+" : count/);
   assert.match(css, /\.eba-dashboard__overview-layout \{ display:grid/);

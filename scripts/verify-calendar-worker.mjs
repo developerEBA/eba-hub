@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { runLocalCalendarWorker, workerUrl, intervalMs, requestTimeoutMs, parseWorkerMode } from "./calendar-worker.mjs";
+import { runLocalCalendarWorker, workerUrl, intervalMs, pushIntervalMs, requestTimeoutMs, parseWorkerMode, parseWorkerOptions } from "./calendar-worker.mjs";
 
 
 const secret = "fixture-worker-secret-32-characters-minimum";
@@ -29,9 +29,9 @@ function clock() {
     },
   };
 }
-function harness(fetchImpl, tasksOnly = false) {
+function harness(fetchImpl, tasksOnly = false, pushOnly = false) {
   const stop = new AbortController(), timers = clock(), logs = [];
-  const finished = runLocalCalendarWorker({ secret, signal: stop.signal, timers, fetchImpl, log: message => logs.push(message), tasksOnly });
+  const finished = runLocalCalendarWorker({ secret, signal: stop.signal, timers, fetchImpl, log: message => logs.push(message), tasksOnly, pushOnly });
   return { stop, timers, logs, finished };
 }
 function assertSafe(logs) {
@@ -57,15 +57,17 @@ test("Starts immediately with a fixed local POST and waits for the response body
   releaseBody({ processed: 3, recorded: 2, meeting: "PRIVATE_MEETING" }); await settle();
   assert(h.logs.some(line => line.includes("processed=3 recorded=2")));
   h.timers.tick(intervalMs - 1); await settle(); assert.equal(calls, 1);
-  h.timers.tick(1); await settle(); assert.equal(calls, 2);
+  h.timers.tick(1); await settle(); await settle(); assert.equal(calls, 2);
   h.stop.abort(); await h.finished; assert.equal(h.timers.pending.size, 0); assertSafe(h.logs);
 });
 
 test("Task-only CLI mode opts into aggregate-only reporting and sends the protected mode header", async () => {
   assert.equal(parseWorkerMode([]), false);
   assert.equal(parseWorkerMode(["--tasks-only"]), true);
+  assert.deepEqual(parseWorkerOptions(["--push-only"]), { tasksOnly: false, pushOnly: true });
   assert.throws(() => parseWorkerMode(["--unknown"]), /only supported option/);
   assert.throws(() => parseWorkerMode(["--tasks-only", "--tasks-only"]), /only supported option/);
+  assert.throws(() => parseWorkerOptions(["--tasks-only", "--push-only"]), /only supported options/);
   const h = harness(async (url, options) => {
     assert.equal(url, workerUrl);
     assert.equal(options.headers.Authorization, `Bearer ${secret}`);
@@ -76,6 +78,23 @@ test("Task-only CLI mode opts into aggregate-only reporting and sends the protec
   assert(h.logs.some((line) => line === "[calendar-worker] HTTP 200; task_deadline_reminders=available delivered=2 cancelled=1 checked=3."));
   assert(h.logs.some((line) => line.includes("aggregate task reminder counts only")));
   assertSafe(h.logs);
+  h.stop.abort(); await h.finished;
+});
+
+test("Push-only mode polls every five seconds and reports aggregate delivery counts", async () => {
+  let calls = 0;
+  const h = harness(async (url, options) => {
+    calls++;
+    assert.equal(url, workerUrl);
+    assert.equal(options.headers["X-EBA-Worker-Mode"], "work-push-only");
+    return response({ mode: "work-push-only", web_push: { checked: 4, delivered: 3, expired: 1, retried: 0, dead: 0 } });
+  }, false, true);
+  await settle();
+  assert.equal(calls, 1);
+  h.timers.tick(pushIntervalMs - 1); await settle(); assert.equal(calls, 1);
+  h.timers.tick(1); await settle(); assert.equal(calls, 2);
+  assert(h.logs.includes("[calendar-worker] HTTP 200; web_push checked=4 delivered=3 expired=1 retried=0 dead=0."), JSON.stringify(h.logs));
+  assert(h.logs.every((line) => !line.includes("endpoint") && !line.includes("recipient")));
   h.stop.abort(); await h.finished;
 });
 

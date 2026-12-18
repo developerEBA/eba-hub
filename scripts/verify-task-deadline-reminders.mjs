@@ -85,7 +85,7 @@ test("new migration persists recipient-scoped reminders, deduplicates, invalidat
   const worker=read("scripts","calendar-worker.mjs");
   assert.match(server,/SUPABASE_SECRET_KEY \?\? process\.env\.SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(reminderServer,/client\.rpc\("deliver_task_deadline_reminders", \{ p_limit: 25 \}\)/);
-  assert.match(route,/authorized\(request\)/);
+  assert.match(route,/authorized\(request,mode\)/);
   assert.match(route,/const taskReminders=await runTaskDeadlineReminders\(\)[\s\S]*?try \{ callEnding=await runCallEnding\(\)/);
   assert.match(worker,/Authorization: `Bearer \$\{secret\}`/);
   assert.match(worker,/task_deadline_reminders=\$\{tasks\.available/);
@@ -121,7 +121,7 @@ test("actual PostgreSQL workflow runs migration and exercises scheduling, delive
 test("inbox realtime reconnect refresh, polling fallback and user-gesture audio avoid replaying old alerts",()=>{
   const updates=read("src","app","dashboard","notifications","controls.tsx");
   const sound=read("src","app","dashboard","notifications","notification-chime.tsx");
-  const bell=read("src","app","dashboard","notifications","bell.tsx");
+  const bell=read("src","app","dashboard","notifications","data.ts");
   assert.match(updates,/new EventSource\("\/dashboard\/connect\/events"\)/);
   assert.match(updates,/if\(event\.data==="ready"\)[\s\S]*?connected=true[\s\S]*?initialHandshake=false/);
   assert.match(updates,/setInterval\(\(\)=>poll\(\),20000\)/);

@@ -534,7 +534,7 @@ test("Staff removal database failures are sanitized and preserve the confirmatio
   }
 });
 
-test("Deactivation cleanup attempts Auth ban, outbox suppression and subscription removal independently", async () => {
+test("Deactivation cleanup attempts Auth ban, both push queues, scheduler state and subscription removal independently", async () => {
   const service = load("src/lib/staff-access/server.ts", {
     "server-only": {}, "@supabase/supabase-js": { createClient: () => ({}) }, "../staff-auth": {},
   });
@@ -542,16 +542,19 @@ test("Deactivation cleanup attempts Auth ban, outbox suppression and subscriptio
   const db = {
     auth: { admin: { updateUserById: async () => { calls.push("ban"); throw Error("network"); } } },
     from(table) {
-      assert.ok(["web_push_outbox", "web_push_subscriptions"].includes(table));
+      assert.ok(["web_push_outbox", "good_vibes_push_outbox", "good_vibes_state", "web_push_subscriptions"].includes(table));
       return {
-        update() { return { eq() { return { in: async () => { calls.push("outbox"); return { error: { code: "XX000" } }; } }; } }; },
+        update() { return { eq() {
+          if (table === "good_vibes_state") return Promise.resolve({ error: null });
+          return { in: async () => { calls.push(table === "web_push_outbox" ? "outbox" : "goodVibesQueue"); return { error: { code: "XX000" } }; } };
+        } }; },
         delete() { return { eq: async () => { calls.push("subscriptions"); return { error: null }; } }; },
       };
     },
   };
   const result = await service.cleanupDeactivatedStaff(db, id);
-  assert.deepEqual(calls.sort(), ["ban", "outbox", "subscriptions"]);
-  assert.deepEqual(result, { authBan: false, queuedPush: false, subscriptions: true, complete: false });
+  assert.deepEqual(calls.sort(), ["ban", "goodVibesQueue", "outbox", "subscriptions"]);
+  assert.deepEqual(result, { authBan: false, queuedPush: false, subscriptions: true, goodVibesQueue: false, goodVibesSchedule: true, complete: false });
 });
 
 test("Reactivation restores prior Auth ban before membership and preserves second-level remaining duration", async () => {

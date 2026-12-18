@@ -5,16 +5,20 @@ import nextEnv from "@next/env";
 
 export const workerUrl = "http://localhost:3000/api/calendar/sync";
 export const intervalMs = 60_000;
+export const pushIntervalMs = 5_000;
 export const requestTimeoutMs = 150_000;
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export class WorkerConfigurationError extends Error {}
-export function parseWorkerMode(args) {
-  if (args.some((arg) => arg !== "--tasks-only") || args.length > 1)
+export function parseWorkerOptions(args) {
+  if (args.some((arg) => arg !== "--tasks-only" && arg !== "--push-only") || args.length > 1)
     throw new WorkerConfigurationError(
-      "The only supported option is --tasks-only. This worker only targets localhost:3000.",
+      "The only supported options are --tasks-only and --push-only. This worker only targets localhost:3000.",
     );
-  return args.includes("--tasks-only");
+  return { tasksOnly: args.includes("--tasks-only"), pushOnly: args.includes("--push-only") };
+}
+export function parseWorkerMode(args) {
+  return parseWorkerOptions(args).tasksOnly;
 }
 function requireDevelopment() {
   if (process.env.NODE_ENV && process.env.NODE_ENV !== "development") {
@@ -73,7 +77,7 @@ export function loadLocalConfiguration(directory = projectRoot) {
   return { secret };
 }
 
-function pause(signal, timers) {
+function pause(signal, timers, delayMs = intervalMs) {
   if (signal.aborted) return Promise.resolve();
   return new Promise((resolve) => {
     const done = () => {
@@ -81,12 +85,12 @@ function pause(signal, timers) {
       signal.removeEventListener("abort", done);
       resolve();
     };
-    const timer = timers.setTimeout(done, intervalMs);
+    const timer = timers.setTimeout(done, delayMs);
     signal.addEventListener("abort", done, { once: true });
     if (signal.aborted) done();
   });
 }
-function counts(data, { tasksOnly = false } = {}) {
+function counts(data, { tasksOnly = false, pushOnly = false } = {}) {
   const tasks = data?.task_deadline_reminders;
   const taskReminders =
     tasks && [tasks.delivered, tasks.cancelled, tasks.checked].every((n) => Number.isSafeInteger(n) && n >= 0)
@@ -94,6 +98,11 @@ function counts(data, { tasksOnly = false } = {}) {
       : "";
   if (tasksOnly || data?.mode === "task-reminders-only")
     return taskReminders.trim() || "task_deadline_reminders=unavailable";
+  const push=data?.web_push;
+  if(pushOnly || data?.mode === "work-push-only")
+    return push && [push.checked,push.delivered,push.expired,push.retried,push.dead].every((n)=>Number.isSafeInteger(n)&&n>=0)
+      ? `web_push checked=${push.checked} delivered=${push.delivered} expired=${push.expired} retried=${push.retried} dead=${push.dead}`
+      : "web_push=unavailable";
   const ending = data?.call_ending;
   const calls =
     ending &&
@@ -125,13 +134,16 @@ export async function runLocalCalendarWorker({
   secret,
   signal,
   tasksOnly = false,
+  pushOnly = false,
   fetchImpl = globalThis.fetch,
   log = console.log,
   timers = { setTimeout, clearTimeout },
 }) {
   requireDevelopment();
   validateSecret(secret);
-  log(tasksOnly
+  log(pushOnly
+    ? "[calendar-worker] Work-push-only worker started. Logs contain aggregate delivery counts only."
+    : tasksOnly
     ? "[calendar-worker] Task-reminders-only worker started. Logs contain aggregate task reminder counts only."
     : "[calendar-worker] Local worker started. Queued jobs may create real Google events, invitations, private reminders and end eligible active calls.");
   try {
@@ -151,7 +163,7 @@ export async function runLocalCalendarWorker({
           headers: {
             Authorization: `Bearer ${secret}`,
             Accept: "application/json",
-            ...(tasksOnly ? { "X-EBA-Worker-Mode": "task-reminders-only" } : {}),
+            ...((tasksOnly || pushOnly) ? { "X-EBA-Worker-Mode": tasksOnly ? "task-reminders-only" : "work-push-only" } : {}),
           },
           redirect: "error",
           cache: "no-store",
@@ -164,24 +176,24 @@ export async function runLocalCalendarWorker({
           const hint = [401, 403].includes(response.status)
             ? " Check that the local server and worker use the same secret."
             : "";
-          log(`[calendar-worker] HTTP ${response.status}; ${counts(data, { tasksOnly })}; retrying after 60s.${hint}`);
+          log(`[calendar-worker] HTTP ${response.status}; ${counts(data, { tasksOnly,pushOnly })}; retrying after ${pushOnly?"5":"60"}s.${hint}`);
         } else {
           const data = await response.json();
-          if (!signal.aborted) log(`[calendar-worker] HTTP ${response.status}; ${counts(data, { tasksOnly })}.`);
+          if (!signal.aborted) log(`[calendar-worker] HTTP ${response.status}; ${counts(data, { tasksOnly,pushOnly })}.`);
         }
       } catch {
         if (!signal.aborted)
           log(
             timedOut
-              ? "[calendar-worker] Request timed out after 150s; retrying after 60s."
-              : "[calendar-worker] Request or response failed; check the local server. Retrying after 60s.",
+              ? `[calendar-worker] Request timed out after 150s; retrying after ${pushOnly ? "5" : "60"}s.`
+              : `[calendar-worker] Request or response failed; check the local server. Retrying after ${pushOnly ? "5" : "60"}s.`,
           );
       } finally {
         timers.clearTimeout(timeout);
         signal.removeEventListener("abort", stopRequest);
       }
 
-      if (!signal.aborted) await pause(signal, timers);
+      if (!signal.aborted) await pause(signal, timers, pushOnly?pushIntervalMs:intervalMs);
     }
   } finally {
     log("[calendar-worker] Stopped.");
@@ -194,9 +206,9 @@ export async function main() {
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);
   try {
-    const tasksOnly=parseWorkerMode(process.argv.slice(2));
+    const {tasksOnly,pushOnly}=parseWorkerOptions(process.argv.slice(2));
     const { secret } = loadLocalConfiguration();
-    await runLocalCalendarWorker({ secret, signal: stop.signal, tasksOnly });
+    await runLocalCalendarWorker({ secret, signal: stop.signal, tasksOnly, pushOnly });
   } catch (error) {
     console.error(
       "[calendar-worker] " +

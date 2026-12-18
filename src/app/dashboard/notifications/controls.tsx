@@ -51,13 +51,6 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
   }, [router,userId]);
   useEffect(()=>{
     const title=unreadMessageCount?`(${unreadMessageCount}) EBA Hub`:"EBA Hub";document.title=title;
-    if(!("serviceWorker" in navigator))return;
-    void navigator.serviceWorker.getRegistration("/").then(reg=>{
-      if(!reg)return;
-      const badge=reg as ServiceWorkerRegistration&{setAppBadge?:(count?:number)=>Promise<void>;clearAppBadge?:()=>Promise<void>};
-      if(unreadMessageCount&&badge.setAppBadge)void badge.setAppBadge(unreadMessageCount).catch(()=>{});
-      if(!unreadMessageCount&&badge.clearAppBadge)void badge.clearAppBadge().catch(()=>{});
-    }).catch(()=>{});
   },[unreadMessageCount,userId]);
   return <NotificationChime latestUnreadId={latestUnreadId} unreadNotifications={unreadNotifications} userId={userId}/>;
 }

@@ -712,7 +712,10 @@ test("Cron processing requires its own bearer secret, never staff cookies alone"
     failCallEnding = false,
     failImport = false,
     taskRuns = 0,
-    otherJobs = 0;
+    workPushRuns = 0,
+    goodVibesRuns = 0,
+    otherJobs = 0,
+    consumedWakeNonces = new Set();
   try {
     Module._load = function (name, ...args) {
       // This test replaces the suite-level loader, so keep the Next server-only
@@ -724,6 +727,11 @@ test("Cron processing requires its own bearer secret, never staff cookies alone"
         return { runGoogleImport: async () => { otherJobs++; if (failImport) throw Error("fixture failure"); return { available: true, imported: 0 }; } };
       if (name.includes("task-deadline-reminders/server"))
         return { runTaskDeadlineReminders: async () => { taskRuns++; return { available: true, delivered: 1, cancelled: 0, checked: 1 }; } };
+      if (name.includes("web-push/delivery"))
+        return {
+          deliverWebPushBatch: async () => { workPushRuns++; return { checked: 2, delivered: 2 }; },
+          deliverGoodVibesBatch: async () => { goodVibesRuns++; return { scheduled: 0, checked: 0, delivered: 0 }; },
+        };
       if (name.includes("calendar-reminders/server"))
         return {
           runCalendarReminders: async () => { otherJobs++; return ({
@@ -744,6 +752,12 @@ test("Cron processing requires its own bearer secret, never staff cookies alone"
         };
       if (name.includes("google-organizer/server"))
         return { privateHeaders: { "Cache-Control": "private, no-store" } };
+      if (name.includes("staff-access/server"))
+        return { staffAdmin: () => ({ rpc: async (rpcName,args) => {
+          assert.equal(rpcName,"consume_vercel_notification_wakeup");
+          if(consumedWakeNonces.has(args.p_nonce))return {data:false,error:null};
+          consumedWakeNonces.add(args.p_nonce);return {data:true,error:null};
+        } }) };
       return original.call(this, name, ...args);
     };
     route = require(root + "/src/app/api/calendar/sync/route.ts");
@@ -768,6 +782,34 @@ test("Cron processing requires its own bearer secret, never staff cookies alone"
         403,
       );
     assert.equal(runs, 0);
+    const workOnly = await route.POST(new Request("http://localhost:3000/api/calendar/sync", {
+      method: "POST", headers: { authorization: "Bearer " + process.env.CALENDAR_SYNC_SECRET, "x-eba-worker-mode": "work-push-only" },
+    }));
+    assert.equal(workOnly.status, 200);
+    assert.deepEqual(await workOnly.json(), { mode: "work-push-only", web_push: { checked: 2, delivered: 2 } });
+    assert.equal(workPushRuns, 1); assert.equal(goodVibesRuns, 0, "work alert mode never starts Good Vibes scheduling");
+    const {createHmac,randomUUID}=require("node:crypto"),timestamp=String(Math.floor(Date.now()/1000)),nonce=randomUUID();
+    const signature=createHmac("sha256",process.env.CALENDAR_SYNC_SECRET).update(`work-push-only.${timestamp}.${nonce}`).digest("hex");
+    const signedHeaders={"x-eba-worker-mode":"work-push-only","x-eba-worker-timestamp":timestamp,"x-eba-worker-nonce":nonce,"x-eba-worker-signature":signature};
+    const wrongOriginWake=await route.POST(new Request("http://localhost:3000/api/calendar/sync",{method:"POST",headers:signedHeaders}));
+    assert.equal(wrongOriginWake.status,403,"signed database wakes require the exact approved production origin");
+    const signedWake=await route.POST(new Request("https://eba-hub.vercel.app/api/calendar/sync",{method:"POST",headers:signedHeaders}));
+    assert.equal(signedWake.status,200,"one-time signed database wake is accepted without Authorization header");
+    assert.equal(workPushRuns,2);
+    const replayedWake=await route.POST(new Request("https://eba-hub.vercel.app/api/calendar/sync",{method:"POST",headers:signedHeaders}));
+    assert.equal(replayedWake.status,403,"a queued wake signature is single-use");
+    assert.equal(workPushRuns,2,"replay cannot run another batch");
+    const staleTimestamp=String(Math.floor(Date.now()/1000)-300),staleNonce=randomUUID();
+    const staleSignature=createHmac("sha256",process.env.CALENDAR_SYNC_SECRET).update(`work-push-only.${staleTimestamp}.${staleNonce}`).digest("hex");
+    const staleWake=await route.POST(new Request("https://eba-hub.vercel.app/api/calendar/sync",{method:"POST",headers:{...signedHeaders,"x-eba-worker-timestamp":staleTimestamp,"x-eba-worker-nonce":staleNonce,"x-eba-worker-signature":staleSignature}}));
+    assert.equal(staleWake.status,403,"expired database wake signatures are rejected");
+    assert.equal(workPushRuns,2);
+    const goodVibesOnly = await route.POST(new Request("http://localhost:3000/api/calendar/sync", {
+      method: "POST", headers: { authorization: "Bearer " + process.env.CALENDAR_SYNC_SECRET, "x-eba-worker-mode": "good-vibes-only" },
+    }));
+    assert.equal(goodVibesOnly.status, 200);
+    assert.deepEqual(await goodVibesOnly.json(), { mode: "good-vibes-only", good_vibes: { scheduled: 0, checked: 0, delivered: 0 } });
+    assert.equal(workPushRuns, 2); assert.equal(goodVibesRuns, 1, "Good Vibes mode never claims ordinary alerts");
     const response = await route.POST(
       new Request("http://localhost:3000/api/calendar/sync", {
         method: "POST",

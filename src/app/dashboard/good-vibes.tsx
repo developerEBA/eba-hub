@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type DailyVibe = { message?: string | null; category?: string; date?: string; show?: boolean };
 function lagosDate() {
@@ -53,5 +53,38 @@ export function GoodVibesPreference() {
   return <section className="eba-good-vibes-preference" aria-labelledby="good-vibes-preference-title">
     <div><h2 id="good-vibes-preference-title">Good Vibes notifications</h2><p>Optional encouragement and playful challenges, separate from work alerts.</p>{error && <p role="status">{error}</p>}</div>
     <button type="button" role="switch" aria-checked={muted === false} disabled={busy || muted === null} onClick={() => void update(!muted)}>{muted === null ? "Loading…" : muted ? "Muted" : "On"}</button>
+  </section>;
+}
+
+type Timing = { firstDelay: number; secondDelay: number; followupMin: number; followupMax: number; workStart: string; workEnd: string };
+export function GoodVibesTimingSettings() {
+  const [timing, setTiming] = useState<Timing | null>(null);
+  const [busy, setBusy] = useState(false), [notice, setNotice] = useState("");
+  useEffect(() => { void fetch("/api/good-vibes/settings", { credentials: "same-origin" }).then(async response => {
+    if (!response.ok) throw Error(); setTiming(await response.json() as Timing);
+  }).catch(() => setNotice("Timing settings are unavailable.")); }, []);
+  function change<K extends keyof Timing>(key: K, value: Timing[K]) { setTiming(current => current ? { ...current, [key]: value } : current); }
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!timing) return; setBusy(true); setNotice("");
+    try {
+      const response = await fetch("/api/good-vibes/settings", { method: "PUT", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(timing) });
+      if (!response.ok) throw Error(); setTiming(await response.json() as Timing); setNotice("Saved. New schedules use these timings.");
+    } catch { setNotice("Could not save the timing settings."); }
+    finally { setBusy(false); }
+  }
+  return <section className="eba-good-vibes-preference" aria-labelledby="good-vibes-timing-title">
+    <form className="eba-good-vibes-timing" onSubmit={event => void save(event)}>
+      <div><h2 id="good-vibes-timing-title">Good Vibes timing</h2><p>Automated schedule in Africa/Lagos time.</p></div>
+      {timing ? <div className="eba-good-vibes-timing__fields">
+        <label>First notification (minutes)<input type="number" min={1} max={240} value={timing.firstDelay} onChange={event => change("firstDelay", Number(event.target.value))}/></label>
+        <label>Second notification after first (minutes)<input type="number" min={10} max={360} value={timing.secondDelay} onChange={event => change("secondDelay", Number(event.target.value))}/></label>
+        <label>Follow-up minimum (minutes)<input type="number" min={30} max={360} value={timing.followupMin} onChange={event => change("followupMin", Number(event.target.value))}/></label>
+        <label>Follow-up maximum (minutes)<input type="number" min={timing.followupMin} max={720} value={timing.followupMax} onChange={event => change("followupMax", Number(event.target.value))}/></label>
+        <label>Workday starts<input type="time" value={timing.workStart} onChange={event => change("workStart", event.target.value)}/></label>
+        <label>Workday ends<input type="time" value={timing.workEnd} onChange={event => change("workEnd", event.target.value)}/></label>
+      </div> : <p>{notice || "Loading timing settings…"}</p>}
+      {notice && timing && <p role="status">{notice}</p>}
+      <button type="submit" disabled={!timing || busy}>{busy ? "Saving…" : "Save timings"}</button>
+    </form>
   </section>;
 }

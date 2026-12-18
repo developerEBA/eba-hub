@@ -111,13 +111,19 @@ export async function cleanupDeactivatedStaff(db: NonNullable<ReturnType<typeof 
       return false;
     }
   };
-  const [authBan, queuedPush, subscriptions] = await Promise.all([
+  const [authBan, queuedPush] = await Promise.all([
     attempt(() => db.auth.admin.updateUserById(userId, { ban_duration: "876000h" })),
     attempt(() => db.from("web_push_outbox").update({ status: "skipped", locked_until: null, claim_token: null })
       .eq("recipient_id", userId).in("status", ["pending", "leased"])),
-    attempt(() => db.from("web_push_subscriptions").delete().eq("user_id", userId)),
   ]);
-  return { authBan, queuedPush, subscriptions, complete: authBan && queuedPush && subscriptions };
+  // Match Good Vibes RPC lock order: state first, then outbox.
+  const goodVibesSchedule = await attempt(() => db.from("good_vibes_state")
+    .update({ next_delivery_at: null, updated_at: new Date().toISOString() }).eq("user_id", userId));
+  const goodVibesQueue = await attempt(() => db.from("good_vibes_push_outbox")
+    .update({ status: "skipped", locked_until: null, claim_token: null })
+    .eq("recipient_id", userId).in("status", ["pending", "leased"]));
+  const subscriptions = await attempt(() => db.from("web_push_subscriptions").delete().eq("user_id", userId));
+  return { authBan, queuedPush, subscriptions, goodVibesQueue, goodVibesSchedule, complete: authBan && queuedPush && subscriptions && goodVibesQueue && goodVibesSchedule };
 }
 
 export async function manageStaff(action: string, actor: string, body: Record<string, unknown>) {

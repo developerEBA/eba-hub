@@ -383,7 +383,7 @@ export function MeetingDialog({
           <p className="cal-meet-status">
             {meeting
               ? "Google Calendar will update after you save."
-              : "Meeting saved. Google Meet is still being prepared."}
+              : "Meet setup pending. The link is prepared after you schedule the meeting."}
           </p>
           <footer className="cal-form__footer">
             <button type="button" disabled={pending} onClick={onClose}>

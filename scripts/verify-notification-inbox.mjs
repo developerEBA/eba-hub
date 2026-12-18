@@ -10,6 +10,7 @@ const require=createRequire(import.meta.url);
 require.extensions[".ts"]=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
 const read=(...parts)=>fs.readFileSync(path.join(root,...parts),"utf8");
 const model=require(path.join(root,"src/app/dashboard/notifications/inbox-model.ts"));
+const categories=require(path.join(root,"src/app/dashboard/notifications/category-model.ts"));
 const item=(id)=>({id,createdAt:`2026-12-18T10:00:0${id}Z`,readAt:null,title:`N${id}`,href:"/dashboard"});
 
 test("mark all removes only IDs the server confirms, and updates the exact unread count",async()=>{
@@ -75,4 +76,43 @@ test("new notifications during mark-all survive unless their IDs are returned by
  assert.deepEqual(merged.map(x=>x.id),[3]);
  const bell=read("src","app","dashboard","notifications","bell-client.tsx");
  assert.match(bell,/id === "all" \? result\.markedIds : \[id\]/);
+});
+
+test("category icons are presentational and follow only the authorized notification destination",()=>{
+ assert.equal(categories.notificationCategory("/dashboard/connect?conversation=mine"),"message");
+ assert.equal(categories.notificationCategory("/dashboard/approvals/123"),"approval");
+ assert.equal(categories.notificationCategory("/dashboard/projects"),"task");
+ assert.equal(categories.notificationCategory("/dashboard/my-tasks"),"task");
+ assert.equal(categories.notificationCategory("/dashboard/calendar/abc"),"meeting");
+ assert.equal(categories.notificationCategory("/dashboard/games"),"game");
+ assert.equal(categories.notificationCategory("/dashboard/announcements"),"announcement");
+ assert.equal(categories.notificationCategory("/dashboard/insights"),"recognition");
+ assert.equal(categories.notificationCategory("/dashboard/clients"),"client");
+ assert.equal(categories.notificationCategory("/dashboard"),"hub");
+ const bell=read("src","app","dashboard","notifications","bell-client.tsx");
+ const history=read("src","app","dashboard","notifications","history","client.tsx");
+ assert.match(bell,/data-category=\{notificationCategory\(item\.href\)\}/);
+ assert.match(history,/data-category=\{notificationCategory\(item\.href\)\}/);
+ assert.match(bell,/item\.href/); assert.match(history,/item\.href/);
+});
+
+test("shared inbox and history styles pin readable colors and responsive unread states",()=>{
+ const css=read("src","app","dashboard","dashboard.css");
+ const shell=read("src","app","dashboard","dashboard-shell.tsx");
+ assert.match(shell,/<NotificationBell role=\{role\}/);
+ assert.match(css,/\.eba-notifications__inbox\s*\{[^}]*color:#202a24/s);
+ assert.match(css,/\.eba-notifications__header\s*\{[^}]*background:#064432; color:#fff/s);
+ assert.match(css,/\.eba-notifications__title\s*\{[^}]*color:#064432/s);
+ assert.match(css,/\.eba-notifications__body time,\.eba-notification-history time\s*\{[^}]*color:#4c5b52/s);
+ assert.match(css,/li\[data-unread="true"\]\s*\{ background:#edf6ef; \}/);
+ assert.match(css,/\.eba-notifications__unread-dot[^}]*background:#e6bd4a/s);
+ assert.match(css,/@media \(max-width:44rem\)[\s\S]*?\.eba-notifications__inbox\s*\{ position:fixed/);
+ assert.match(css,/\.eba-notification-history__list li > a \{[^}]*color:#202a24/s);
+ const luminance=(hex)=>{
+  const rgb=hex.replace("#","").match(/../g).map((part)=>parseInt(part,16)/255).map((value)=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4);
+  return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+ };
+ const contrast=(a,b)=>{const values=[luminance(a),luminance(b)].sort((x,y)=>y-x);return (values[0]+.05)/(values[1]+.05);};
+ for(const [foreground,background] of [["#ffffff","#064432"],["#ffdf89","#064432"],["#202a24","#edf6ef"],["#064432","#edf6ef"],["#4c5b52","#ffffff"]])
+  assert.ok(contrast(foreground,background)>=4.5,`${foreground} on ${background} must meet WCAG AA text contrast`);
 });

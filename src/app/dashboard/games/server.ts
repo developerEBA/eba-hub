@@ -26,10 +26,10 @@ export async function gamesAuth() {
 export async function loadLounge(client: NonNullable<Awaited<ReturnType<typeof createStaffClient>>>,userId?:string) {
   const admin = gamesAdmin();
   const [rooms, sessions, members, invites, challenges] = await Promise.all([
-    client.from("game_rooms").select("*").order("created_at", { ascending: false }).limit(60),
-    client.from("game_nights").select("*").eq("status", "scheduled").gte("starts_at", new Date(Date.now() - 12 * 3600000).toISOString()).order("starts_at").limit(20),
+    client.from("game_rooms").select("id,game,host_id,capacity,status,version,round,result,visibility,session_id,created_at").order("created_at", { ascending: false }).limit(60),
+    client.from("game_nights").select("id,title,starts_at,games,created_by,status").eq("status", "scheduled").gte("starts_at", new Date(Date.now() - 12 * 3600000).toISOString()).order("starts_at").limit(20),
     loadGameMembers(),
-    client.from("game_invites").select("room_id,game_rooms!inner(*)").eq("game_rooms.status", "waiting").limit(50),
+    client.from("game_invites").select("room_id,game_rooms!inner(id,game,host_id,capacity,status,version,round,result,visibility,session_id,created_at)").eq("game_rooms.status", "waiting").limit(50),
     userId && admin ? admin.rpc("games_my_challenges",{p_actor:userId}) : Promise.resolve({data:[],error:null}),
   ]);
   const invitations = (invites.data ?? []).flatMap((invite) => invite.game_rooms ? Array.isArray(invite.game_rooms) ? invite.game_rooms : [invite.game_rooms] : []) as GameRoom[];
@@ -62,7 +62,7 @@ export async function loadGameMembers() {
   return members;
 }
 export async function nextGameNight(client: NonNullable<Awaited<ReturnType<typeof createStaffClient>>>) {
-  const { data, error } = await client.from("game_nights").select("*").eq("status", "scheduled")
+  const { data, error } = await client.from("game_nights").select("id,title,starts_at,games,created_by,status").eq("status", "scheduled")
     .gte("starts_at", new Date(Date.now() - 12 * 3600000).toISOString()).order("starts_at").limit(1).maybeSingle();
   return { night: data as GameNight | null, error: Boolean(error) };
 }

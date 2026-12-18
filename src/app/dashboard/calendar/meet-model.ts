@@ -25,6 +25,6 @@ export function meetPresentation(meeting: Meeting,now=Date.now()) {
     : error ? "Meeting needs attention"
     : link&&window.state==="waiting"?"Opens at scheduled start"
     : url ? meeting.sync_status === "synced" ? "Ready" : "Updating meeting"
-    : meeting.source === "google" ? "No Meet link in Google" : meeting.sync_status ? "Preparing meeting" : "Preparing Meet link";
+    : meeting.source === "google" ? "No Meet link in Google" : meeting.sync_status ? "Preparing meeting" : "Meet setup pending";
   return { url, label, warning: error ? syncMessages[error] : null,window,link };
 }

@@ -12,7 +12,7 @@ async function access(id: string) {
   if (!auth) return { response: Response.json({ error: "Sign in again." }, { status: 401, headers: noStore }) };
   if (!admin) return { response: Response.json({ error: "Multiplayer server is not configured." }, { status: 503, headers: noStore }) };
   if (!uuidPattern.test(id)) return { response: Response.json({ error: "Room unavailable." }, { status: 404 }) };
-  const { data } = await auth.client.from("game_rooms").select("*").eq("id", id).maybeSingle();
+  const { data } = await auth.client.from("game_rooms").select("id,game,host_id,capacity,status,version,round,result,visibility,session_id,created_at").eq("id", id).maybeSingle();
   if (!data) return { response: Response.json({ error: "Room unavailable or invitation required." }, { status: 404, headers: noStore }) };
   return { auth, admin, room: data as GameRoom };
 }
@@ -60,7 +60,7 @@ export async function POST(request: Request, context: Context) {
     });
     requireRule(!bindingError, "Request ID already used for another action or payload.");
     if (duplicate === true) {
-      const { data: currentRoom } = await admin.from("game_rooms").select("*").eq("id", id).maybeSingle();
+      const { data: currentRoom } = await admin.from("game_rooms").select("id,game,host_id,capacity,status,version,round,result,visibility,session_id,created_at").eq("id", id).maybeSingle();
       requireRule(Boolean(currentRoom), "Room unavailable.");
       const currentMatch = await readMatch(admin, currentRoom as GameRoom);
       return Response.json({ view: publicMatch(currentRoom as GameRoom, currentMatch, auth.user.id) }, { headers: noStore });

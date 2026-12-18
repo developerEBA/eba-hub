@@ -31,8 +31,9 @@ test("HOD access requires a verified company account, active HOD membership, and
 
 test("Employee-only routes stay protected while HODs can open Insights", () => {
   assert.match(auth, /data\?\.role !== "ceo" && data\?\.role !== "admin"/);
-  assert.match(nav, /key !== "clients"/);
-  assert.doesNotMatch(nav, /key !== "insights"/);
+  assert.match(nav, /\{ key: "clients", label: "Clients"/);
+  assert.match(nav, /\{ key: "insights", label: "Recognition"/);
+  assert.match(nav, /if \(role !== "HOD"\) return dashboardNavigation/);
   assert.match(nav, /href: "\/dashboard\/games"/);
 });
 
@@ -183,14 +184,15 @@ test("HOD inbox and decisions stay self-bound while Web Push checks recipients i
   assert.equal(eligible(routed, { ...item, type: "expense" }), false);
 });
 
-test("task recipients stay Employees while HOD approval routing and cross-department voting retain their own scopes", () => {
+test("task recipient roles stay scoped while HOD approval routing and cross-department voting retain their own scopes", () => {
   const migration = read("supabase", "migrations", "20261218000400_hod_overview_scopes.sql");
   const assignments = read("supabase", "migrations", "20261218000200_task_assignment_completion_updates.sql");
   const assignmentCorrection = read("supabase", "migrations", "20261218000800_employee_project_recipient_scope.sql");
   const finalVotingScope = read("supabase", "migrations", "20261218000600_employee_month_voting_scope.sql");
   assert.match(assignments, /actor_role='hod' and m\.role='hod'/, "the historical migration is preserved; final task scope is set by the forward correction");
-  assert.match(assignmentCorrection, /actor_role in\('ceo','admin','hod'\) and m\.role='staff'/);
-  assert.doesNotMatch(assignmentCorrection, /m\.role='hod' and exists\(/);
+  assert.match(assignmentCorrection, /actor_role in\('ceo','admin'\) and m\.role in\('staff','hod','admin'\)/);
+  assert.match(assignmentCorrection, /actor_role='hod' and m\.role='staff'/);
+  assert.match(assignmentCorrection, /actor_role='hod' and m\.role='hod' and exists\(/);
   assert.match(migration, /approval_hod_reviewer_allowed/);
   assert.match(migration, /join public\.staff_department_assignments a on a\.user_id=m\.user_id and a\.department=department_id/);
   assert.doesNotMatch(migration, /employee_project_people\(\)'::regprocedure/);

@@ -120,7 +120,8 @@ test('Calendar and meeting details stay Meet setup pending; Overview uses the sa
   assert(details.includes('Meet setup pending'));assert(details.includes('Only the organizer can edit or cancel this meeting.'));
   assert(!details.includes('>Edit meeting</button>'));assert(!details.includes('>Cancel meeting</button>'));
   const create=renderToStaticMarkup(React.createElement(MeetingDialog,{meeting:null,userId:admin,directory,onClose(){},onSaved(){}}));
-  assert(create.includes('Meet setup pending'));assert(create.includes('Schedule meeting'));
+  assert(create.includes('Meet setup pending'));assert(create.includes('The link is prepared after you schedule the meeting.'));
+  assert(!create.includes('Meeting saved.'));assert(create.includes('Schedule meeting'));
   const overview=renderToStaticMarkup(React.createElement(UpcomingMeetings,{initial}));
   assert(overview.includes(`/dashboard/calendar?meeting=${meeting.id}`));assert(overview.includes(meeting.title));assert(overview.includes('Africa/Lagos'));assert(!overview.includes('Join Google Meet'));
 });

@@ -1,6 +1,7 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { runCalendarSync } from "../../../../lib/calendar-google/worker";
 import { privateHeaders } from "../../../../lib/google-organizer/server";
+import { staffAdmin } from "../../../../lib/staff-access/server";
 import { runCalendarReminders } from "../../../../lib/calendar-reminders/server";
 import { runCalendarCycle } from "../../../../lib/calendar-reminders/cycle";
 import { runGoogleImport } from "../../../../lib/calendar-google/import";
@@ -9,20 +10,58 @@ import { runTaskDeadlineReminders } from "../../../../lib/task-deadline-reminder
 import { deliverGoodVibesBatch, deliverWebPushBatch } from "../../../../lib/web-push/delivery";
 
 export const maxDuration = 120;
-function authorized(request: Request) {
+function validSecret() {
   const secret = process.env.CALENDAR_SYNC_SECRET;
-  if (!secret || secret.length<32 || secret === "YOUR_RANDOM_SERVER_ONLY_WORKER_SECRET") return false;
+  if (!secret || secret.length<32 || secret === "YOUR_RANDOM_SERVER_ONLY_WORKER_SECRET" || /\s/.test(secret)) return null;
+  return secret;
+}
+async function authorized(request: Request,mode:string|null) {
+  const secret=validSecret();
+  if(!secret)return false;
   const provided = request.headers.get("authorization") ?? "";
   const digest = (v: string) => createHash("sha256").update(v).digest();
-  return timingSafeEqual(digest(provided),digest(`Bearer ${secret}`));
+  if(timingSafeEqual(digest(provided),digest(`Bearer ${secret}`)))return true;
+  if(!mode||!['work-push-only','task-reminders-only','good-vibes-only'].includes(mode))return false;
+  // Database dispatch is bound to the explicitly approved production origin.
+  // Legacy bearer-authenticated Calendar/local worker calls remain compatible.
+  try { if(new URL(request.url).origin!=="https://eba-hub.vercel.app")return false; } catch { return false; }
+  const rawTimestamp=request.headers.get("x-eba-worker-timestamp")??"";
+  const nonce=request.headers.get("x-eba-worker-nonce")??"";
+  const signature=request.headers.get("x-eba-worker-signature")??"";
+  if(!/^[0-9]{10}$/.test(rawTimestamp)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(nonce)||!/^[0-9a-f]{64}$/i.test(signature))return false;
+  const timestamp=Number(rawTimestamp);
+  if(!Number.isSafeInteger(timestamp)||Math.abs(Math.floor(Date.now()/1000)-timestamp)>120)return false;
+  const expected=createHmac("sha256",secret).update(`${mode}.${rawTimestamp}.${nonce}`).digest();
+  if(!timingSafeEqual(expected,Buffer.from(signature,"hex")))return false;
+  const db=staffAdmin();if(!db)return false;
+  try{
+    const consumed=await db.rpc("consume_vercel_notification_wakeup",{p_mode:mode,p_timestamp:timestamp,p_nonce:nonce});
+    return !consumed.error&&consumed.data===true;
+  }catch{return false;}
 }
 export async function POST(request: Request) {
-  if (!authorized(request)) return Response.json({ error: "Forbidden" }, { status: 403,headers: privateHeaders });
   const mode=request.headers.get("x-eba-worker-mode");
-  if(mode && mode!=="task-reminders-only" && mode!=="web-push-only")return Response.json({error:"Unsupported worker mode."},{status:400,headers:privateHeaders});
+  if(mode && mode!=="task-reminders-only" && mode!=="work-push-only" && mode!=="good-vibes-only" && mode!=="web-push-only")return Response.json({error:"Unsupported worker mode."},{status:400,headers:privateHeaders});
+  if (!(await authorized(request,mode))) return Response.json({ error: "Forbidden" }, { status: 403,headers:privateHeaders });
+  if(mode==="work-push-only"){
+    try{
+      const webPush=await deliverWebPushBatch(50);
+      return Response.json({mode,web_push:webPush},{headers:privateHeaders});
+    }
+    catch{return Response.json({error:"Work notification delivery is temporarily unavailable."},{status:503,headers:privateHeaders});}
+  }
+  if(mode==="good-vibes-only"){
+    try{
+      const goodVibes=await deliverGoodVibesBatch(10);
+      return Response.json({mode,good_vibes:goodVibes},{headers:privateHeaders});
+    }
+    catch{return Response.json({error:"Good Vibes delivery is temporarily unavailable."},{status:503,headers:privateHeaders});}
+  }
   if(mode==="web-push-only"){
     try{
-      const [webPush,goodVibes]=await Promise.all([deliverWebPushBatch(50),deliverGoodVibesBatch(50)]);
+      // Complete urgent/work alerts before optional Good Vibes are dispatched.
+      const webPush=await deliverWebPushBatch(50);
+      const goodVibes=await deliverGoodVibesBatch(10);
       return Response.json({mode,web_push:webPush,good_vibes:goodVibes},{headers:privateHeaders});
     }
     catch{return Response.json({error:"Web Push delivery is temporarily unavailable."},{status:503,headers:privateHeaders});}

@@ -6,7 +6,7 @@ do $$ begin
     or to_regprocedure('eba_private.connect_is_active(uuid)') is null then
     raise exception 'Good Vibes requires active staff membership checks and Web Push subscriptions.';
   end if;
-end $$;
+end; $$;
 
 create table public.good_vibes_messages (
   id text primary key check (id ~ '^gv-[0-9]{3,}$'),
@@ -254,9 +254,13 @@ create table public.good_vibes_state (
   message_day date,
   daily_message_id text references public.good_vibes_messages(id),
   daily_cursor integer not null default 0 check(daily_cursor>=0),
+  daily_morning_cycle integer not null default 0 check(daily_morning_cycle>=0),
+  daily_afternoon_cycle integer not null default 0 check(daily_afternoon_cycle>=0),
   push_cursor integer not null default 0 check(push_cursor>=0),
   daily_cycle integer not null default 0 check(daily_cycle>=0),
   push_cycle integer not null default 0 check(push_cycle>=0),
+  push_morning_cycle integer not null default 0 check(push_morning_cycle>=0),
+  push_afternoon_cycle integer not null default 0 check(push_afternoon_cycle>=0),
   schedule_day date,
   next_delivery_at timestamptz,
   deliveries_today integer not null default 0 check(deliveries_today>=0),
@@ -270,10 +274,11 @@ grant select,insert,update,delete on public.good_vibes_state to service_role;
 create table public.good_vibes_message_usage (
   user_id uuid not null references auth.users(id) on delete cascade,
   channel text not null check(channel in ('daily','push')),
+  period text not null default 'any' check(period in ('any','morning','afternoon')),
   cycle integer not null check(cycle>=0),
   message_id text not null references public.good_vibes_messages(id),
   used_at timestamptz not null default now(),
-  primary key(user_id,channel,cycle,message_id)
+  primary key(user_id,channel,period,cycle,message_id)
 );
 alter table public.good_vibes_message_usage enable row level security;
 revoke all on public.good_vibes_message_usage from public,anon,authenticated;
@@ -284,6 +289,7 @@ create table public.good_vibes_push_outbox (
   recipient_id uuid not null references auth.users(id) on delete cascade,
   subscription_id uuid not null references public.web_push_subscriptions(id) on delete cascade,
   sequence bigint not null,
+  scheduled_day date not null default (now() at time zone 'Africa/Lagos')::date,
   message_id text not null references public.good_vibes_messages(id),
   body text not null,
   status text not null default 'pending' check(status in ('pending','leased','sent','dead','skipped')),
@@ -314,43 +320,50 @@ begin
   if local_target::time>=c.work_end then day_target:=day_target+1; end if;
   while extract(isodow from day_target)>5 loop day_target:=day_target+1; end loop;
   return (day_target+c.work_start) at time zone 'Africa/Lagos';
-end $$;
+end; $$;
 revoke all on function eba_private.good_vibes_next_work_time(timestamptz) from public,anon,authenticated,service_role;
 
 create function public.good_vibes_dashboard_entry()
 returns jsonb language plpgsql security definer set search_path=''
 as $$
 declare u uuid:=auth.uid(); today date:=(now() at time zone 'Africa/Lagos')::date; s public.good_vibes_state%rowtype;
-  c public.good_vibes_settings%rowtype; selected public.good_vibes_messages%rowtype; total integer; first_entry boolean:=false; period text; cycle integer;
+  c public.good_vibes_settings%rowtype; selected public.good_vibes_messages%rowtype; total integer; first_entry boolean:=false; period text; v_period text; v_cycle integer; v_specific boolean;
 begin
   if u is null or not eba_private.connect_is_active(u) then raise insufficient_privilege; end if;
-  insert into public.good_vibes_preferences(user_id) values(u) on conflict(user_id) do nothing;
   insert into public.good_vibes_state(user_id) values(u) on conflict(user_id) do nothing;
   select * into s from public.good_vibes_state where user_id=u for update;
+  insert into public.good_vibes_preferences(user_id) values(u) on conflict(user_id) do nothing;
   if s.message_day is distinct from today then
     first_entry:=true;
     period:=case when (now() at time zone 'Africa/Lagos')::time<time '12:00' then 'morning' else 'afternoon' end;
+    v_period:=period;
     select count(*) into total from public.good_vibes_messages where enabled and daily_eligible and time_of_day in ('any',period);
-    if total=0 then select count(*) into total from public.good_vibes_messages where enabled and daily_eligible; end if;
+    v_specific:=total>0;
+    if not v_specific then select count(*) into total from public.good_vibes_messages where enabled and daily_eligible; end if;
     if total=0 then return jsonb_build_object('message',null,'date',today,'show',false); end if;
-    cycle:=s.daily_cycle;
-    select * into selected from public.good_vibes_messages m where enabled and daily_eligible and time_of_day in ('any',period)
-      and not exists(select 1 from public.good_vibes_message_usage h where h.user_id=u and h.channel='daily' and h.cycle=cycle and h.message_id=m.id)
-      order by md5(u::text||':'||cycle::text||':'||id) limit 1;
+    v_cycle:=case when period='morning' then s.daily_morning_cycle else s.daily_afternoon_cycle end;
+    select * into selected from public.good_vibes_messages m where enabled and daily_eligible and (not v_specific or time_of_day in ('any',period))
+      and not exists(select 1 from public.good_vibes_message_usage h where h.user_id=u and h.channel='daily' and h.period=v_period and h.cycle=v_cycle and h.message_id=m.id)
+      order by md5(u::text||':'||v_cycle::text||':'||id) limit 1;
     if selected.id is null then
-      cycle:=cycle+1;
-      select * into selected from public.good_vibes_messages m where enabled and daily_eligible and time_of_day in ('any',period)
-        order by md5(u::text||':'||cycle::text||':'||id) limit 1;
+      v_cycle:=v_cycle+1;
+      select * into selected from public.good_vibes_messages m where enabled and daily_eligible and (not v_specific or time_of_day in ('any',period))
+        order by md5(u::text||':'||v_cycle::text||':'||id) limit 1;
     end if;
-    insert into public.good_vibes_message_usage(user_id,channel,cycle,message_id) values(u,'daily',cycle,selected.id) on conflict do nothing;
-    update public.good_vibes_state set message_day=today,daily_message_id=selected.id,daily_cursor=daily_cursor+1,daily_cycle=cycle,
-      schedule_day=today,deliveries_today=0,sequence=0,updated_at=now() where user_id=u returning * into s;
+    insert into public.good_vibes_message_usage(user_id,channel,period,cycle,message_id) values(u,'daily',period,v_cycle,selected.id) on conflict do nothing;
+    update public.good_vibes_state set message_day=today,daily_message_id=selected.id,daily_cursor=daily_cursor+1,
+      daily_morning_cycle=case when period='morning' then v_cycle else daily_morning_cycle end,
+      daily_afternoon_cycle=case when period='afternoon' then v_cycle else daily_afternoon_cycle end,
+      daily_cycle=v_cycle,
+      schedule_day=today,deliveries_today=0,updated_at=now() where user_id=u returning * into s;
     select * into c from public.good_vibes_settings where singleton;
-    update public.good_vibes_state set next_delivery_at=eba_private.good_vibes_next_work_time(now()+make_interval(mins=>c.first_delay_minutes)) where user_id=u;
+     update public.good_vibes_state set next_delivery_at=case
+       when (eba_private.good_vibes_next_work_time(now()+make_interval(mins=>c.first_delay_minutes)) at time zone 'Africa/Lagos')::date=today
+       then eba_private.good_vibes_next_work_time(now()+make_interval(mins=>c.first_delay_minutes)) else null end where user_id=u;
   end if;
   select * into selected from public.good_vibes_messages where id=s.daily_message_id;
   return jsonb_build_object('message',selected.message,'category',selected.category,'date',today,'show',first_entry);
-end $$;
+end; $$;
 revoke all on function public.good_vibes_dashboard_entry() from public,anon;
 grant execute on function public.good_vibes_dashboard_entry() to authenticated;
 
@@ -361,19 +374,72 @@ begin
   if u is null or not eba_private.connect_is_active(u) then raise insufficient_privilege; end if;
   insert into public.good_vibes_preferences(user_id) values(u) on conflict(user_id) do nothing;
   select muted into v from public.good_vibes_preferences where user_id=u; return v;
-end $$;
+end; $$;
 revoke all on function public.good_vibes_get_preference() from public,anon;
 grant execute on function public.good_vibes_get_preference() to authenticated;
 
+create function public.good_vibes_get_settings()
+returns jsonb language plpgsql security definer set search_path=''
+as $$ declare u uuid:=auth.uid(); result jsonb;
+begin
+  if u is null or not eba_private.connect_is_active(u) or not exists(select 1 from public.staff_memberships m where m.user_id=u and m.status='active' and m.role in('ceo','admin')) then raise insufficient_privilege; end if;
+  select jsonb_build_object('firstDelay',first_delay_minutes,'secondDelay',second_delay_minutes,
+    'followupMin',followup_min_minutes,'followupMax',followup_max_minutes,'workStart',to_char(work_start,'HH24:MI'),
+    'workEnd',to_char(work_end,'HH24:MI'),'maxDaily',max_daily_notifications)
+    into result from public.good_vibes_settings where singleton;
+  return result;
+end; $$;
+revoke all on function public.good_vibes_get_settings() from public,anon;
+grant execute on function public.good_vibes_get_settings() to authenticated;
+
+create function public.good_vibes_set_settings(p_first_delay integer,p_second_delay integer,p_followup_min integer,p_followup_max integer,p_work_start time,p_work_end time)
+returns jsonb language plpgsql security definer set search_path=''
+as $$ declare u uuid:=auth.uid(); result jsonb;
+begin
+  if u is null or not eba_private.connect_is_active(u) or not exists(select 1 from public.staff_memberships m where m.user_id=u and m.status='active' and m.role in('ceo','admin')) then raise insufficient_privilege; end if;
+  if p_first_delay not between 1 and 240 or p_second_delay not between 10 and 360
+    or p_followup_min not between 30 and 360 or p_followup_max not between p_followup_min and 720
+    or p_work_start is null or p_work_end is null or p_work_end<=p_work_start then raise check_violation; end if;
+  update public.good_vibes_settings set first_delay_minutes=p_first_delay,second_delay_minutes=p_second_delay,
+    followup_min_minutes=p_followup_min,followup_max_minutes=p_followup_max,work_start=p_work_start,work_end=p_work_end,updated_at=now()
+    where singleton returning jsonb_build_object('firstDelay',first_delay_minutes,'secondDelay',second_delay_minutes,
+      'followupMin',followup_min_minutes,'followupMax',followup_max_minutes,'workStart',to_char(work_start,'HH24:MI'),
+      'workEnd',to_char(work_end,'HH24:MI'),'maxDaily',max_daily_notifications) into result;
+  return result;
+end; $$;
+revoke all on function public.good_vibes_set_settings(integer,integer,integer,integer,time,time) from public,anon;
+grant execute on function public.good_vibes_set_settings(integer,integer,integer,integer,time,time) to authenticated;
+
 create function public.good_vibes_set_muted(p_muted boolean)
 returns boolean language plpgsql security definer set search_path=''
-as $$ declare u uuid:=auth.uid();
+as $$ declare u uuid:=auth.uid(); c public.good_vibes_settings%rowtype; today date:=(now() at time zone 'Africa/Lagos')::date;
 begin
   if u is null or p_muted is null or not eba_private.connect_is_active(u) then raise insufficient_privilege; end if;
+  insert into public.good_vibes_state(user_id) values(u) on conflict(user_id) do nothing;
+  perform 1 from public.good_vibes_state where user_id=u for update;
   insert into public.good_vibes_preferences(user_id,muted) values(u,p_muted)
     on conflict(user_id) do update set muted=excluded.muted,updated_at=now();
+  select * into c from public.good_vibes_settings where singleton;
+  if p_muted then
+    update public.good_vibes_state set next_delivery_at=null,updated_at=now() where user_id=u;
+    update public.good_vibes_push_outbox set status='skipped',locked_until=null,claim_token=null
+      where recipient_id=u and status in('pending','leased');
+  else
+    update public.good_vibes_state set schedule_day=today,
+      deliveries_today=case when schedule_day is distinct from today then 0 else deliveries_today end,
+      next_delivery_at=case when schedule_day=today and deliveries_today>=c.max_daily_notifications then null
+        when schedule_day is distinct from today or next_delivery_at is null then case
+          when (eba_private.good_vibes_next_work_time(now()+make_interval(mins=>case when schedule_day is distinct from today then c.first_delay_minutes
+            when deliveries_today=0 then c.first_delay_minutes
+            when deliveries_today=1 then c.second_delay_minutes else c.followup_min_minutes end)) at time zone 'Africa/Lagos')::date=today
+          then eba_private.good_vibes_next_work_time(now()+make_interval(mins=>case when schedule_day is distinct from today then c.first_delay_minutes
+            when deliveries_today=0 then c.first_delay_minutes
+            when deliveries_today=1 then c.second_delay_minutes else c.followup_min_minutes end)) else null end
+        else next_delivery_at end,
+      updated_at=now() where user_id=u;
+  end if;
   return p_muted;
-end $$;
+end; $$;
 revoke all on function public.good_vibes_set_muted(boolean) from public,anon;
 grant execute on function public.good_vibes_set_muted(boolean) to authenticated;
 
@@ -381,48 +447,64 @@ create function public.good_vibes_schedule_due(batch_size integer default 100)
 returns integer language plpgsql security definer set search_path=''
 as $$
 declare c public.good_vibes_settings%rowtype; r record; selected public.good_vibes_messages%rowtype; total integer; made integer:=0; now_lagos timestamp;
-  next_due timestamptz; gap integer; daily date:=(now() at time zone 'Africa/Lagos')::date; period text; cycle integer;
+  next_due timestamptz; gap integer; daily date:=(now() at time zone 'Africa/Lagos')::date; period text; v_period text; v_cycle integer; v_specific boolean;
 begin
   if auth.role()<>'service_role' or batch_size<1 or batch_size>500 then raise insufficient_privilege; end if;
   select * into c from public.good_vibes_settings where singleton;
   now_lagos:=now() at time zone 'Africa/Lagos';
+  update public.good_vibes_state set schedule_day=daily,deliveries_today=0,next_delivery_at=null,
+    updated_at=now() where schedule_day is distinct from daily and exists(
+      select 1 from public.good_vibes_preferences p where p.user_id=good_vibes_state.user_id and not p.muted);
   for r in select s.* from public.good_vibes_state s join public.good_vibes_preferences p on p.user_id=s.user_id and not p.muted
       where s.next_delivery_at<=now() and s.deliveries_today<c.max_daily_notifications
+        and s.schedule_day=daily
         and eba_private.connect_is_active(s.user_id)
+        and exists(select 1 from public.web_push_subscriptions sub where sub.user_id=s.user_id)
+        and not exists(select 1 from public.good_vibes_push_outbox q where q.recipient_id=s.user_id and q.status in('pending','leased'))
       order by s.next_delivery_at for update of s skip locked limit batch_size
   loop
     if extract(isodow from now_lagos::date)>5 or now_lagos::time<c.work_start or now_lagos::time>=c.work_end then
-      update public.good_vibes_state set next_delivery_at=eba_private.good_vibes_next_work_time(now()),updated_at=now() where user_id=r.user_id;
+      update public.good_vibes_state set schedule_day=daily,next_delivery_at=null,updated_at=now() where user_id=r.user_id;
       continue;
     end if;
     select count(*) into total from public.good_vibes_messages where enabled;
     if total=0 then update public.good_vibes_state set next_delivery_at=null where user_id=r.user_id; continue; end if;
     period:=case when now_lagos::time<time '12:00' then 'morning' else 'afternoon' end;
+    v_period:=period;
     select count(*) into total from public.good_vibes_messages where enabled and time_of_day in ('any',period);
-    if total=0 then select count(*) into total from public.good_vibes_messages where enabled; end if;
-    cycle:=r.push_cycle;
-    select * into selected from public.good_vibes_messages m where enabled and time_of_day in ('any',period)
-      and not exists(select 1 from public.good_vibes_message_usage h where h.user_id=r.user_id and h.channel='push' and h.cycle=cycle and h.message_id=m.id)
-      order by md5(r.user_id::text||':'||cycle::text||':'||id) limit 1;
+    v_specific:=total>0;
+    if not v_specific then select count(*) into total from public.good_vibes_messages where enabled; end if;
+    v_cycle:=case when period='morning' then r.push_morning_cycle else r.push_afternoon_cycle end;
+    select * into selected from public.good_vibes_messages m where enabled and (not v_specific or time_of_day in ('any',period))
+      and not exists(select 1 from public.good_vibes_message_usage h where h.user_id=r.user_id and h.channel='push' and h.period=v_period and h.cycle=v_cycle and h.message_id=m.id)
+      order by md5(r.user_id::text||':'||v_cycle::text||':'||id) limit 1;
     if selected.id is null then
-      cycle:=cycle+1;
-      select * into selected from public.good_vibes_messages m where enabled and time_of_day in ('any',period)
-        order by md5(r.user_id::text||':'||cycle::text||':'||id) limit 1;
+      v_cycle:=v_cycle+1;
+      select * into selected from public.good_vibes_messages m where enabled and (not v_specific or time_of_day in ('any',period))
+        order by md5(r.user_id::text||':'||v_cycle::text||':'||id) limit 1;
     end if;
-    insert into public.good_vibes_message_usage(user_id,channel,cycle,message_id) values(r.user_id,'push',cycle,selected.id) on conflict do nothing;
-    insert into public.good_vibes_push_outbox(recipient_id,subscription_id,sequence,message_id,body)
-      select r.user_id,sub.id,r.sequence+1,selected.id,selected.message from public.web_push_subscriptions sub
+    insert into public.good_vibes_push_outbox(recipient_id,subscription_id,sequence,scheduled_day,message_id,body)
+      select r.user_id,sub.id,r.sequence+1,daily,selected.id,'Optional: '||selected.message from public.web_push_subscriptions sub
       where sub.user_id=r.user_id and eba_private.connect_is_active(r.user_id)
       order by sub.updated_at desc limit 1 on conflict(recipient_id,sequence) do nothing;
-    update public.good_vibes_state set push_cursor=push_cursor+1,push_cycle=cycle,deliveries_today=deliveries_today+1,sequence=sequence+1,
+    if not found then continue; end if;
+    insert into public.good_vibes_message_usage(user_id,channel,period,cycle,message_id) values(r.user_id,'push',period,v_cycle,selected.id) on conflict do nothing;
+    update public.good_vibes_state set push_cursor=push_cursor+1,
+      push_morning_cycle=case when period='morning' then v_cycle else push_morning_cycle end,
+      push_afternoon_cycle=case when period='afternoon' then v_cycle else push_afternoon_cycle end,
+      sequence=sequence+1,deliveries_today=deliveries_today+1,
       next_delivery_at=case when deliveries_today+1>=c.max_daily_notifications then null else
-        eba_private.good_vibes_next_work_time(now()+make_interval(mins=>case when deliveries_today=0 then c.second_delay_minutes
-          else c.followup_min_minutes+mod(abs(hashtext(user_id::text||':'||sequence::text)),c.followup_max_minutes-c.followup_min_minutes+1) end)) end,
-      updated_at=now() where user_id=r.user_id;
+        case when (eba_private.good_vibes_next_work_time(now()+make_interval(mins=>case when deliveries_today=0 then c.second_delay_minutes
+          else c.followup_min_minutes+mod(abs(hashtext(r.user_id::text||':'||(sequence+1)::text)::bigint),
+          (c.followup_max_minutes-c.followup_min_minutes+1)::bigint)::integer end)) at time zone 'Africa/Lagos')::date=daily
+        then eba_private.good_vibes_next_work_time(now()+make_interval(mins=>case when deliveries_today=0 then c.second_delay_minutes
+          else c.followup_min_minutes+mod(abs(hashtext(r.user_id::text||':'||(sequence+1)::text)::bigint),
+          (c.followup_max_minutes-c.followup_min_minutes+1)::bigint)::integer end)) else null end end,
+      schedule_day=daily,updated_at=now() where user_id=r.user_id;
     made:=made+1;
   end loop;
   return made;
-end $$;
+end; $$;
 revoke all on function public.good_vibes_schedule_due(integer) from public,anon,authenticated;
 grant execute on function public.good_vibes_schedule_due(integer) to service_role;
 
@@ -433,10 +515,15 @@ as $$ begin
   if auth.role()<>'service_role' or batch_size<1 or batch_size>200 then raise insufficient_privilege; end if;
   update public.good_vibes_push_outbox q set status='skipped',locked_until=null,claim_token=null
     where q.status in('pending','leased') and (not eba_private.connect_is_active(q.recipient_id)
+      or q.scheduled_day<>(now() at time zone 'Africa/Lagos')::date
       or exists(select 1 from public.good_vibes_preferences p where p.user_id=q.recipient_id and p.muted)
       or not exists(select 1 from public.web_push_subscriptions s where s.id=q.subscription_id and s.user_id=q.recipient_id));
   return query with picked as (
-    select q.id from public.good_vibes_push_outbox q where (q.status='pending' and q.available_at<=now()) or (q.status='leased' and q.locked_until<now())
+    select q.id from public.good_vibes_push_outbox q where ((q.status='pending' and q.available_at<=now()) or (q.status='leased' and q.locked_until<now()))
+      and q.scheduled_day=(now() at time zone 'Africa/Lagos')::date
+      and (now() at time zone 'Africa/Lagos')::time >= (select work_start from public.good_vibes_settings where singleton)
+      and (now() at time zone 'Africa/Lagos')::time < (select work_end from public.good_vibes_settings where singleton)
+       and extract(isodow from (now() at time zone 'Africa/Lagos')::date)<6
       order by q.id for update skip locked limit batch_size
   ), claimed as (
     update public.good_vibes_push_outbox q set status='leased',attempts=q.attempts+1,locked_until=now()+interval '2 minutes',claim_token=gen_random_uuid()
@@ -445,25 +532,32 @@ as $$ begin
     join public.web_push_subscriptions s on s.id=q.subscription_id and s.user_id=q.recipient_id
     where eba_private.connect_is_active(q.recipient_id)
       and not exists(select 1 from public.good_vibes_preferences p where p.user_id=q.recipient_id and p.muted);
-end $$;
+end; $$;
 revoke all on function public.good_vibes_claim_push(integer) from public,anon,authenticated;
 grant execute on function public.good_vibes_claim_push(integer) to service_role;
 
 create function public.good_vibes_finish_push(p_outbox_id bigint,p_claim_token uuid,p_result text,p_error_code text default null)
 returns boolean language plpgsql security definer set search_path=''
-as $$ declare v boolean;
+as $$ declare v boolean; u uuid;
 begin
   if auth.role()<>'service_role' or p_claim_token is null or p_result not in('sent','retry','dead','skipped') then raise insufficient_privilege; end if;
+  select recipient_id into u from public.good_vibes_push_outbox where id=p_outbox_id;
+  if u is null then return false; end if;
+  perform 1 from public.good_vibes_state where user_id=u for update;
   update public.good_vibes_push_outbox q set status=case p_result when 'retry' then 'pending' else p_result end,
-    available_at=case when p_result='retry' then now()+least(interval '1 hour',interval '5 seconds'*power(2,least(q.attempts,9))) else q.available_at end,
+    available_at=case when p_result='retry' then eba_private.good_vibes_next_work_time(now()+least(interval '1 hour',interval '5 seconds'*power(2,least(q.attempts,9)))) else q.available_at end,
     locked_until=null,claim_token=null,sent_at=case when p_result='sent' then now() else q.sent_at end,last_error_code=left(p_error_code,64)
     where q.id=p_outbox_id and q.status='leased' and q.claim_token=p_claim_token
       and eba_private.connect_is_active(q.recipient_id)
       and not exists(select 1 from public.good_vibes_preferences p where p.user_id=q.recipient_id and p.muted)
       and exists(select 1 from public.web_push_subscriptions s where s.id=q.subscription_id and s.user_id=q.recipient_id)
-    returning true into v;
+      and q.scheduled_day=(now() at time zone 'Africa/Lagos')::date
+      and (now() at time zone 'Africa/Lagos')::time >= (select work_start from public.good_vibes_settings where singleton)
+      and (now() at time zone 'Africa/Lagos')::time < (select work_end from public.good_vibes_settings where singleton)
+      and extract(isodow from (now() at time zone 'Africa/Lagos')::date)<6
+    returning true,q.recipient_id into v,u;
   return coalesce(v,false);
-end $$;
+end; $$;
 revoke all on function public.good_vibes_finish_push(bigint,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.good_vibes_finish_push(bigint,uuid,text,text) to service_role;
 

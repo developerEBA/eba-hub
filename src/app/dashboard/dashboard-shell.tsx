@@ -8,14 +8,16 @@ import { AnnouncementPrompt } from "./announcements/prompt";
 import { EbaAssistant } from "./assistant/assistant";
 import Image from "next/image";
 import { accountActor, profileAdmin, profilePhotoPath } from "../../lib/account-profile/server";
-import { createStaffClient, getEmployeeCalendarAccess } from "../../lib/staff-auth";
+import { getEmployeeCalendarAccess } from "../../lib/staff-auth";
 import { LogoutControl } from "./logout-control";
 import { PushAccountGuard } from "./settings/desktop-notifications";
 import { PwaInstallExperience } from "./pwa-install";
 import { GoodVibesDashboardEntry } from "./good-vibes";
 
-async function DashboardAccount({ role }: { role: "CEO" | "Admin" | "HOD" | "Employee" }) {
-  const actor = await accountActor();
+type DashboardRole = "CEO" | "Admin" | "HOD" | "Employee";
+type DashboardActor = Awaited<ReturnType<typeof accountActor>>;
+
+async function DashboardAccount({ role, actor }: { role: DashboardRole; actor: DashboardActor }) {
   let name = "";
   let avatar: string | null = null;
   if (actor && actor.role === role) {
@@ -57,11 +59,11 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
   let employeeCalendarAvailable = providedCalendarAvailable ?? false;
   let unreadMessageCount = typeof providedUnreadMessageCount === "number" ? providedUnreadMessageCount : 0;
   let userId: string | undefined;
+  const actor = await accountActor();
   try {
-    const client = await createStaffClient();
-    if (client) {
-      const { data: authData } = await client.auth.getUser();
-      userId = authData.user?.id;
+    if (actor?.role === role) {
+      const { client, user } = actor;
+      userId = user.id;
       if (typeof providedUnreadMessageCount !== "number") {
         const { data } = await client.rpc("connect_unread_counts");
         unreadMessageCount = ((data ?? []) as { unread_count: number }[]).reduce((sum: number, row: { unread_count: number }) => sum + Number(row.unread_count || 0), 0);
@@ -70,9 +72,7 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
   } catch { unreadMessageCount = 0; }
   if (role === "Employee" && providedCalendarAvailable === undefined) {
     try {
-      const client = await createStaffClient();
-      const { data, error } = client ? await client.auth.getUser() : { data: { user: null }, error: new Error("No session") };
-      if (!error && data.user) employeeCalendarAvailable = (await getEmployeeCalendarAccess(client!, data.user)) === "Employee";
+      if (actor?.role === role) employeeCalendarAvailable = (await getEmployeeCalendarAccess(actor.client, actor.user)) === "Employee";
     } catch {
       employeeCalendarAvailable = false;
     }
@@ -84,9 +84,9 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
       section={section}
       links={navigationForRole(role, employeeCalendarAvailable)}
       fullScreen={fullScreen}
-      brand={<Image className="eba-dashboard__wordmark eba-dashboard__wordmark--sidebar" src="/images/eba-hub-wordmark.png" alt="EBA Hub" width={1877} height={713} priority />}
-      account={<NotificationBell role={role} unreadMessageCount={unreadMessageCount}/>}
-      sidebarAccount={<DashboardAccount role={role}/>}
+      brand={<Image className="eba-dashboard__wordmark eba-dashboard__wordmark--sidebar" src="/images/eba-hub-wordmark.webp" alt="EBA Hub" width={1877} height={713} priority />}
+      account={<NotificationBell role={role} unreadMessageCount={unreadMessageCount} actor={actor?.role === role ? actor : null}/>}
+      sidebarAccount={<DashboardAccount role={role} actor={actor?.role === role ? actor : null}/>}
       banner={banner}
       greeting={greeting ?? <><h1 id="dashboard-welcome">Welcome to EBA Hub</h1><OfficeQuote /></>}
       focus={focus}

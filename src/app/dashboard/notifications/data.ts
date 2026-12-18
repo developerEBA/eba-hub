@@ -36,10 +36,10 @@ const variants = [
 ];
 const missingColumnCodes = new Set(["42703", "PGRST204", "PGRST200"]);
 
-export async function loadNotificationRows(client: NotificationClient, userId: string, options: { unreadOnly?: boolean; before?: number; limit?: number } = {}) {
-  let result: { data: InboxItem[] | null; error: { code?: string; message: string } | null } | undefined;
+export async function loadNotificationRows(client: NotificationClient, userId: string, options: { unreadOnly?: boolean; before?: number; limit?: number; count?: boolean } = {}) {
+  let result: { data: InboxItem[] | null; error: { code?: string; message: string } | null; count: number | null } | undefined;
   for (const columns of variants) {
-    let query = client.from("hub_notifications").select(columns).eq("recipient_id", userId);
+    let query = client.from("hub_notifications").select(columns, options.count ? { count: "exact" } : undefined).eq("recipient_id", userId);
     if (options.unreadOnly) query = query.is("read_at", null);
     if (options.before) query = query.lt("id", options.before);
     result = await query.order("id", { ascending: false }).limit(options.limit ?? 25).overrideTypes<InboxItem[], { merge: false }>();

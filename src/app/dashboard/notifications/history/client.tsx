@@ -6,6 +6,8 @@ import { useRef, useState } from "react";
 import { NotificationJoin } from "../../calendar/notification-join";
 import type { NotificationView } from "../data";
 import { requestNotificationRead } from "../inbox-model";
+import { notificationCategory } from "../category-model";
+import { NotificationCategoryIcon } from "../presentation";
 
 export function NotificationHistoryClient({ initialItems, initialNextBefore, loadError }: { initialItems: NotificationView[]; initialNextBefore: number | null; loadError: boolean }) {
   const router = useRouter();
@@ -50,7 +52,8 @@ export function NotificationHistoryClient({ initialItems, initialNextBefore, loa
     <header><div><p>YOUR INBOX</p><h1 id="notification-history-title">Notification history</h1></div></header>
     {historyError && <div className="eba-notification-history__error" role="alert">{historyError}{!retryItemId && (loadError || nextBefore !== null) && <button type="button" onClick={() => loadError ? router.refresh() : void loadMore()}>Retry</button>}</div>}
     {items.length === 0 && !historyError ? <p className="eba-notification-history__empty">No notifications yet. New updates for you will appear here.</p> : <ul className="eba-notification-history__list">
-        {items.map((item) => <li key={item.id} data-unread={!item.readAt}>
+        {items.map((item) => <li key={item.id} data-unread={!item.readAt} data-category={notificationCategory(item.href)}>
+        <span className="eba-notification-history__category-icon" aria-hidden="true"><NotificationCategoryIcon category={notificationCategory(item.href)}/></span>
         <span className="eba-notification-history__indicator" aria-label={item.readAt ? "Read" : "Unread"} title={item.readAt ? "Read" : "Unread"}/>
         <Link href={item.href} prefetch={false} onClick={(event) => { if (!item.readAt) { event.preventDefault(); void open(item); } }}>
           <span>{item.title}</span><time dateTime={item.createdAt}>{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(item.createdAt))}</time>
