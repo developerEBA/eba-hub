@@ -4,10 +4,11 @@ import type { Move, RoomView } from "./catalog";
 import { ludoMoves, ludoSafe, ludoSquare } from "./rules";
 import { ChessPiece, CheckerPiece, LudoPiece, chessNames } from "./pieces";
 
-type Props = { view: RoomView; disabled: boolean; send: (move: Move) => void };
-export function SquareBoard({ view, disabled, send }: Props) {
+type Props = { view: RoomView; disabled: boolean; send: (move: Move) => void; onSound?: (sound: string) => void };
+export function SquareBoard({ view, disabled, send, onSound }: Props) {
   const [selected, setSelected] = useState<number | null>(null),
-    [promotion, setPromotion] = useState("q");
+    [promotionTo, setPromotionTo] = useState<number | null>(null);
+  const promotionDialog = useRef<HTMLDivElement>(null);
   const state = view.state!;
   const chess = view.room.game === "chess",
     tic = view.room.game === "tic-tac-toe",
@@ -29,6 +30,7 @@ export function SquareBoard({ view, disabled, send }: Props) {
     selected !== null && legal.some((move) => move.from === selected && move.to === index);
   const names = chess ? ["Ivory", "Ebony"] : ["Coral", "Emerald"];
   const flipped = !tic && me !== undefined && (chess ? me !== state.first : me === 0);
+  const lastMove = chess ? view.chess?.lastMove : null;
   const turnPlayer = view.players.find((player) => player.seat === state.turn);
   const winningLine =
     tic && view.room.result?.winner !== undefined
@@ -47,16 +49,44 @@ export function SquareBoard({ view, disabled, send }: Props) {
           ),
         )
       : undefined;
+  useEffect(() => {
+    if (promotionTo === null) return;
+    const dialog = promotionDialog.current;
+    const buttons = () => Array.from(dialog?.querySelectorAll<HTMLButtonElement>("button:not([disabled])") ?? []);
+    buttons()[0]?.focus();
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); setPromotionTo(null); return; }
+      if (event.key !== "Tab") return;
+      const items = buttons();
+      if (!items.length) return;
+      if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items.at(-1)?.focus(); }
+      else if (!event.shiftKey && document.activeElement === items.at(-1)) { event.preventDefault(); items[0].focus(); }
+    };
+    window.addEventListener("keydown", keyboard);
+    return () => window.removeEventListener("keydown", keyboard);
+  }, [promotionTo]);
   function choose(index: number) {
     if (tic) {
       send({ type: "place", to: index });
       return;
     }
     if (selected !== null && available(index)) {
-      send({ type: "move", from: selected, to: index, ...(chess ? { promotion } : {}) });
+      const candidates = legal.filter((move) => move.from === selected && move.to === index);
+      if (chess && candidates.some((move) => move.promotion)) {
+        setPromotionTo(index);
+        return;
+      }
+      send({ type: "move", from: selected, to: index });
       setSelected(null);
-    } else if (legal.some((move) => move.from === index))
+    } else if (legal.some((move) => move.from === index)) {
+      setPromotionTo(null);
       setSelected(index === selected ? null : index);
+      if (index !== selected) onSound?.("select");
+    } else if (selected !== null) {
+      setSelected(null);
+      setPromotionTo(null);
+      onSound?.("invalid");
+    }
   }
   return (
     <div className={`lounge-board-wrap ${tic ? "" : "premium-game"}`}>
@@ -84,16 +114,25 @@ export function SquareBoard({ view, disabled, send }: Props) {
           <span className="premium-game__round">Round {view.room.round}</span>
         </div>
       )}
-      {chess && (
-        <label className="lounge-promotion">
-          Promotion piece{" "}
-          <select value={promotion} onChange={(e) => setPromotion(e.target.value)}>
-            <option value="q">Queen</option>
-            <option value="r">Rook</option>
-            <option value="b">Bishop</option>
-            <option value="n">Knight</option>
-          </select>
-        </label>
+      {chess && promotionTo !== null && selected !== null && (
+        <div ref={promotionDialog} className="chess-promotion" role="dialog" aria-modal="true" aria-labelledby="chess-promotion-title">
+          <div className="chess-promotion__panel">
+            <h2 id="chess-promotion-title">Choose a promotion</h2>
+            <p>Your pawn can become any of these pieces.</p>
+            <div className="chess-promotion__choices">
+              {(["q", "r", "b", "n"] as const).map((piece) => {
+                const white = String(board[selected]) === String(board[selected]).toUpperCase();
+                const code = white ? piece.toUpperCase() : piece;
+                const names: Record<string, string> = { q: "Queen", r: "Rook", b: "Bishop", n: "Knight" };
+                return <button type="button" key={piece} onClick={() => {
+                  send({ type: "move", from: selected, to: promotionTo, promotion: piece });
+                  setSelected(null); setPromotionTo(null);
+                }} aria-label={`Promote to ${names[piece]}`}><ChessPiece piece={code}/><span>{names[piece]}</span></button>;
+              })}
+            </div>
+            <button type="button" className="chess-promotion__cancel" onClick={() => setPromotionTo(null)}>Cancel</button>
+          </div>
+        </div>
       )}
       <div className={tic ? "" : "premium-board-frame"}>
         {!tic && (
@@ -139,7 +178,7 @@ export function SquareBoard({ view, disabled, send }: Props) {
               <button
                 type="button"
                 key={index}
-                aria-label={`${label}, ${value || "empty"}${available(index) ? ", legal destination" : ""}`}
+                aria-label={`${label}, ${value || "empty"}${available(index) ? ", legal destination" : ""}${view.chess?.checkSquare === index ? ", king in check" : ""}${lastMove?.to === index ? ", last move destination" : ""}`}
                 aria-pressed={selected === index}
                 disabled={!mine || (tic && Boolean(piece))}
                 data-dark={(Math.floor(index / size) + (index % size)) % 2 === 1}
@@ -154,6 +193,10 @@ export function SquareBoard({ view, disabled, send }: Props) {
                 }
                 data-legal={available(index)}
                 data-occupied={Boolean(piece)}
+                data-capture={available(index) && legal.some((move) => move.to === index && move.capture)}
+                data-last-from={lastMove?.from === index}
+                data-last-to={lastMove?.to === index}
+                data-check={view.chess?.checkSquare === index}
                 data-movable={!tic && mine && legal.some((move) => move.from === index)}
                 onClick={() => choose(index)}
               >

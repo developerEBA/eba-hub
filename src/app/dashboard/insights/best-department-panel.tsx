@@ -38,6 +38,7 @@ export async function BestDepartmentPanel({ client, role, userId }: { client: Cl
       : Promise.resolve([]),
   ]);
   const departmentIds = [...new Set((assignmentsResult.data ?? []).map((row) => row.department).filter((value): value is string => Boolean(value)))];
+  if (management && !departmentIds.includes("administration")) departmentIds.push("administration");
   const data: DepartmentAwardData = {
     quarter, quarters,
     departments: departmentIds.map((id) => ({ id, label: departmentNames[id] ?? id })),

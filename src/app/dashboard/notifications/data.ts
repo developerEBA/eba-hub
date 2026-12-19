@@ -18,6 +18,7 @@ type InboxItem = {
 };
 export type NotificationView = {
   id: number; createdAt: string; readAt: string | null; title: string; href: string;
+  gameRoomId?: string;
   meeting?: { id: string; starts_at: string; ends_at: string; status: "scheduled" | "cancelled"; joining_closed_at?: string | null };
 };
 export type NotificationRole = "CEO" | "Admin" | "HOD" | "Employee";
@@ -80,7 +81,7 @@ export async function notificationViews(client: NotificationClient, role: Notifi
       const due = dueDate.format(new Date(`${reminder.due_date}T12:00:00Z`));
       title = `Task deadline reminder · Due ${due} (Lagos date)`; href = "/dashboard/projects";
     } else if (item.game_room_id) {
-      title = "You have a game challenge"; href = "/dashboard/games#game-challenges";
+      title = "You have a game challenge"; href = `/dashboard/games?room=${encodeURIComponent(item.game_room_id)}`;
     } else if (item.calendar_occurrence_id) {
       const occurrence = item.calendar_occurrences;
       if (!occurrence) continue;
@@ -115,7 +116,7 @@ export async function notificationViews(client: NotificationClient, role: Notifi
         const destination=notificationDestination(item); title=destination.title; href=destination.href;
       }
     }
-    views.push({ id: item.id, createdAt: item.created_at, readAt: item.read_at, title, href, ...(meeting ? { meeting } : {}) });
+    views.push({ id: item.id, createdAt: item.created_at, readAt: item.read_at, title, href, ...(meeting ? { meeting } : {}), ...(item.game_room_id ? { gameRoomId:item.game_room_id } : {}) });
   }
   return views;
 }

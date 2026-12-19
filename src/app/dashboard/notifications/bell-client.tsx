@@ -11,6 +11,7 @@ import { syncNotificationBadge } from "./badge";
 import { notificationCategory } from "./category-model";
 import { NotificationCategoryIcon } from "./presentation";
 import { closesForKey, closesForOutsidePointer, mergeUnreadSnapshot, removeConfirmedUnread, requestNotificationRead } from "./inbox-model";
+import { GameInvitationActions } from "./game-invitation-actions";
 
 export function NotificationBellClient({ userId, initialItems, initialCount, initialLatestId, initialUnreadNotifications, unreadCountError, loadError, unreadMessageCount }: {
   userId: string; initialItems: NotificationView[]; initialCount: number; initialLatestId: number;
@@ -95,6 +96,7 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
               <span className="eba-notifications__title">{item.title}</span><time dateTime={item.createdAt}>{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(item.createdAt))}</time>
             </Link>
             <span className="eba-notifications__unread-dot" aria-label="Unread" title="Unread"/>
+            {item.gameRoomId&&<GameInvitationActions roomId={item.gameRoomId}/>}
             {item.meeting && <NotificationJoin meeting={item.meeting}/>}
           </li>)}</ul>}
           </>}

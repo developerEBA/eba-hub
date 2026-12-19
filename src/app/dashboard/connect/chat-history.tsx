@@ -25,7 +25,7 @@ function mergeMessages(existing: ConnectMessage[], incoming: ConnectMessage[]) {
   return [...byId.values()].sort((a, b) => a.id - b.id);
 }
 
-type Batch = { messages: ConnectMessage[]; hasOlder: boolean };
+type Batch = { messages: ConnectMessage[]; hasOlder: boolean; readIds?: number[] };
 
 export function ChatHistory({
   conversation,
@@ -69,6 +69,7 @@ export function ChatHistory({
   const [seen, setSeen] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [readIds,setReadIds]=useState<number[]>(latest.readIds??[]);
   const viewport = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
   const anchor = useRef<{ element: HTMLElement; top: number } | null>(null);
@@ -106,6 +107,7 @@ export function ChatHistory({
       }
       if (!response.ok) return;
       const batch: Batch = await response.json();
+      setReadIds(batch.readIds??[]);
       setHistory((current) => ({
         ...current,
         messages: mergeMessages(current.messages, batch.messages),
@@ -321,6 +323,9 @@ export function ChatHistory({
                           {clock.format(date)}
                           {message.edited_at && !message.deleted_at ? " · Edited" : ""}
                         </time>
+                        {own && !message.deleted_at && (
+                          <span className="eba-connect__receipt" aria-label={readIds.includes(message.id)?"Read":"Sent"} title={readIds.includes(message.id)?"Read":"Saved"}>{readIds.includes(message.id)?"✓✓":"✓"}</span>
+                        )}
                         {own && !message.deleted_at && (
                           <MessageActions
                             message={message}

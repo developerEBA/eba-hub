@@ -277,7 +277,7 @@ export function EmployeeProjects({
             <div className="eba-project-task-row__meta">
               <span>{task.assigned_by_user_id === userId ? "Assigned by you" : task.assigned_by_user_id && task.assigned_by_name ? `Assigned by ${task.assigned_by_name}` : "Assigner unknown"}</span>
               <span>Due {task.due_date ?? "No due date"}</span>
-          {task.hod_completed_at && <span>HOD-reported plan completion evidence {new Date(task.hod_completed_at).toLocaleDateString()}{task.hod_completed_by ? ` by ${task.hod_completed_by}` : ""}. Not independently verified.</span>}
+          {task.hod_completed_at && <span>Plan-author-reported completion evidence {new Date(task.hod_completed_at).toLocaleDateString()}{task.hod_completed_by ? ` by ${task.hod_completed_by}` : ""}. Not independently verified.</span>}
           {task.employee_reported_at && <span>Employee-reported completion {new Date(task.employee_reported_at).toLocaleDateString()}.</span>}
               {task.is_assigner && !task.is_assignee && <span>Assigned to {task.assignee_name}{task.record_type === "employee_task" && !task.assignee_available ? " · Unavailable; edit to reassign to an eligible colleague" : ""}</span>}
             </div>

@@ -31,7 +31,7 @@ export const gameCatalog = [
       "Standard chess, White first. Legal moves, check, checkmate, stalemate, castling, en passant ",
       "and promotion are enforced by chess.js. Choose queen, rook, bishop or knight for promotion. ",
       "Threefold repetition, the fifty-move rule and insufficient material end the game as a draw. ",
-      "No clocks. Either player may resign; rematches require both players.",
+      "Draw offers can be accepted or declined. Undo, redo and restarting require the opponent’s consent. Either player may resign; rematches require both players. Moves are saved automatically.",
     ].join(""),
   },
   {
@@ -136,7 +136,29 @@ export type MatchState = {
   answers: Record<string, number>;
   scores: number[];
   rematch: number[];
+  chessHistory?: { moves: string[]; fen: string }[];
+  chessRedo?: { moves: string[]; fen: string }[];
+  chessOffer?: { type: "draw" | "undo" | "redo" | "restart"; from: number } | null;
   result: GameResult | null;
+};
+export type ChessMoveView = {
+  ply: number;
+  color: "w" | "b";
+  san: string;
+  lan: string;
+  from: number;
+  to: number;
+  piece: string;
+  captured?: string;
+  promotion?: string;
+  flags: string;
+};
+export type ChessSummary = {
+  history: ChessMoveView[];
+  lastMove: ChessMoveView | null;
+  checkSquare: number | null;
+  captures: { white: string[]; black: string[] };
+  advantage: { side: "w" | "b" | null; points: number };
 };
 export type RoomView = {
   room: GameRoom;
@@ -145,7 +167,8 @@ export type RoomView = {
   self: string;
   question?: { text: string; options: readonly string[]; correct?: number; answered: boolean };
   history: { round: number; result: GameResult }[];
-  legal?: { from: number; to: number; promotion?: string }[];
+  legal?: { from: number; to: number; promotion?: string; capture?: boolean; flags?: string }[];
   check?: boolean;
+  chess?: ChessSummary;
   serverTime: number;
 };

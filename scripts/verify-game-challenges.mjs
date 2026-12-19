@@ -59,7 +59,14 @@ test("expiration persistence is refreshed from account storage and the shared UI
  assert.match(cards,/if\(!error&&!visibleChallenges\.length\)return null/);
  assert.match(cards,/uniqueChallenges\(challenges\)/);
  assert.match(lounge,/role: "CEO" \| "Admin" \| "HOD" \| "Employee"/);
- assert.match(lounge,/<GameInvitations[\s\S]*userId/);
+ assert.doesNotMatch(lounge,/<GameInvitations[\s\S]*userId/);
+ assert.match(lounge,/<div className="lounge-intro">[\s\S]*<LoungeWelcome \/>[\s\S]*<section aria-labelledby="lounge-library-title">/);
+ assert.match(lounge,/lounge-card__action/);
+ assert.match(read("src","app","dashboard","notifications","data.ts"),/You have a game challenge/);
+ const bell=read("src","app","dashboard","notifications","bell-client.tsx");
+ const inviteActions=read("src","app","dashboard","notifications","game-invitation-actions.tsx");
+ assert.match(bell,/GameInvitationActions roomId=\{item\.gameRoomId\}/);
+ assert.match(inviteActions,/accept-invitation/);assert.match(inviteActions,/decline-invitation/);
 });
 
 test("declined outgoing challenge banners stay briefly visible before account-scoped dismissal",()=>{

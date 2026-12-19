@@ -89,12 +89,15 @@ export async function POST(request: Request) {
         return Response.json({ error: "Check the plan title, period and work items." }, { status: 400, headers });
       }
       const employee = access.role === "Employee";
-      if (!employee && access.role !== "HOD") return Response.json({ error: "Plan editing is unavailable for this role." }, { status: 403, headers });
+      const administrator = access.role === "Admin";
+      if (!employee && !administrator && access.role !== "HOD") return Response.json({ error: "Plan editing is unavailable for this role." }, { status: 403, headers });
       if (employee) {
         const assigned = await access.client.from("staff_department_assignments").select("department").eq("user_id", access.user.id);
         if (assigned.error || !(assigned.data ?? []).some((row) => row.department === body.department)) {
           return Response.json({ error: "Choose a currently assigned department." }, { status: 403, headers });
         }
+      } else if (administrator) {
+        if (body.department !== "administration") return Response.json({ error: "Admins may edit only their Administration plan." }, { status: 403, headers });
       } else {
         const hodAccess = await requireHodDashboardAccess();
         if (hodAccess.role !== "HOD" || !hodAccess.departments.includes(body.department)) return Response.json({ error: "Choose a currently assigned department." }, { status: 403, headers });
@@ -109,12 +112,14 @@ export async function POST(request: Request) {
         return { id: task.id ?? null, title: task.title, assignee_user_id: task.assignee_user_id, due_date: task.due_date ?? null, status: task.status };
       });
       if (!employee) {
-        const eligible = await loadPlanAssignees([body.department]);
+        const eligible = await loadPlanAssignees([body.department], administrator);
         if (!eligible.ready) return Response.json({ error: "Assigned member list is unavailable. Retry after checking workspace setup." }, { status: 503, headers });
         const eligibleIds = new Set(eligible.people.map((person) => person.user_id));
-        if (items.some((item) => !eligibleIds.has(item.assignee_user_id))) throw new Error("Assign work only to an active verified person currently assigned to this department.");
+        if (items.some((item) => !eligibleIds.has(item.assignee_user_id))) throw new Error(administrator
+          ? "Assign Administration work only to an active verified Admin."
+          : "Assign work only to an active verified person currently assigned to this department.");
       }
-      const rpc = employee ? "employee_department_plan_save" : "hod_department_plan_save";
+      const rpc = employee ? "employee_department_plan_save" : administrator ? "admin_department_plan_save" : "hod_department_plan_save";
       const result = await access.client.rpc(rpc, {
         p_request: body.requestId, p_department: body.department, p_period_kind: body.period, p_period_start: body.periodStart,
         p_plan_id: body.planId ?? null, p_expected_version: body.expectedVersion ?? null, p_title: body.title, p_summary: body.summary,

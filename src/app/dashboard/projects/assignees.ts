@@ -22,17 +22,28 @@ export async function loadPlanSubmitters(ids: string[]): Promise<Record<string, 
   }));
 }
 
-export async function loadPlanAssignees(departments: string[]): Promise<{ ready: boolean; people: PlanAssignee[] }> {
+export async function loadPlanAssignees(departments: string[], includeAdministrationAdmins = false): Promise<{ ready: boolean; people: PlanAssignee[] }> {
   const admin = calendarAdmin();
   if (!admin || !departments.length) return { ready: false, people: [] };
-  const assignments = await admin.from("staff_department_assignments").select("user_id,department")
-    .in("department", departments).limit(1000);
+  const includeAdminAccounts = includeAdministrationAdmins && departments.includes("administration");
+  // Administration plans are Admin-owned and the database save RPC permits
+  // only verified Admin assignees. Do not offer staff/HOD rows from a legacy
+  // Administration assignment here; that would create a UI/API mismatch.
+  const assignments = includeAdminAccounts
+    ? { data: [], error: null }
+    : await admin.from("staff_department_assignments").select("user_id,department")
+      .in("department", departments).limit(1000);
   if (assignments.error) return { ready: false, people: [] };
   const scoped = assignments.data ?? [];
-  const ids = [...new Set(scoped.map((row) => row.user_id))];
+  const adminMemberships = includeAdminAccounts
+    ? await admin.from("staff_memberships").select("user_id").eq("role", "admin").eq("status", "active").limit(1000)
+    : { data: [], error: null };
+  if (adminMemberships.error) return { ready: false, people: [] };
+  const ids = [...new Set([...scoped.map((row) => row.user_id), ...(adminMemberships.data ?? []).map((row) => row.user_id)])];
   if (!ids.length) return { ready: true, people: [] };
   const memberships = await admin.from("staff_memberships").select("user_id,role").eq("status", "active")
-    .in("role", ["staff", "hod"]).in("user_id", ids).limit(1000);
+    .in("role", includeAdminAccounts ? ["admin"] : ["staff", "hod"])
+    .in("user_id", ids).limit(1000);
   if (memberships.error) return { ready: false, people: [] };
   const users = [];
   for (let page = 1; page <= 5; page++) {
@@ -48,8 +59,13 @@ export async function loadPlanAssignees(departments: string[]): Promise<{ ready:
   if (!activeIds.length) return { ready: true, people: [] };
   const profiles = await admin.from("connect_profiles").select("user_id,display_name").in("user_id", activeIds).limit(1000);
   if (profiles.error) return { ready: false, people: [] };
-  return { ready: true, people: scoped.filter((row) => activeIds.includes(row.user_id)).flatMap((row) => {
+  const assignedPeople = scoped.filter((row) => activeIds.includes(row.user_id)).flatMap((row) => {
     const profile = profiles.data?.find((entry) => entry.user_id === row.user_id);
     return profile?.display_name ? [{ user_id: row.user_id, display_name: profile.display_name, department: row.department }] : [];
-  }) };
+  });
+  const adminPeople = includeAdminAccounts ? (adminMemberships.data ?? []).filter((row) => activeIds.includes(row.user_id)).flatMap((row) => {
+    const profile = profiles.data?.find((entry) => entry.user_id === row.user_id);
+    return profile?.display_name ? [{ user_id: row.user_id, display_name: profile.display_name, department: "administration" }] : [];
+  }) : [];
+  return { ready: true, people: [...new Map([...assignedPeople, ...adminPeople].map((person) => [person.user_id, person])).values()] };
 }

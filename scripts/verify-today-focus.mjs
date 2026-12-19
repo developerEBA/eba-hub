@@ -132,7 +132,7 @@ test("Employee Project presentation hides recipient assignment, keeps evidence c
   const css = read("src", "app", "dashboard", "dashboard.css");
   assert.match(ui, /role !== "Employee" && <button[\s\S]*?Assign task<\/button>/);
   assert.match(ui, /role === "Employee" \? <input type="hidden" name="assigneeId"/);
-  assert.match(ui, /HOD-reported plan completion evidence/);
+  assert.match(ui, /Plan-author-reported completion evidence/);
   assert.match(ui, /Employee-reported completion/);
   assert.match(ui, /className="eba-project-task-row"/);
   assert.match(css, /\.eba-employee-projects \.eba-project-group/);

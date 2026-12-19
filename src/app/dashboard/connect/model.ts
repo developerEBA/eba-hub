@@ -21,7 +21,7 @@ export type ConnectMessage = {
 
 export const departmentNames: Record<string, string> = {
   graphics: "Graphics", development: "Development", communications: "Communications",
-  events: "Events", marketing: "Marketing",
+  events: "Events", marketing: "Marketing", administration: "Administration",
 };
 
 export type ConnectRoom = {

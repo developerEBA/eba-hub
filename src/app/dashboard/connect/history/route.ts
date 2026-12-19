@@ -3,7 +3,7 @@ import { loadChatHistory, messageFields } from "../history-data";
 import { isConversationId, type ConnectMessage } from "../model";
 
 export async function GET(request: Request) {
-  const { client } = await requireOverviewAccess();
+  const { client, user } = await requireOverviewAccess();
   const params = new URL(request.url).searchParams;
   const room = params.get("chat");
   const cursor = params.get("before") ?? "";
@@ -25,5 +25,7 @@ export async function GET(request: Request) {
 
   const result = await loadChatHistory(client, room, Number(cursor));
   if (result.error) return new Response(null, { status: 503, headers });
-  return Response.json({ messages: result.messages, hasOlder: result.hasOlder }, { headers });
+  const ownIds=result.messages.filter((m)=>m.sender_id===user.id).map((m)=>m.id);
+  const receipts=ownIds.length?await client.rpc("connect_outgoing_read_receipts",{room,message_ids:ownIds}):{data:[]};
+  return Response.json({ messages: result.messages, hasOlder: result.hasOlder, readIds:[...new Set((receipts.data??[]).map((r:{message_id:number})=>Number(r.message_id)))] }, { headers });
 }

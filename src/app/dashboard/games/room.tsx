@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { gameCatalog, type Move, type RoomView } from "./catalog";
 import { LudoBoard, SquareBoard, TriviaBoard } from "./boards";
-import { GameEffects } from "./game-effects";
+import { emitGameSound, GameEffects } from "./game-effects";
+import { ChessPanel } from "./chess-panel";
 import { resultText } from "./rules";
 
 type Member = { user_id: string; display_name: string };
@@ -146,7 +147,10 @@ export function GameRoomClient({
       });
       const data = await response.json();
       setRetry(null);
-      if (!response.ok) setError(data.error ?? "Move rejected.");
+      if (!response.ok) {
+        setError(data.error ?? "Move rejected.");
+        if (view?.room.game === "chess" && body.command === "move") emitGameSound("invalid");
+      }
       if (response.ok && data.view) {
         const next = data.view as RoomView;
         setView((current) =>
@@ -231,7 +235,7 @@ export function GameRoomClient({
       )}
       <div className="lounge-room__layout">
         <div className="lounge-room__play">
-          {view.room.game === "tic-tac-toe" && me && <GameEffects view={view} />}
+          {(view.room.game === "tic-tac-toe" || view.room.game === "chess") && me && <GameEffects view={view} onRematch={() => void command({ command: "rematch" })} rematchBusy={pending} />}
           {!me ? (
             <div className="lounge-waiting">
               <h2>A seat at the table.</h2>
@@ -274,6 +278,7 @@ export function GameRoomClient({
                 view={view}
                 disabled={disabled}
                 send={send}
+                onSound={emitGameSound}
                 now={now || view.serverTime}
               />
             ) : (
@@ -291,7 +296,7 @@ export function GameRoomClient({
           ) : (
             <p>This match ended before a board was started.</p>
           )}
-          {me && view.room.status === "finished" && (
+          {me && view.room.game !== "chess" && view.room.status === "finished" && (
             <div className="lounge-rematch">
               <button
                 type="button"
@@ -341,6 +346,7 @@ export function GameRoomClient({
               </li>
             ))}
           </ul>
+          {me && view.room.game === "chess" && <ChessPanel view={view} disabled={disabled} onAction={(action, accept) => void command({ command: "control", action, ...(accept === undefined ? {} : { accept }) })} />}
           {host && view.room.status === "waiting" && (
             <form
               className="lounge-invite"

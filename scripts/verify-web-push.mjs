@@ -110,7 +110,8 @@ test("Settings keeps browser alerts as an inline control without the desktop-not
   assert.match(files.api,/database registration failed/);
 });
 test("service worker uses generic previews, safe same-origin dashboard routes and retry dedupe",()=>{
-  assert.match(files.worker,/eba-hub-\$\{String\(data\.id/);
+  assert.match(files.worker,/const eventId=Number\.isSafeInteger\(data\.id\)&&data\.id>0\?/);
+  assert.match(files.worker,/const tag=`eba-hub-\$\{category\}-\$\{eventId\}`/);
   assert.match(files.worker,/existing\.length\)return/);
   assert.match(files.worker,/if\(data\.kind==="badge"\)return/);
   assert.match(files.worker,/startsWith\("\/dashboard\/"\)/);
@@ -220,7 +221,8 @@ test("cache-versioned manifest, metadata, install and worker keep one PWA identi
 
 test("real service-worker handler suppresses foreground duplicates, badges silently, and focuses authorized pages",async()=>{
   const handlers={},shown=[],badges=[],messages=[],navigated=[];
-  const registration={skipWaiting:async()=>{},showNotification:async(title,opts)=>shown.push({title,...opts}),getNotifications:async()=>[],setAppBadge:async(n)=>badges.push(n),clearAppBadge:async()=>badges.push(0)};
+  const activeTags=new Set();
+  const registration={skipWaiting:async()=>{},showNotification:async(title,opts)=>{shown.push({title,...opts});activeTags.add(opts.tag);},getNotifications:async({tag}={})=>activeTags.has(tag)?[{tag}]:[],setAppBadge:async(n)=>badges.push(n),clearAppBadge:async()=>badges.push(0)};
   let clients=[];
   const self={location:{origin:"https://hub.example"},registration,addEventListener:(name,fn)=>handlers[name]=fn,
     clients:{matchAll:async()=>clients,openWindow:async(url)=>navigated.push(url)}};
@@ -244,8 +246,14 @@ test("real service-worker handler suppresses foreground duplicates, badges silen
   await push({id:4,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:3,unreadNotifications:5});
   assert.equal(shown.length,2);
   assert.equal(shown[1].body,"You have a new message");
-  assert.equal(shown[1].tag,"eba-hub-4");
+  assert.equal(shown[1].tag,"eba-hub-message-4");
   assert.equal(badges.at(-1),5);
+  await push({id:4,kind:"message",body:"A retry of the same event",path:"/dashboard/connect",unreadMessages:3,unreadNotifications:5});
+  assert.equal(shown.length,2,"same-event push retries do not create a second visible notification");
+  await push({id:5,kind:"approval",body:"A different event",path:"/dashboard/approvals",unreadMessages:3,unreadNotifications:6});
+  assert.equal(shown.length,3,"a different work event remains individually visible");
+  assert.equal(shown[2].tag,"eba-hub-approval-5");
+  assert.notEqual(shown[1].tag,shown[2].tag,"distinct work events never share an overwrite tag");
   let focused=0;
   clients=[{url:"https://hub.example/dashboard",navigate:async url=>navigated.push(url),focus:async()=>focused++}];
   let clickPromise;handlers.notificationclick({notification:{data:{path:"/dashboard/approvals?request=private"},close(){}},waitUntil:p=>clickPromise=p});await clickPromise;

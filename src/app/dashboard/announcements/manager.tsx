@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { manageAnnouncement, type AnnouncementPayload } from "./actions";
 import { departmentNames } from "../connect/model";
 
-const departments = Object.entries(departmentNames);
+const departments = Object.entries(departmentNames).filter(([id]) => id !== "administration");
 const dateTime = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeStyle: "short",

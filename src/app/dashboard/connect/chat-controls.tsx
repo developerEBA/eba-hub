@@ -153,6 +153,7 @@ export function ConnectComposer({
   members: ConnectProfile[];
 }) {
   const retryId = useRef<string | null>(null);
+  const [saved,setSaved]=useState(false);
   const tagged = useRef(new Map<string, string>());
   const [mentionOpen, setMentionOpen] = useState(false);
   const match = mentionOpen ? /(?:^|\s)@([^@\n]*)$/.exec(body) : null;
@@ -171,6 +172,7 @@ export function ConnectComposer({
       try {
         const result = await sendConnectMessage(previous, form);
         if (!result) {
+          setSaved(true);
           retryId.current = null;
           tagged.current.clear();
           setMentionOpen(false);
@@ -183,6 +185,7 @@ export function ConnectComposer({
     },
     null,
   );
+  const deliveryState = sending ? "Sending…" : error ? "Failed to send · retry with the same message ID" : saved ? "Saved" : null;
 
   return (
     <form className="eba-connect__composer" action={action}>
@@ -212,6 +215,7 @@ export function ConnectComposer({
           readOnly={sending}
           onChange={(event) => {
             retryId.current = null;
+            setSaved(false);
             setBody(event.target.value);
             setMentionOpen(true);
           }}
@@ -220,6 +224,7 @@ export function ConnectComposer({
           {sending ? "Sending…" : "Send"}
         </button>
       </div>
+      {deliveryState && <p className="eba-connect__send-state" role={error?"alert":"status"}>{deliveryState}{error&&<button type="submit">Retry</button>}</p>}
       {suggestions.length > 0 && (
         <ul className="eba-connect__mentions" aria-label="Tag a teammate">
           {suggestions.map((member) => (

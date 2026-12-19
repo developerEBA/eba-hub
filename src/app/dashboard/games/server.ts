@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { createStaffClient, getEmployeeDashboardAccess, getHodDashboardAccess, getStaffRole } from "../../../lib/staff-auth";
 import type { GameNight, GameRoom, MatchState, Player, RoomView } from "./catalog";
-import { chessAvailable, chessCheck, chessLegal } from "./chess-server";
+import { chessAvailable, chessCheck, chessLegal, chessSummary } from "./chess-server";
 import { triviaQuestions } from "./trivia-bank";
 import { checkersMoves } from "./rules";
 
@@ -88,9 +88,10 @@ export function publicMatch(room: GameRoom, match: Awaited<ReturnType<typeof rea
     if (state.phase === "question") state.answers = {};
   }
   if (state && room.game === "checkers" && room.status === "active") view.legal = checkersMoves(state);
-  if (state && room.game === "chess" && room.status === "active" && chessAvailable()) {
-    view.legal = chessLegal(state);
+  if (state && room.game === "chess" && chessAvailable()) {
+    if (room.status === "active") view.legal = chessLegal(state);
     view.check = chessCheck(state);
+    view.chess = chessSummary(state);
   }
   return view;
 }

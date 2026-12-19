@@ -11,12 +11,13 @@ Module._load = function (name, ...args) { return name === 'server-only' ? {} : o
 require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true } }).outputText, filename);
 require.extensions['.tsx'] = (module, filename) => module._compile(ts.transpileModule(fs.readFileSync(filename, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText, filename);
 const base = path.resolve(__dirname, '../src/app/dashboard/games');
+const read = (...parts) => fs.readFileSync(path.resolve(__dirname, '..', ...parts), 'utf8');
 const { freshState, applyBoardMove, checkersMoves, ludoSquare } = require(base + '/rules.ts');
 const sudoku = require(base + '/puzzles.ts');
 const { applyTrivia } = require(base + '/trivia-rules.ts');
 const { triviaQuestions } = require(base + '/trivia-bank.ts');
 const { publicMatch } = require(base + '/server.ts');
-const { chessAvailable, chessMove, chessLegal } = require(base + '/chess-server.ts');
+const { chessAvailable, chessMove, chessLegal, chessSummary, chessControl } = require(base + '/chess-server.ts');
 const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { SquareBoard, LudoBoard } = require(base + '/boards.tsx');
@@ -232,7 +233,7 @@ const chessReady=chessAvailable();
 const idx=s=>(8-Number(s[1]))*8+'abcdefgh'.indexOf(s[0]);
 function chessSequence(moves,state=freshState('chess',2)){for(const move of moves)state=chessMove(state,state.turn,state.first,{type:'move',from:idx(move.slice(0,2)),to:idx(move.slice(2,4)),promotion:move[4]});return state;}
 test('Chess: illegal move and out-of-turn rejection', {skip:!chessReady}, () => {const s=freshState('chess',2);assert.equal(chessLegal(s).length,20);assert.throws(()=>chessMove(s,0,0,{type:'move',from:idx('e2'),to:idx('e5')}));assert.throws(()=>chessMove(s,1,0,{type:'move',from:idx('e2'),to:idx('e4')}));});
-test('Chess: checkmate and preserved PGN history', {skip:!chessReady}, () => {const s=chessSequence(['f2f3','e7e5','g2g4','d8h4']);assert.equal(s.result.winner,1);assert.match(s.moves[0],/Qh4#/);});
+test('Chess: checkmate and preserved PGN history', {skip:!chessReady}, () => {const s=chessSequence(['f2f3','e7e5','g2g4','d8h4']);assert.equal(s.result.winner,1);assert.match(s.moves[0],/Qh4#/);const room={id:'room',game:'chess',round:1,status:'finished',result:s.result};const match={state:s,players:[{user_id:'white',seat:0,display_name:'Ada'},{user_id:'black',seat:1,display_name:'Eni'}],history:[]};const view=publicMatch(room,match,'white');assert.equal(view.check,true);assert.notEqual(view.chess.checkSquare,null);});
 test('Chess: castling moves both king and rook', {skip:!chessReady}, () => {const s=chessSequence(['e2e4','e7e5','g1f3','b8c6','f1c4','g8f6','e1g1']);assert.match(s.fen,/RNBQ1RK1/);});
 test('Chess: en passant removes the passed pawn', {skip:!chessReady}, () => {const s=chessSequence(['e2e4','e7e6','e4e5','d7d5','e5d6']);assert.match(s.fen.split(' ')[0],/3Pp3/);});
 function fenState(fen){const s=freshState('chess',2);s.moves=[`[SetUp "1"]\n[FEN "${fen}"]\n\n*`];return s;}
@@ -240,6 +241,83 @@ test('Chess: underpromotion', {skip:!chessReady}, () => {const s=chessSequence([
 test('Chess: stalemate', {skip:!chessReady}, () => {const s=chessSequence(['c7b6'],fenState('k7/2Q5/2K5/8/8/8/8/8 w - - 0 1'));assert.match(s.result.message,/stalemate/);});
 test('Chess: threefold repetition across state reloads', {skip:!chessReady}, () => {const s=chessSequence(['g1f3','g8f6','f3g1','f6g8','g1f3','g8f6','f3g1','f6g8']);assert.match(s.result.message,/Draw/);});
 test('Chess: fifty-move draw', {skip:!chessReady}, () => {const s=chessSequence(['a1a2'],fenState('7k/8/8/8/8/8/8/R6K w - - 99 1'));assert.match(s.result.message,/Draw/);});
+
+test('Chess: a move that exposes the moving king is rejected by the authoritative rules engine', {skip:!chessReady}, () => {
+  const s=fenState('4r1k1/8/8/8/8/8/4R3/4K3 w - - 0 1');
+  assert.throws(()=>chessMove(s,0,0,{type:'move',from:idx('e2'),to:idx('f2')}),/legal/);
+  assert.doesNotThrow(()=>chessMove(s,0,0,{type:'move',from:idx('e2'),to:idx('e8')}));
+});
+
+test('Chess: insufficient material is finalized with a clear reason', {skip:!chessReady}, () => {
+  const s=chessSequence(['c3d5'],fenState('7k/8/8/3b4/8/2N5/8/K7 w - - 0 1'));
+  assert.match(s.result.message,/insufficient material/i);
+});
+
+test('Chess: promotion requires a selected valid piece and persists the promoted move', {skip:!chessReady}, () => {
+  const s=fenState('7k/P7/8/8/8/8/8/7K w - - 0 1');
+  assert.throws(()=>chessMove(s,0,0,{type:'move',from:idx('a7'),to:idx('a8')}),/promotion piece/i);
+  const next=chessMove(s,0,0,{type:'move',from:idx('a7'),to:idx('a8'),promotion:'n'});
+  assert.match(next.fen,/^N6k/); assert.match(next.moves[0],/a8=N/);
+});
+
+test('Chess: opponent consent gates undo, redo, agreed draw and restart; states survive JSON restoration', {skip:!chessReady}, () => {
+  const first=chessSequence(['e2e4']);
+  const offer=chessControl(first,0,0,'offer-undo').state;
+  assert.equal(offer.chessOffer.type,'undo');
+  assert.throws(()=>chessControl(offer,0,0,'respond-undo',true),/other player/i);
+  const undone=chessControl(JSON.parse(JSON.stringify(offer)),1,0,'respond-undo',true).state;
+  assert.match(undone.fen,/ w /); assert.equal(undone.chessHistory.length,0); assert.equal(undone.chessRedo.length,1);
+  const redoOffer=chessControl(undone,1,0,'offer-redo').state;
+  const redone=chessControl(redoOffer,0,0,'respond-redo',true).state;
+  assert.match(redone.fen,/ b /); assert.equal(chessSummary(redone).history.at(-1).san,'e4');
+  const drawOffer=chessControl(first,0,0,'offer-draw').state;
+  assert.equal(chessControl(drawOffer,1,0,'respond-draw',true).state.result.message,'Draw agreed by both players.');
+  const restart=chessControl(first,0,0,'offer-restart').state;
+  assert.equal(chessControl(restart,1,0,'respond-restart',true).restart,true);
+  assert.equal(chessControl(first,0,0,'resign').state.result.winner,1);
+  const legacy=chessSequence(['e2e4','e7e5']); delete legacy.chessHistory; delete legacy.chessRedo;
+  const legacyOffer=chessControl(legacy,0,0,'offer-undo').state;
+  const legacyUndo=chessControl(legacyOffer,1,0,'respond-undo',true).state;
+  assert.equal(chessSummary(legacyUndo).history.length,1); assert.match(legacyUndo.fen,/ b /);
+});
+
+test('Chess: capture summary, current move detail and material advantage are server derived', {skip:!chessReady}, () => {
+  const s=chessSequence(['e2e4','d7d5','e4d5']);
+  const info=chessSummary(s);
+  assert.deepEqual(info.captures.white,['p']); assert.equal(info.advantage.side,'w'); assert.equal(info.advantage.points,1);
+  assert.equal(info.lastMove.san,'exd5'); assert.equal(info.lastMove.captured,'p');
+});
+
+test('Chess: saved match projection is participant-only and the room API binds controls to the versioned commit', {skip:!chessReady}, () => {
+  const state=chessSequence(['e2e4']);
+  const room={id:'room',game:'chess',round:1,status:'active',result:null,version:1};
+  const players=[{user_id:'white',seat:0,display_name:'Ada'},{user_id:'black',seat:1,display_name:'Eni'}];
+  const match={state,players,history:[]};
+  assert.equal(publicMatch(room,match,'outsider').state,null);
+  const authorized=publicMatch(room,match,'white');
+  assert.deepEqual(authorized.chess.lastMove.san,'e4'); assert.equal(authorized.state.chessHistory.length,1);
+  const api=read('src','app','dashboard','games','api','[id]','route.ts');
+  assert.match(api,/body\.command === "control"[\s\S]*body\.action/);
+  assert.match(api,/games_request_check/); assert.match(api,/games_commit[\s\S]*p_version: body\.version[\s\S]*p_request_payload: requestPayload/);
+  assert.match(api,/requestPayload[\s\S]*action: body\.action[\s\S]*accept: body\.accept/);
+});
+
+test('Chess UI exposes accessible promotion choices, opponent controls, history, check and last-move markers', () => {
+  const board=read('src','app','dashboard','games','boards.tsx');
+  const room=read('src','app','dashboard','games','room.tsx');
+  const panel=read('src','app','dashboard','games','chess-panel.tsx');
+  const effects=read('src','app','dashboard','games','game-effects.tsx');
+  assert.match(board,/role="dialog" aria-modal="true" aria-labelledby="chess-promotion-title"/);
+  assert.match(board,/Promote to \$\{names\[piece\]\}/);
+  assert.match(board,/data-last-from=\{lastMove\?\.from === index\}/);
+  assert.match(board,/data-check=\{view\.chess\?\.checkSquare === index\}/);
+  assert.match(read('src','app','dashboard','games','games.css'),/data-capture="true"\]::after/);
+  assert.match(room,/ChessPanel/); assert.match(room,/command: "control"/);
+  assert.match(panel,/Accept/); assert.match(panel,/Decline/); assert.match(panel,/Offer undo/); assert.match(panel,/Offer redo/);
+  assert.match(panel,/Offer draw/); assert.match(panel,/Request restart/); assert.match(panel,/Resign/); assert.match(panel,/Move history/);
+  assert.match(effects,/localStorage\.getItem\(soundKey/); assert.match(effects,/promotion:/); assert.match(effects,/victory:/); assert.match(effects,/invalid:/);
+  assert.match(read('src','app','dashboard','games','games.css'),/prefers-reduced-motion/);
+});
 
 
 

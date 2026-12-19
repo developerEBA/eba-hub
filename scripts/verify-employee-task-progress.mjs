@@ -102,9 +102,9 @@ test("history authorization scopes Employees to own assigned tasks and managers 
 });
 
 test("HOD-reported completion is not presented as independently verified",()=>{
- assert.match(planPage,/HOD-reported plan completion evidence/);
+ assert.match(planPage,/Plan-author-reported completion evidence/);
  assert.match(planPage,/Not independently verified/);
- assert.match(employeeClient,/HOD-reported plan completion evidence/);
+ assert.match(employeeClient,/Plan-author-reported completion evidence/);
  assert.match(employeeClient,/Not independently verified/);
  assert.match(employeeClient,/Not independently verified/);
 });

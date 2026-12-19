@@ -7,6 +7,7 @@ import { Members, Person } from "./chat-controls";
 import { MediaComposer } from "./media-composer";
 import { ChatEditing } from "./chat-editing";
 import { ChatHistory } from "./chat-history";
+import { ConversationLive } from "./conversation-live";
 import { chatDayLabels, loadChatHistory } from "./history-data";
 import {
   departmentNames,
@@ -255,8 +256,8 @@ async function ProtectedConnect({
                         ←
                       </Link>
 
-                      <div>
-                        <h2>{roomTitle}</h2>
+                      <div className="eba-connect__header-info">
+                        {selected.room_type === "dm" ? <ConversationLive room={roomId} profile={partner}/> : <><h2>{roomTitle}</h2>
                         {department && (
                           <p className="eba-connect__private-indicator">
                             Private department room · active assigned members
@@ -272,6 +273,7 @@ async function ProtectedConnect({
                         {!general && !department && !archived && (
                           <p>Private conversation</p>
                         )}
+                        </>}
                       </div>
 
                       {general && (

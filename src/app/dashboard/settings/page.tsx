@@ -11,6 +11,7 @@ import { AccountProfileForm } from "../../account/profile/profile-form";
 import "../../account/profile/profile.css";
 import { BrowserAlertsPreference } from "./desktop-notifications";
 import { GoodVibesPreference, GoodVibesTimingSettings } from "../good-vibes";
+import { ThemeSettings } from "./theme-settings";
 
 async function SettingsContent({ searchParams }: { searchParams: Promise<{ google?: string }> }) {
   const { role, user } = await requireOverviewAccess();
@@ -30,7 +31,7 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ googl
   if (role === "Employee") return <DashboardShell role={role} section="settings">
     <section className="eba-settings" aria-labelledby="settings-title">
       <p className="eba-settings__eyebrow">Personal account</p><h1 id="settings-title">Settings</h1>
-      <p>Manage your own profile and account details.</p><AccountProfileForm/><GoodVibesPreference/>{notificationControl}
+      <p>Manage your own profile and account details.</p><ThemeSettings/><AccountProfileForm/><GoodVibesPreference/>{notificationControl}
     </section>
   </DashboardShell>;
   return <DashboardShell role={role} section="settings">
@@ -38,6 +39,7 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ googl
       <p className="eba-settings__eyebrow">Workspace preferences</p>
       <h1 id="settings-title">Settings</h1>
       <p>{role === "HOD" ? "Manage your personal workspace profile." : "Keep your team’s tools connected and ready."}</p>
+      <ThemeSettings/>
       <AccountProfileForm/>
       <GoodVibesPreference/>
       {(role === "Admin" || role === "CEO") && <GoodVibesTimingSettings/>}

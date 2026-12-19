@@ -109,6 +109,16 @@ test("a successful empty assignment result is zero and does not make an unnecess
   assert.equal(db.calls.length, 1);
 });
 
+test("Administration plans assigned to an Admin remain active project rows", () => {
+  const plans = activeAssignedProjects([{
+    plan_id: "administration-plan",
+    status: "in_progress",
+    department_plans: { id: "administration-plan", department: "administration", period_kind: "month", period_start: "2026-12-01", status: "submitted" },
+  }]);
+  assert.equal(plans.length, 1);
+  assert.equal(plans[0].department, "administration");
+});
+
 test("Supabase query errors remain errors and log only sanitized diagnostics", async () => {
   const db = mockClient({ assignmentError: {
     code: "42501",

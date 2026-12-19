@@ -10,7 +10,7 @@ type Plan = { id: string; title: string; summary: string; version: number; depar
 
 export function HodPlanEditor({ department, period, periodStart, existing, assignees, assigneesReady, role, userId }: {
   department: string; period: "week"|"month"|"year"; periodStart: string; existing: Plan | null;
-  assignees: PlanAssignee[]; assigneesReady: boolean; role: "HOD" | "Employee"; userId: string;
+  assignees: PlanAssignee[]; assigneesReady: boolean; role: "HOD" | "Employee" | "Admin"; userId: string;
 }) {
   const router = useRouter(), dialog = useRef<HTMLDialogElement>(null), requestId = useRef<string|null>(null);
   const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
@@ -18,7 +18,7 @@ export function HodPlanEditor({ department, period, periodStart, existing, assig
   const [items,setItems]=useState<WorkItem[]>(existing?.department_plan_items??[]);
   function begin(){setTitle(existing?.title??"");setSummary(existing?.summary??"");setItems(existing?.department_plan_items??[]);setError("");setNotice("");setOpen(true);setTimeout(()=>dialog.current?.showModal(),0)}
   function change(update:()=>void){requestId.current=null;update()}
-  function addItem(){change(()=>setItems((current)=>[...current,{title:"",assignee_user_id:role === "Employee" ? userId : "",due_date:null,status:"not_started"}]))}
+  function addItem(){change(()=>setItems((current)=>[...current,{title:"",assignee_user_id:role !== "HOD" ? userId : "",due_date:null,status:"not_started"}]))}
   function updateItem(index:number,patch:Partial<WorkItem>){change(()=>setItems((current)=>current.map((item,i)=>i===index?{...item,...patch}:item)))}
   function removeItem(index:number){change(()=>setItems((current)=>current.filter((_,i)=>i!==index)))}
   async function save(submit:boolean){
@@ -43,10 +43,10 @@ export function HodPlanEditor({ department, period, periodStart, existing, assig
       {!assigneesReady&&<p role="status">Member assignment options are unavailable. Retry after checking workspace setup.</p>}
       <label>Plan title<input value={title} maxLength={160} required onChange={(event)=>change(()=>setTitle(event.target.value))}/></label>
       <label>Summary<textarea rows={4} maxLength={4000} value={summary} onChange={(event)=>change(()=>setSummary(event.target.value))}/></label>
-      <section className="hod-plan-tasks" aria-labelledby="hod-plan-items"><header><div><h3 id="hod-plan-items">Work items</h3><p>Assign each item to an active person in this department.</p></div><button type="button" disabled={busy||items.length>=50} onClick={addItem}>Add item</button></header>
+      <section className="hod-plan-tasks" aria-labelledby="hod-plan-items"><header><div><h3 id="hod-plan-items">Work items</h3><p>{role === "Admin" ? "Assign each item to an active Admin." : "Assign each item to an active person in this department."}</p></div><button type="button" disabled={busy||items.length>=50} onClick={addItem}>Add item</button></header>
         {!items.length&&<p>No work items yet. Add work when you are ready.</p>}
         {items.map((item,index)=><fieldset key={item.id??index} disabled={busy}><legend>Work item {index+1}</legend><label>Title<input required maxLength={160} value={item.title} onChange={(event)=>updateItem(index,{title:event.target.value})}/></label>
-          {role === "Employee" ? <label>Assigned person<input value="You" readOnly aria-label="Assigned to you" /></label> : <label>Assigned person<select required value={item.assignee_user_id??""} onChange={(event)=>updateItem(index,{assignee_user_id:event.target.value||null})}><option value="">Choose an active member</option>{Array.from(new Map(assignees.map((person)=>[person.user_id,person])).values()).map((person)=><option key={person.user_id} value={person.user_id}>{person.display_name}</option>)}</select></label>}
+          {role === "Employee" ? <label>Assigned person<input value="You" readOnly aria-label="Assigned to you" /></label> : <label>Assigned person<select required value={item.assignee_user_id??""} onChange={(event)=>updateItem(index,{assignee_user_id:event.target.value||null})}><option value="">Choose an active {role === "Admin" ? "Admin" : "member"}</option>{Array.from(new Map(assignees.map((person)=>[person.user_id,person])).values()).map((person)=><option key={person.user_id} value={person.user_id}>{person.display_name}</option>)}</select></label>}
           <label>Due date · optional<input type="date" value={item.due_date??""} onChange={(event)=>updateItem(index,{due_date:event.target.value||null})}/></label>
           <label>Status<select value={item.status} onChange={(event)=>updateItem(index,{status:event.target.value as WorkItem["status"]})}><option value="not_started">Not started</option><option value="in_progress">In progress</option><option value="blocked">Needs attention</option><option value="completed">Completed</option></select></label>
           <button type="button" onClick={()=>removeItem(index)}>Remove item</button></fieldset>)}

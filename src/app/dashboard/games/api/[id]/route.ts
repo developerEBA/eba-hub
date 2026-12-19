@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import { uuidPattern, type GameRoom, type Move } from "../../catalog";
-import { chessAvailable, chessMove } from "../../chess-server";
+import { chessAvailable, chessControl, chessMove, type ChessControl } from "../../chess-server";
 import { applyBoardMove, freshState, requireRule } from "../../rules";
 import { applyTrivia } from "../../trivia-rules";
 import { triviaQuestions } from "../../trivia-bank";
@@ -54,7 +54,9 @@ export async function POST(request: Request, context: Context) {
     requireRule(Number.isInteger(body.version), "Refresh the room before acting.");
     const requestPayload = body.command === "move"
       ? { command: body.command, version: body.version, move: body.move }
-      : { command: body.command, version: body.version };
+      : body.command === "control"
+        ? { command: body.command, version: body.version, action: body.action, accept: body.accept }
+        : { command: body.command, version: body.version };
     const { data: duplicate, error: bindingError } = await admin.rpc("games_request_check", {
       p_actor: auth.user.id, p_request: body.requestId, p_room: id, p_action: "commit", p_payload: requestPayload,
     });
@@ -81,6 +83,15 @@ export async function POST(request: Request, context: Context) {
         round++; state = freshState(room.game, match.players.length, ["chess", "tic-tac-toe"].includes(room.game) ? (round - 1) % 2 : 0);
         if (room.game === "trivia") state = applyTrivia(state, me.seat, me.seat, { type: "next" }, Date.now(), triviaQuestions.map((q) => q.correct));
       }
+    } else if (body.command === "control") {
+      requireRule(room.game === "chess" && room.status === "active" && state && chessAvailable(), "Chess controls are unavailable.");
+      const actions: ChessControl[] = ["offer-draw", "respond-draw", "offer-undo", "respond-undo", "offer-redo", "respond-redo", "offer-restart", "respond-restart", "resign"];
+      requireRule(typeof body.action === "string" && actions.includes(body.action as ChessControl), "Unsupported chess control.");
+      const control = chessControl(state, me.seat, (round - 1) % 2, body.action as ChessControl, typeof body.accept === "boolean" ? body.accept : undefined);
+      if (control.restart) {
+        round++;
+        state = freshState("chess", 2, (round - 1) % 2);
+      } else state = control.state;
     } else {
       requireRule(body.command === "move" && room.status === "active" && state && body.move && typeof body.move === "object" && !Array.isArray(body.move), "No active match.");
       const move = body.move as Move;

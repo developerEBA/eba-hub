@@ -18,7 +18,9 @@ self.addEventListener("push",event=>{
     }
     if(data.kind==="badge")return;
     if(foreground&&data.kind!=="good_vibes")return;
-    const tag=data.kind==="good_vibes"?`eba-good-vibes-${String(data.id??"").slice(0,100)}`:`eba-hub-${String(data.id??"").slice(0,100)}`;
+    const eventId=Number.isSafeInteger(data.id)&&data.id>0?String(data.id):`${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const category=data.kind==="good_vibes"?"good-vibes":String(data.kind??"work").replace(/[^a-z0-9_-]/gi,"").slice(0,32)||"work";
+    const tag=`eba-hub-${category}-${eventId}`;
     const existing=await self.registration.getNotifications({tag});if(existing.length)return;
     const title=data.kind==="good_vibes"?"EBA Good Vibes":"EBA Hub";
     await self.registration.showNotification(title,{body,tag,renotify:false,icon:"/eba-hub-icon-192-20261219.png",badge:"/eba-hub-icon-192-20261219.png",data:{path:safePath,unreadMessages,unreadNotifications:hasUnreadNotificationCount?data.unreadNotifications:undefined}});

@@ -171,6 +171,6 @@ test("Projects keeps role tabs and Employee plan navigation within assigned depa
   assert.match(page, /\{ id: "assigned-to-me", label: "Assigned to Me" \}/);
   assert.match(page, /assignedDepartments\.includes\(String\(query\.department\)\)/);
   assert.match(page, /role="Employee"/);
-  assert.match(editor, /role === "Employee" \? userId/);
+  assert.match(editor, /role !== "HOD" \? userId/);
   assert.match(page, /aria-current=\{tab === item\.id \? "page" : undefined\}/);
 });

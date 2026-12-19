@@ -5,6 +5,7 @@ import Image from "next/image";
 import { DashboardIcon, type DashboardSection } from "./navigation";
 import { NavigationLink } from "./navigation-link";
 import { closeDashboardSidebar, dashboardViewportMode, resetDashboardSidebarForViewport, toggleDashboardSidebar } from "./dashboard-sidebar-state";
+import { useThemePreference, setThemePreference } from "./theme-preference";
 
 type Role = "CEO" | "Admin" | "HOD" | "Employee";
 type NavItem = { key: string; label: string; href: string; icon: string };
@@ -26,6 +27,7 @@ export function DashboardFrame({
   children: ReactNode;
 }) {
   const [sidebar, setSidebar] = useState({ collapsed: false, drawerOpen: false });
+  const theme = useThemePreference();
   const [viewport, setViewport] = useState({ phone: false, drawer: false });
   const toggleRef = useRef<HTMLButtonElement>(null);
   const brandToggleRef = useRef<HTMLButtonElement>(null);
@@ -182,6 +184,7 @@ export function DashboardFrame({
               <Image className="eba-dashboard__wordmark eba-dashboard__wordmark--header" src="/images/eba-hub-wordmark.webp" alt="EBA Hub" width={480} height={182} sizes="(max-width: 48rem) 22vw, 136px" unoptimized priority />
             </div>
             <div className="eba-dashboard__account">{account}</div>
+            <button className="eba-theme-toggle" type="button" aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title={`Theme: ${theme}`} onClick={() => setThemePreference(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "☀" : "☾"}</button>
           </header>
           {section !== "overview" && banner && <div className="eba-dashboard__section-banner">{banner}</div>}
         </div>

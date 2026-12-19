@@ -1803,7 +1803,8 @@
   background: #46765b99;
   box-shadow: 0 0 0 2px #f9efd140;
 }
-.premium-game .lounge-board--squares button[data-legal="true"][data-occupied="true"]::after {
+.premium-game .lounge-board--squares button[data-legal="true"][data-occupied="true"]::after,
+.premium-game .lounge-board--squares button[data-legal="true"][data-capture="true"]::after {
   width: 88%;
   height: 88%;
   background: transparent;
@@ -2178,3 +2179,95 @@
 .lounge-invitations .lounge-notice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 @media (max-width: 40rem) { .lounge-invitations .lounge-notice { align-items: flex-start; flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { .lounge-invitation { transition: none; } }
+
+/* Chess state, controls and end-of-game presentation */
+.premium-game .lounge-board--squares button[data-last-from="true"],
+.premium-game .lounge-board--squares button[data-last-to="true"] {
+  outline: 2px solid #d9ad4c;
+  outline-offset: -3px;
+  background-image: linear-gradient(#e8c65d42, #e8c65d42);
+}
+.premium-game .lounge-board--squares button[data-check="true"] {
+  outline: 4px solid #cf3f39;
+  outline-offset: -4px;
+  background-image: linear-gradient(#dc4b423f, #dc4b423f);
+  z-index: 2;
+}
+.chess-promotion {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #10281bb8;
+}
+.chess-promotion__panel {
+  width: min(100%, 25rem);
+  padding: 1.3rem;
+  border: 1px solid #c5a355;
+  border-radius: 1rem;
+  background: #fffdf6;
+  box-shadow: 0 24px 80px #06170e66;
+}
+.chess-promotion__panel h2 { margin: 0; color: #164832; font: 600 1.25rem Georgia, serif; }
+.chess-promotion__panel p { margin: .45rem 0 1rem; color: #5e6c5f; font-size: .82rem; }
+.chess-promotion__choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
+.chess-promotion__choices button { display: grid; justify-items: center; gap: .3rem; min-width: 0; min-height: 4rem; padding: .45rem .2rem; border: 1px solid #d9dfd3; border-radius: .7rem; background: #f5f7ef; color: #173c2a; }
+.chess-promotion__choices button:hover, .chess-promotion__choices button:focus-visible { border-color: #c69a39; background: #fbf3dc; }
+.chess-promotion__choices .hd-piece { position: relative; inset: auto; display: block; width: 2.3rem; height: 2.3rem; }
+.chess-promotion__choices span:last-child { font-size: .68rem; }
+.chess-promotion__cancel { margin-top: .8rem; min-height: 2.5rem; padding: .45rem .8rem; border: 1px solid #d8dfd4; border-radius: .55rem; background: white; color: #254331; }
+.chess-panel { display: grid; gap: .9rem; min-width: 0; }
+.chess-panel h3 { margin: 0 0 .5rem; color: #164832; font: 600 1rem Georgia, serif; }
+.chess-panel__material, .chess-panel__history, .chess-panel__offer { min-width: 0; padding: .8rem; border: 1px solid #dce6d7; border-radius: .75rem; background: #fbfcf8; }
+.chess-panel__captures { display: grid; gap: .4rem; }
+.chess-panel__captures > span { display: flex; align-items: center; min-height: 2rem; gap: .25rem; }
+.chess-panel__captures b { width: 3.5rem; flex: none; color: #536454; font-size: .68rem; }
+.chess-panel__captures > span > span { position: relative; display: inline-grid; width: 1.35rem; height: 1.35rem; }
+.chess-panel__captures .hd-piece { inset: 0; width: 100%; height: 100%; }
+.chess-panel__captures small { color: #98a094; }
+.chess-panel__advantage { margin: .35rem 0 0; color: #916d27; font-size: .7rem; font-weight: 650; }
+.chess-panel__offer { display: grid; gap: .6rem; background: #fff8e5; border-color: #dfc679; color: #4f4023; font-size: .75rem; }
+.chess-panel__offer > div { display: flex; gap: .45rem; }
+.chess-panel__offer button, .chess-panel__controls button { min-height: 2.5rem; padding: .45rem .6rem; border: 1px solid #d5dfd0; border-radius: .55rem; background: #fff; color: #254331; font-size: .72rem; font-weight: 600; }
+.chess-panel__offer button:first-child { border-color: #bd9a4c; background: #f5e6b5; color: #3f351e; }
+.chess-panel__offer small { color: #746a51; }
+.chess-panel__controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.chess-panel__controls button:hover:not(:disabled) { border-color: #b99a53; background: #f8f3e5; }
+.chess-panel__controls .chess-panel__resign { color: #8c3831; }
+.chess-panel__confirm { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; padding: .55rem; border: 1px solid #e2b9ae; border-radius: .6rem; background: #fff5f1; color: #713b34; font-size: .72rem; }
+.chess-panel__confirm span { flex-basis: 100%; }
+.chess-panel__history { padding: 0; overflow: hidden; }
+.chess-panel__history summary { display: flex; justify-content: space-between; gap: .5rem; padding: .8rem; color: #164832; font-size: .78rem; font-weight: 700; cursor: pointer; }
+.chess-panel__history summary span { color: #7b8777; font-size: .65rem; font-weight: 500; }
+.chess-panel__history ol { max-height: 15rem; overflow: auto; list-style: none; margin: 0; padding: 0 .8rem .7rem; }
+.chess-panel__history li { display: grid; grid-template-columns: 2rem minmax(0, 1fr) minmax(0, 1fr); gap: .4rem; padding: .36rem .15rem; border-top: 1px solid #e8ede4; color: #263b2d; font-size: .72rem; font-variant-numeric: tabular-nums; }
+.chess-panel__history li > span { color: #8a9386; }
+.chess-panel__history li > b { font-weight: 600; }
+.chess-panel__history > p { margin: 0; padding: 0 .8rem .8rem; color: #778174; font-size: .72rem; }
+.chess-result-backdrop { position: fixed; z-index: 1100; inset: 0; display: grid; place-items: center; overflow: auto; padding: 1rem; background: #081d13bd; animation: chess-backdrop-in .18s ease-out both; }
+.chess-result { position: relative; isolation: isolate; width: min(100%, 27rem); overflow: hidden; padding: 2rem 1.3rem 1.25rem; border: 1px solid #d7b24f; border-radius: 1.2rem; background: radial-gradient(circle at 50% 0%, #fff7d9 0, #fffdf7 58%); box-shadow: 0 24px 90px #020a06a3; text-align: center; animation: chess-result-in .34s cubic-bezier(.2,.85,.3,1.15) both; }
+.chess-result__close { position: absolute; z-index: 2; top: .55rem; right: .6rem; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid #e3e2d7; border-radius: 50%; background: #fff; color: #3a4a3d; font-size: 1.35rem; }
+.chess-result__confetti { position: absolute; z-index: 0; inset: 0 0 auto; height: 4rem; opacity: .58; background: radial-gradient(circle, #c59a36 0 2px, transparent 2.8px) 8% 32%/28px 24px no-repeat, radial-gradient(circle, #236544 0 2px, transparent 2.8px) 23% 74%/32px 22px no-repeat, radial-gradient(circle, #d8b752 0 2px, transparent 2.8px) 42% 18%/28px 28px no-repeat, radial-gradient(circle, #347653 0 2px, transparent 2.8px) 58% 72%/36px 24px no-repeat, radial-gradient(circle, #c59a36 0 2px, transparent 2.8px) 78% 30%/28px 26px no-repeat, radial-gradient(circle, #236544 0 2px, transparent 2.8px) 94% 70%/30px 24px no-repeat; animation: chess-confetti 2.4s ease-in-out infinite alternate; }
+.chess-result__trophy { display: block; margin: .25rem auto .35rem; color: #bd9029; font-size: 3.4rem; filter: drop-shadow(0 4px 5px #a77b2444); }
+.chess-result h2 { position: relative; z-index: 1; margin: 0; color: #155137; font: 600 clamp(1.65rem, 6vw, 2.25rem) Georgia, serif; }
+.chess-result__trophy, .chess-result__winner, .chess-result > p { position: relative; z-index: 1; }
+.chess-result__winner { margin: .45rem 0 .25rem !important; color: #916d27 !important; font-weight: 700; }
+.chess-result p { margin: .55rem 0 1.2rem; color: #5b6656; font-size: .86rem; }
+.chess-result__actions { display: flex; justify-content: center; flex-wrap: wrap; gap: .55rem; }
+.chess-result__actions > button { min-height: 2.75rem; padding: .55rem .9rem; border: 1px solid #d9dfd2; border-radius: .6rem; background: #fff; color: #284432; font-size: .78rem; font-weight: 650; }
+.chess-result__actions > .eba-games__primary { border-color: #19543b; background: linear-gradient(135deg, #176144, #0e402d); color: #fff; }
+.chess-result small { display: block; margin-top: .8rem; color: #7b8375; font-size: .68rem; }
+@keyframes chess-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes chess-result-in { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes chess-confetti { from { transform: translateY(-5px) rotate(-2deg); } to { transform: translateY(7px) rotate(2deg); } }
+@media (max-width: 550px) {
+  .chess-panel__controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chess-panel__controls button { min-height: 2.75rem; padding-inline: .35rem; font-size: .66rem; }
+  .chess-panel__history li { font-size: .68rem; }
+  .chess-result { padding-inline: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chess-result-backdrop, .chess-result, .chess-result__confetti { animation: none; }
+}

@@ -29,7 +29,7 @@ function loadRoute(stubs) {
 const employeeId = "12345678-1234-4234-8234-123456789abc";
 const targetId = "23456789-1234-4234-8234-123456789abc";
 const requestId = "34567890-1234-4234-8234-123456789abc";
-function fixture(role = "Employee", responses = {}) {
+function fixture(role = "Employee", responses = {}, planAssignees = []) {
   const calls = [];
   const client = { from: () => ({ select: () => ({ eq: async () => ({ data: [{ department: "marketing" }], error: null }) }) }), rpc: async (name, args) => {
     calls.push({ name, args });
@@ -41,7 +41,7 @@ function fixture(role = "Employee", responses = {}) {
       requireHodDashboardAccess: async () => ({ client, role, departments: ["marketing"] }),
     },
     "../period": { periodStart: (value) => value },
-    "../assignees": { loadPlanAssignees: async () => ({ ready: true, people: [] }) },
+    "../assignees": { loadPlanAssignees: async () => ({ ready: true, people: planAssignees }) },
     "../../calendar/model": { uuidPattern: /^[0-9a-f-]{36}$/i },
   });
   return { route, calls };
@@ -77,6 +77,38 @@ test("Employee and HOD plan submissions use their role-specific scoped RPCs", as
   const denied = await post(executive.route, plan);
   assert.equal(denied.status, 403);
   assert.equal(executive.calls.length, 0);
+});
+
+test("Admins can save only their Administration plan and assign tasks only to verified Admins", async () => {
+  const adminAssignee = "45678901-1234-4234-8234-123456789abc";
+  const plan = {
+    action: "save_department_plan", requestId, department: "administration", period: "week", periodStart: "2030-01-07",
+    planId: null, expectedVersion: null, title: "Administration priorities", summary: "", items: [], submit: true,
+  };
+  const admin = fixture("Admin", {}, [
+    { user_id: employeeId, display_name: "Admin author", department: "administration" },
+    { user_id: adminAssignee, display_name: "Admin colleague", department: "administration" },
+  ]);
+  assert.equal((await post(admin.route, { ...plan, items: [{ title: "Close monthly report", assignee_user_id: adminAssignee, due_date: null, status: "not_started" }] })).status, 200);
+  assert.equal(admin.calls[0].name, "admin_department_plan_save");
+  assert.equal(admin.calls[0].args.p_department, "administration");
+  assert.equal(admin.calls[0].args.p_items[0].assignee_user_id, adminAssignee);
+
+  const outsideDepartment = fixture("Admin");
+  assert.equal((await post(outsideDepartment.route, { ...plan, department: "marketing" })).status, 403);
+  assert.equal(outsideDepartment.calls.length, 0);
+
+  const ceo = fixture("CEO");
+  assert.equal((await post(ceo.route, plan)).status, 403);
+  assert.equal(ceo.calls.length, 0);
+
+  const hod = fixture("HOD");
+  assert.equal((await post(hod.route, plan)).status, 403);
+  assert.equal(hod.calls.length, 0);
+
+  const employeeAssignment = fixture("Admin", {}, [{ user_id: employeeId, display_name: "Admin author", department: "administration" }]);
+  assert.equal((await post(employeeAssignment.route, { ...plan, items: [{ title: "Unsupported target", assignee_user_id: targetId, status: "not_started" }] })).status, 400);
+  assert.equal(employeeAssignment.calls.length, 0);
 });
 
 test("Projects API returns only the scoped RPC list and eligible colleague directory", async () => {

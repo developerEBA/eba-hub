@@ -15,6 +15,10 @@ const eslintConfig = defineConfig([
     // Default ignores of eslint-config-next:
     ".next/**",
     ".next-webpack/**",
+    ".next-sidebar-test/**",
+    ".next-sidebar-preview/**",
+    ".next-sidebar-*/**",
+    ".next-*/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

@@ -6,7 +6,7 @@ import { gameCatalog, uuidPattern, type GameId } from "./catalog";
 import { GameArt } from "./game-art";
 import { GameRoomClient } from "./room";
 import { Sudoku } from "./sudoku";
-import { GameInvitations, LoungeWelcome, PersonalGameRecord } from "./lounge-overview";
+import { LoungeWelcome, PersonalGameRecord } from "./lounge-overview";
 import type { loadLounge } from "./server";
 
 type LoungeData = Awaited<ReturnType<typeof loadLounge>>;
@@ -45,9 +45,7 @@ export function GamesLounge({
     [pending, setPending] = useState(false),
     [filter, setFilter] = useState<string>(initialFilter),
     [selectedMembers, setSelectedMembers] = useState<string[]>([]),
-    [memberSearch, setMemberSearch] = useState(""),
-    [refreshPending, setRefreshPending] = useState(false),
-    [lobbyLoadError, setLobbyLoadError] = useState(false);
+    [memberSearch, setMemberSearch] = useState("");
   const busy = useRef(false),
     refreshing = useRef(false);
   const hasOutgoingPendingChallenge = data.challenges?.some(
@@ -60,19 +58,15 @@ export function GamesLounge({
   const refresh = useCallback(async () => {
     if (refreshing.current) return;
     refreshing.current = true;
-    setRefreshPending(true);
     try {
       const response = await fetch("/dashboard/games/api", { cache: "no-store" });
       if (!response.ok) throw new Error("Unable to refresh the lobby.");
       const value = await response.json();
       setData(value);
-      setLobbyLoadError(false);
     } catch {
-      setLobbyLoadError(true);
       setError("Unable to refresh the lobby. Check your connection.");
     } finally {
       refreshing.current = false;
-      setRefreshPending(false);
     }
   }, []);
   useEffect(() => {
@@ -185,29 +179,10 @@ export function GamesLounge({
           </h1>
         </div>
       </header>
-      <GameInvitations
-        challenges={data.challenges ?? []}
-        userId={userId}
-        onChanged={() => void refresh()}
-        error={Boolean(data.challengeError || data.invitesError || lobbyLoadError)}
-        retrying={refreshPending}
-        onRetry={() => void refresh()}
-      />
       <div className="lounge-intro">
         <LoungeWelcome />
         <PersonalGameRecord />
       </div>
-      {data.error && (
-        <p className="lounge-notice" role="status">
-          {data.error} Solo Sudoku is ready to play.
-        </p>
-      )}
-      {error && (
-        <p className="lounge-notice" role="alert">
-          {error}
-        </p>
-      )}
-      {notice && <p role="status">{notice}</p>}
       <section aria-labelledby="lounge-library-title">
         <div className="lounge-section-heading">
           <h2 id="lounge-library-title">Choose your next move.</h2>
@@ -274,6 +249,9 @@ export function GamesLounge({
             })}
         </div>
       </section>
+      {data.error && <p className="lounge-notice" role="status">{data.error} Solo Sudoku is ready to play.</p>}
+      {error && !create && <p className="lounge-notice" role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
       {create && (
         <dialog
           ref={createDialog}

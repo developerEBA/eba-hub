@@ -110,7 +110,7 @@ test("HOD overview separates personal and received tasks and counts unique activ
   const overview = read("src", "app", "dashboard", "page.tsx");
   const openTasks = read("supabase", "migrations", "20261218000200_task_assignment_completion_updates.sql");
   const hodMigration = read("supabase", "migrations", "20261218000400_hod_overview_scopes.sql");
-  assert.match(overview, /loadActiveAssignedProjects\(client, userId\)/);
+  assert.match(overview, /loadActiveAssignedProjects\(client, userId, "HOD"\)/);
   const { ownHodTasks, receivedHodTasks } = loadModule(path.join(root, "src/app/dashboard/hod-overview-model.ts"));
   const task = (task_id, record_type, assigned_by_user_id, status = "in_progress", is_assignee = true, assigned_by_role = "hod") => ({
     task_id, record_type, assigned_by_user_id, status, is_assignee, assigned_by_role, title: task_id, due_date: null, assigned_by_name: "", can_update: true,

@@ -18,6 +18,7 @@ const departments = [
   ["communications", "Communications"],
   ["events", "Events"],
   ["marketing", "Marketing"],
+  ["administration", "Administration"],
 ] as const;
 
 const periods = ["week", "month", "year"] as const;
@@ -83,12 +84,12 @@ function EmployeeDepartmentPlans({ department, departmentLabel, departments: ass
   </section>;
 }
 
-function PlanCard({ plan, userId, role, editor = false, assignees = [], assigneesReady = false, submitters = {} }: { plan: Plan; userId: string; role: "HOD" | "Employee"; editor?: boolean; assignees?: Awaited<ReturnType<typeof loadPlanAssignees>>["people"]; assigneesReady?: boolean; submitters?: Record<string, PlanSubmitter> }) {
+function PlanCard({ plan, userId, role, editor = false, assignees = [], assigneesReady = false, submitters = {} }: { plan: Plan; userId: string; role: "HOD" | "Employee" | "Admin"; editor?: boolean; assignees?: Awaited<ReturnType<typeof loadPlanAssignees>>["people"]; assigneesReady?: boolean; submitters?: Record<string, PlanSubmitter> }) {
   if (plan.status === "submitted") return <SubmittedDepartmentPlans plans={[plan]} submitters={submitters} />;
   return <article className="eba-plans__card">
     <div className="eba-plans__card-heading"><div><p className="eba-plans__eyebrow">Your draft</p><h3>{plan.title}</h3></div><span className="eba-plans__status">Draft</span></div>
     {plan.summary && <p className="eba-plans__summary">{plan.summary}</p>}
-    {plan.department_plan_items?.length ? <ul className="eba-plans__items">{plan.department_plan_items.map((item) => <li key={item.id}><strong>{item.title}</strong><span>{item.owner} · {item.due_date ?? "No due date"} · {taskStatusLabel(item.status)}</span>{item.completed_at && <small>HOD-reported plan completion evidence recorded {item.completed_at.slice(0, 10)} by {item.completed_by ?? "unknown"}. Not independently verified.</small>}{item.department_plan_item_completion_events?.length ? <small>Employee-reported completion: {item.department_plan_item_completion_events.at(-1)?.reported_at.slice(0, 10)}.</small> : null}</li>)}</ul> : <p>No work items yet.</p>}
+    {plan.department_plan_items?.length ? <ul className="eba-plans__items">{plan.department_plan_items.map((item) => <li key={item.id}><strong>{item.title}</strong><span>{item.owner} · {item.due_date ?? "No due date"} · {taskStatusLabel(item.status)}</span>{item.completed_at && <small>Plan-author-reported completion evidence recorded {item.completed_at.slice(0, 10)} by {item.completed_by ?? "unknown"}. Not independently verified.</small>}{item.department_plan_item_completion_events?.length ? <small>Employee-reported completion: {item.department_plan_item_completion_events.at(-1)?.reported_at.slice(0, 10)}.</small> : null}</li>)}</ul> : <p>No work items yet.</p>}
     {plan.department_plan_attachments?.length ? <ul className="eba-plans__items">{plan.department_plan_attachments.map((attachment) => <li key={attachment.id}><a href={`/dashboard/projects/attachments/${attachment.id}`}>{attachment.filename}</a></li>)}</ul> : null}
     {editor && plan.created_by === userId && <HodPlanEditor department={plan.department} period={plan.period_kind} periodStart={plan.period_start} existing={plan} assignees={assignees} assigneesReady={assigneesReady} role={role} userId={userId} />}
   </article>;
@@ -280,6 +281,14 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
     .order("filename", { referencedTable: "department_plan_attachments" })
     .returns<Plan[]>();
   const submittedPlans = selectedPlans ?? [];
+  const adminOwnPlanQuery = role === "Admin" && department === "administration"
+    ? client.from("department_plans")
+      .select("id,title,summary,department,period_kind,period_start,status,version,created_by,submitted_by,department_plan_items(id,title,owner,assignee_user_id,due_date,status,completed_at,completed_by,department_plan_item_completion_events(employee_id,reported_at)),department_plan_attachments(id,filename)")
+      .eq("department", "administration").eq("period_kind", period).eq("period_start", start).eq("created_by", user.id).maybeSingle<Plan>()
+    : Promise.resolve({ data: null, error: null });
+  const [adminOwnPlanResult, adminAssignees] = role === "Admin" && department === "administration"
+    ? await Promise.all([adminOwnPlanQuery, loadPlanAssignees(["administration"], true)])
+    : [{ data: null, error: null }, { ready: false, people: [] }];
   const submitters = await loadPlanSubmitters(submittedPlans.map((plan) => plan.submitted_by ?? ""));
 
   return (
@@ -330,6 +339,11 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
         </div>
         <p className="eba-project-period">{periodLabel(period, start)}</p>
         {error ? <p role="alert">Department plans could not be loaded.</p> : submittedPlans.length ? <SubmittedDepartmentPlans plans={submittedPlans} submitters={submitters} /> : <div className="eba-project-plan-empty"><p>No submitted plans for {label} in this period.</p></div>}
+        {role === "Admin" && department === "administration" && !adminOwnPlanResult.error && !submittedPlans.some((plan) => plan.created_by === user.id) && <>
+          {adminOwnPlanResult.data?.status === "draft" ? <PlanCard plan={adminOwnPlanResult.data} userId={user.id} role="Admin" editor assignees={adminAssignees.people} assigneesReady={adminAssignees.ready} submitters={submitters} /> :
+            !adminOwnPlanResult.data ? <div className="eba-project-plan-empty"><p>No Administration plan from you for this period yet.</p><HodPlanEditor department="administration" period={period} periodStart={start} existing={null} assignees={adminAssignees.people} assigneesReady={adminAssignees.ready} role="Admin" userId={user.id} /></div> : null}
+        </>}
+        {role === "Admin" && department === "administration" && adminOwnPlanResult.error ? <p role="alert">Your Administration draft could not be loaded.</p> : null}
       </section>
       </ProjectsFrame></DashboardShell>
   );
