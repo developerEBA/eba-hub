@@ -137,6 +137,8 @@ test('Department UI uses authorized database rooms and labels private/archive st
   assert.match(page, /room_type,department,archived_at/);
   assert.match(page, /room_type === "department"/);
   assert.match(page, /Private department room/);
+  assert.doesNotMatch(page, /<small>Private department room<\/small>/);
+  assert.doesNotMatch(page, /Shared and assigned department rooms|Conversations and teammates/);
   assert.match(page, /Archived shared history/);
   assert.match(page, /<h1 id="connect-title">Messages<\/h1>/);
   assert.match(page, /<h2 id="connect-direct">Direct Messages<\/h2>/);

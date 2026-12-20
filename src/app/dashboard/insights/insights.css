@@ -1,15 +1,15 @@
 .eba-dashboard-backdrop:has(.eba-dashboard[data-section="insights"]) {
-  background: #f7f8f2;
+  background: var(--eba-theme-page, #061e17);
 }
 .eba-dashboard-backdrop:has(.eba-dashboard[data-section="insights"]) .eba-dashboard-galaxy {
   display: none;
 }
 .eba-dashboard[data-section="insights"] {
-  --recognition-green: #073d2e;
-  --recognition-rule: #e7e1d7;
-  --recognition-muted: #71807c;
-  background: #f7f8f2;
-  color: #15372c;
+  --recognition-green: var(--eba-brand-forest, #061e17);
+  --recognition-rule: var(--eba-theme-border, #dde6df);
+  --recognition-muted: var(--eba-theme-secondary, #486052);
+  background: var(--eba-theme-page, #061e17);
+  color: var(--eba-theme-text, #14261e);
   font-family: var(--font-geist-sans), Arial, sans-serif;
 }
 .eba-dashboard[data-section="insights"] .eba-dashboard__sidebar {
@@ -34,7 +34,7 @@
   padding: clamp(1rem, 2.5vw, 2.25rem);
 }
 .eba-dashboard[data-section="insights"] .eba-dashboard__workspace {
-  background: #f7f8f2;
+  background: var(--eba-theme-page, #061e17);
 }
 .eba-dashboard[data-section="insights"] .eba-recognition {
   display: grid;
@@ -49,6 +49,7 @@
   gap: 1.5rem;
   padding-bottom: 0.1rem;
 }
+.recognition-page-heading > div { min-width: 0; }
 .eba-recognition .recognition-kicker {
   font-size: 0.7rem;
   font-weight: 600;
@@ -184,7 +185,7 @@
 .recognition-workspace__columns {
   display: grid;
   grid-template-columns: minmax(12rem, 0.8fr) minmax(17rem, 1.5fr) minmax(19rem, 1.15fr);
-  min-height: 47rem;
+  min-height: 0;
 }
 .recognition-roster {
   min-width: 0;
@@ -622,7 +623,7 @@
 }
 .period-recognition__grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 .period-recognition__card,
@@ -846,4 +847,47 @@
   .period-recognition__tabs a {
     padding: 0.48rem 0.85rem;
   }
+}
+
+/* Recognition uses the shared EBA palette and readable surfaces in every mode. */
+.eba-dashboard[data-section="insights"] {
+  --recognition-surface: var(--eba-theme-panel, #fff);
+  --recognition-surface-raised: var(--eba-theme-panel-raised, #f7f8f2);
+  --recognition-ink: var(--eba-theme-text, #14261e);
+  --recognition-muted: var(--eba-theme-secondary, #486052);
+  --recognition-rule: var(--eba-theme-border, #dde6df);
+}
+.eba-dashboard[data-section="insights"] .eba-dashboard__main { color: var(--recognition-ink); }
+.eba-dashboard[data-section="insights"] :is(.recognition-week, .recognition-winner, .recognition-workspace, .recognition-review, .period-recognition__ballot-totals, .period-recognition__card, .period-recognition__activity, .period-recognition__criteria-draft, .period-recognition__public-results, .best-department) {
+  background: var(--recognition-surface);
+  color: var(--recognition-ink);
+  border-color: var(--recognition-rule);
+}
+.eba-dashboard[data-section="insights"] :is(.recognition-evidence dl > div, .recognition-support, .recognition-choices label, .recognition-submitted, .period-recognition__result, .period-recognition__evidence li, .period-recognition__reviews article, .period-recognition__choice, .period-recognition__candidate-list label, .period-recognition__empty, .best-department__criteria, .best-department__form, .best-department__results, .best-department__nominations > li, .best-department__results li, .best-department__selection, .best-department__publish) {
+  background: var(--recognition-surface-raised);
+  color: var(--recognition-ink);
+  border-color: var(--recognition-rule);
+}
+.eba-dashboard[data-section="insights"] :is(.recognition-page-heading h1, .period-recognition > header h2, .period-recognition__activity h2, .period-recognition__section-title, .recognition-evidence__empty h2) { color: var(--recognition-ink); }
+.eba-dashboard[data-section="insights"] :is(.recognition-kicker, .recognition-subtitle, .recognition-week span, .recognition-week div a, .recognition-winner__label p, .recognition-winner__result, .recognition-roster__search p, .recognition-review__heading p, .recognition-review > p, .period-recognition__activity small, .period-recognition__result p, .period-recognition__criteria-draft p, .period-recognition__criteria-draft li, .period-recognition__public-results li p, .best-department__criteria p, .best-department__criteria li, .best-department__period-label, .best-department__results p, .best-department__nominations li > p) { color: var(--recognition-muted); }
+.eba-dashboard[data-section="insights"] :is(.recognition-roster__search input, .recognition-assessments textarea, .period-recognition__review-form textarea, .period-recognition__publish textarea, .period-recognition__add textarea, .period-recognition__add input, .best-department select, .best-department input, .best-department textarea) {
+  background: var(--eba-theme-input, #fff);
+  color: var(--recognition-ink);
+  border-color: var(--recognition-rule);
+}
+.eba-dashboard[data-section="insights"] .period-recognition__tabs a[aria-current="page"],
+.eba-dashboard[data-section="insights"] .period-recognition__card button,
+.eba-dashboard[data-section="insights"] .recognition-review .eba-recognition__form button[type="submit"],
+.eba-dashboard[data-section="insights"] .best-department button { background: #146c43; border-color: #146c43; color: #fff; }
+.eba-dashboard[data-section="insights"] :is(.period-recognition__notice, .period-recognition__privacy) { background: var(--recognition-surface-raised); color: var(--recognition-ink); }
+.eba-dashboard[data-section="insights"] .period-recognition__ballot-totals { padding: .85rem 1rem; border: 1px solid var(--recognition-rule); border-radius: .75rem; }
+.eba-dashboard[data-section="insights"] .period-recognition__ballot-totals h3 { font-size: .88rem; }
+.eba-dashboard[data-section="insights"] .period-recognition__activity { min-height: 0; }
+.eba-dashboard[data-section="insights"] :is(.recognition-workspace, .period-recognition__card, .period-recognition__activity, .best-department) { border-radius: .85rem; box-shadow: none; }
+[data-theme="dark"] .eba-dashboard[data-section="insights"] {
+  --recognition-surface: var(--eba-theme-panel);
+  --recognition-surface-raised: var(--eba-theme-panel-raised);
+  --recognition-ink: var(--eba-theme-text);
+  --recognition-muted: var(--eba-theme-secondary);
+  --recognition-rule: var(--eba-theme-border);
 }

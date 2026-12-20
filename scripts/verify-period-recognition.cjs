@@ -209,12 +209,12 @@ test('isolated PostgreSQL integration executes the validated Most Improved CHECK
   }
 });
 
-test('read-only activity limitation documents missing contribution identity and completion timestamps', () => {
+test('Recognition keeps unavailable activity summaries concise', () => {
   const sql = source('supabase/migrations/20261106000100_department_plans.sql');
   const page = source('src/app/dashboard/insights/page.tsx');
   assert.match(sql,/owner text not null/); assert.doesNotMatch(sql,/completed_at|completed_by|contributor_id/);
-  assert.match(page,/Activity statistics will be available when work tracking is connected/);
-  assert.match(page,/Historical plan items have free-text owners and no verified contributor IDs or completion\s+timestamps/);
+  assert.match(page,/Work activity summaries aren’t available yet/);
+  assert.doesNotMatch(page,/Historical plan items have free-text owners/);
 });
 
 test('Overview and active recognition workflow show only Employee of the Month', () => {

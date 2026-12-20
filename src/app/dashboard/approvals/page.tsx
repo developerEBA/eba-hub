@@ -147,7 +147,7 @@ async function ProtectedApprovals({ searchParams }: { searchParams: Promise<Quer
   const href = (id: string) => ({ pathname: route, query: { ...baseQuery(tab, search, type), page, request: id } });
   const pageHref = (n: number) => ({ pathname: route, query: { ...baseQuery(tab, search, type), page: n } });
   return <DashboardShell role={role} section="approvals"><section className="eba-approvals" aria-labelledby="approvals-title">
-    <header className="eba-approvals__heading"><div><p className="eba-approvals__eyebrow">Review workspace</p><h1 id="approvals-title">Approvals</h1></div></header>
+    <header className="eba-approvals__heading"><div><h1 id="approvals-title">Approvals</h1></div></header>
     <RequestTabs counts={counts} tab={tab} search={search} type={type} />
     <form action={route} className="eba-approvals__filter"><input type="hidden" name="tab" value={tab} /><label htmlFor="approval-search">Search title</label><input id="approval-search" name="q" type="search" maxLength={100} defaultValue={search} placeholder="Find a request" />
       <label className="sr-only" htmlFor="approval-type">Request type</label><select id="approval-type" name="type" defaultValue={type}><option value="">All request types</option>{Object.entries(approvalTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><button type="submit">Apply filters</button>

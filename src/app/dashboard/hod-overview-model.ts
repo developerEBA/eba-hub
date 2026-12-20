@@ -3,8 +3,8 @@ import { todayFocusAssignedTasks, type FocusTask } from "./today-focus-model";
 export type HODOverviewTask = FocusTask & { is_assignee?: boolean };
 export type HODAttentionTask = FocusTask & { assigned_by_role?: string };
 
-export function assignedHodTasks(rows: HODOverviewTask[]) {
-  return todayFocusAssignedTasks(rows);
+export function assignedHodTasks(rows: HODOverviewTask[], userId?: string) {
+  return todayFocusAssignedTasks(rows, userId);
 }
 
 export function ownHodTasks(rows: HODOverviewTask[], userId: string) {

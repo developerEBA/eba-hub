@@ -41,3 +41,9 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 /.next-webpack/
+# generated Next.js output
+.next/
+.next-validation/
+.next-validation-*/
+out/
+node_modules/

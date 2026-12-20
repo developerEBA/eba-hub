@@ -44,6 +44,8 @@ test("Admin-assigned submitted plan work remains available to Overview and Activ
   const tasks = read("supabase/migrations/20261218000200_task_assignment_completion_updates.sql");
   assert.match(overview, /client\.rpc\("employee_project_list"\)/);
   assert.match(overview, /client\.rpc\("employee_overview_open_tasks"\)/);
+  assert.match(overview, /todayFocusAssignedTasks\(taskRows, user\.id\)/);
+  assert.match(overview, /label: "Open Tasks",[\s\S]*?priorityTasks\.filter\(\(task\) => task\.status !== "completed"\)\.length/);
   assert.match(activeProjects, /department_plan_items\.assignee_user_id", userId/);
   assert.match(activeProjects, /department_plan_items\.status", \["not_started", "in_progress", "blocked"\]/);
   assert.match(tasks, /actor_role in\('ceo','admin'\)/);

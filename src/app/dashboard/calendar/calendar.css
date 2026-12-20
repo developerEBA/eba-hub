@@ -790,3 +790,189 @@
   .cal-agenda .cal-meet__join { min-height:2rem; }
 }
 .cal-personal{margin:1rem 0 1.5rem;padding:1rem;border:1px solid #dbe4ec;border-radius:14px;background:#fff}.cal-personal>header{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}.cal-personal h2{margin:0;font-size:1rem}.cal-personal p{margin:.35rem 0;color:#65758a;font-size:.85rem}.cal-personal form,.cal-personal>div{display:flex;align-items:end;gap:.65rem;flex-wrap:wrap;margin:.75rem 0}.cal-personal label{display:grid;gap:.3rem;font-size:.8rem;color:#43536a}.cal-personal input,.cal-personal textarea{min-width:10rem;padding:.5rem;border:1px solid #ccd7e2;border-radius:8px;font:inherit}.cal-personal textarea{width:min(100%,44rem)}.cal-personal ul{list-style:none;padding:0;margin:.5rem 0}.cal-personal li{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.65rem 0;border-top:1px solid #e8edf2}.cal-personal li>div:first-child{display:grid;gap:.2rem}.cal-personal li span{font-size:.8rem;color:#66768a}.cal-personal li>div:last-child{display:flex;gap:.4rem}.cal-personal button{border:1px solid #cbd5e1;border-radius:8px;background:#fff;padding:.4rem .65rem;color:#17365d;cursor:pointer}.cal-personal button:focus-visible,.cal-personal input:focus-visible,.cal-personal textarea:focus-visible{outline:3px solid #4aa3df;outline-offset:2px}@media(max-width:650px){.cal-personal>header{display:grid}.cal-personal form{align-items:stretch}.cal-personal label,.cal-personal input{width:100%}.cal-personal li{align-items:flex-start;flex-direction:column}.cal-personal li form{width:100%}}
+
+/* Dark Calendar surfaces follow the shared dashboard theme tokens. */
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .eba-calendar {
+  --cal-ink: var(--eba-theme-text);
+  --cal-muted: var(--eba-theme-secondary);
+  --cal-line: var(--eba-theme-border);
+  --cal-paper: var(--eba-theme-panel);
+  color: var(--eba-theme-text);
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
+  .cal-heading h1, .cal-range h2, .cal-toolbar__range,
+  .cal-day > header > span, .cal-day > header > strong,
+  .cal-meeting, .cal-meeting__time, .cal-meeting > strong,
+  .cal-agenda__day > h2, .cal-agenda__day > h2 span,
+  .cal-dialog, .cal-dialog h2, .cal-field, .cal-field > span,
+  .cal-attendees, .cal-attendees legend, .cal-attendees label,
+  .cal-departments, .cal-departments summary, .cal-details,
+  .cal-details dt, .cal-details dd, .cal-personal,
+  .cal-personal h2, .cal-personal label, .cal-personal strong
+) { color: var(--eba-theme-text) !important; }
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
+  .cal-week, .cal-day, .cal-dialog, .cal-details, .cal-cancel, .cal-scope,
+  .cal-empty, .cal-upcoming,
+  .cal-attendees, .cal-required-participants, .cal-required-participants li,
+  .cal-departments, .cal-departments fieldset, .cal-personal,
+  .cal-personal form, .cal-personal li
+) {
+  background-color: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
+  .cal-day > header, .cal-date-tile, .cal-agenda__day[data-today="true"],
+  .cal-details dl > div, .cal-required-participants li,
+  .cal-personal input, .cal-personal textarea,
+  .cal-personal button:not(.cal-primary)
+) {
+  background-color: var(--eba-theme-panel-raised) !important;
+  border-color: var(--eba-theme-border) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
+  .cal-toolbar, .cal-agenda__day, .cal-form__footer,
+  .cal-details footer, .cal-cancel footer, .cal-day
+) { border-color: var(--eba-theme-border) !important; }
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-day[data-today="true"] > header {
+  background-color: color-mix(in srgb, var(--eba-theme-accent) 16%, var(--eba-theme-panel)) !important;
+  box-shadow: inset 0 3px var(--eba-theme-accent);
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-day[data-today="true"] > header > strong,
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-day[data-today="true"] > header small,
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-agenda__day[data-today="true"] > h2 small {
+  color: var(--eba-theme-accent) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-meeting-wrap {
+  background-color: color-mix(in srgb, var(--eba-theme-primary) 18%, var(--eba-theme-panel)) !important;
+  border-color: var(--eba-theme-border) !important;
+  border-left-color: var(--eba-theme-primary) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-meeting:hover {
+  background-color: var(--eba-theme-panel-raised) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
+  .cal-empty p, .cal-readonly, .cal-details__agenda
+) { color: var(--eba-theme-secondary) !important; }
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-upcoming > article {
+  border-color: var(--eba-theme-border) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-upcoming .cal-meeting:hover {
+  background-color: var(--eba-theme-panel-raised) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
+  .cal-meeting__time, .cal-meeting > span:not(.cal-meeting__time), .cal-meeting > small,
+  .cal-agenda__day > h2 small, .cal-count, .cal-timezone, .cal-footer,
+  .cal-field small, .cal-attendees label small, .cal-required-participants li small,
+  .cal-departments label small, .cal-departments p, .cal-dialog__header p,
+  .cal-details dd small, .cal-personal p, .cal-personal li span
+) { color: var(--eba-theme-secondary) !important; }
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
+  .cal-control, .cal-arrow, .cal-refresh, .cal-upcoming-link, .cal-layout-tabs,
+  .cal-layout-tabs button, .cal-toolbar nav, .cal-toolbar nav button,
+  .cal-dialog__header > button, .cal-form__footer > button:not(.cal-primary),
+  .cal-details button:not(.cal-danger), .cal-cancel footer > button:not(.cal-danger),
+  .cal-personal button:not(.cal-primary)
+) {
+  background-color: var(--eba-theme-panel-raised) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
+  .cal-control[aria-pressed="true"], .cal-layout-tabs button[aria-pressed="true"],
+  .cal-toolbar nav button[aria-pressed="true"], .cal-upcoming-link[aria-pressed="true"]
+) {
+  background-color: var(--eba-theme-accent) !important;
+  border-color: var(--eba-theme-accent) !important;
+  color: var(--eba-brand-forest) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(.cal-primary, .cal-meet__retry) {
+  background-color: var(--eba-theme-primary) !important;
+  border-color: var(--eba-theme-primary) !important;
+  color: #fff !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(.cal-primary, .cal-meet__retry):hover:not(:disabled) {
+  background-color: var(--eba-brand-forest) !important;
+  border-color: var(--eba-brand-forest) !important;
+  color: var(--eba-theme-accent) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
+  .cal-toolbar button, .cal-dialog button, .cal-details button,
+  .cal-personal button, .cal-end-confirm button
+):focus-visible {
+  outline: 3px solid var(--eba-theme-accent) !important;
+  outline-offset: 2px;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
+  .cal-field input, .cal-field textarea, .cal-field select,
+  .cal-personal input, .cal-personal textarea
+) {
+  background-color: var(--eba-theme-input) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+  color-scheme: dark;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(.cal-empty-inline, .cal-loading) {
+  background-color: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-secondary) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(.cal-alert, .cal-meet__warning) {
+  background-color: #5b421d !important;
+  border-color: #9b7430 !important;
+  color: #F5DEA0 !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-notice {
+  background-color: #164b35 !important;
+  border-color: #387a59 !important;
+  color: #D8F1DC !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(.cal-danger-link, .cal-danger) {
+  background-color: #5a2825 !important;
+  border-color: #a34f47 !important;
+  color: #FFD8D1 !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-danger-link:hover:not(:disabled) {
+  background-color: #6b302c !important;
+  border-color: #c16b60 !important;
+  color: #fff !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-meet__badge {
+  background-color: var(--eba-theme-accent) !important;
+  border-color: var(--eba-theme-accent) !important;
+  color: var(--eba-brand-forest) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-meet__badge[data-ready="true"] {
+  background-color: var(--eba-theme-primary) !important;
+  border-color: var(--eba-theme-primary) !important;
+  color: #fff !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-meet__badge[data-ended="true"] {
+  background-color: var(--eba-theme-panel-raised) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-secondary) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
+  .cal-meet__recording, .cal-meet__window, .cal-meet__refresh
+) { color: var(--eba-theme-secondary) !important; }
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-meet__refresh {
+  background-color: var(--eba-theme-panel-raised) !important;
+  border-color: var(--eba-theme-border) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-meet__join {
+  background-color: var(--eba-theme-accent) !important;
+  border-color: var(--eba-theme-accent) !important;
+  color: var(--eba-brand-forest) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(.cal-meet__join, .cal-meet__refresh):disabled {
+  background-color: var(--eba-theme-panel-raised) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-secondary) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-end-confirm {
+  background-color: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(.cal-end-confirm, .cal-dialog)::backdrop {
+  background-color: rgb(6 30 23 / 82%);
+}

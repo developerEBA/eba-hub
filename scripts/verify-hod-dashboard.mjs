@@ -123,7 +123,8 @@ test("HOD overview separates personal and received tasks and counts unique activ
     task("self", "employee_task", "hod-me"), task("done", "employee_task", "admin", "completed"),
     task("unknown", "employee_task", "legacy", "in_progress", true, "former_staff"),
   ], "hod-me").map(row => row.task_id), ["ceo", "peer"]);
-  assert.match(overview, /No unfinished work assigned to you by management/);
+  assert.match(overview, /<OverviewPriorityWork userId=\{userId\} tasks=\{priorityTasks\}/);
+  assert.doesNotMatch(overview, /title="Needs Attention"|OverviewMyTasks/);
   assert.match(openTasks, /t\.assignee_user_id=person and t\.status<>'completed' and t\.assigned_by is distinct from person/);
   assert.doesNotMatch(hodMigration, /employee_overview_open_tasks\(\)'::regprocedure/);
 });

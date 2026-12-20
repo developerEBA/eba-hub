@@ -36,8 +36,7 @@ const navigationHelp: Record<DashboardSection, string> = {
   announcements:
     "Manage announcements and open recipient history. Drafts and author-only actions keep their access rules.",
   clients: "Browse the client workspace and its protected records.",
-  insights:
-    "Review monthly Employee of the Month, Best Teamwork and Most Improved Employee awards. CEO and Admin nominate and review independently; reviews stay private until both submit and agree. Only an active CEO can publish. Activity statistics are unavailable until work tracking records verified contributors and completion dates.",
+  insights: "See published awards and current recognition activity.",
   games: "Open the workspace games area.",
   "employee-requests": "Submit your own request and track its saved status and review feedback.",
   settings:
@@ -433,7 +432,7 @@ export function EbaAssistant({ role, employeeCalendarAvailable = false }: { role
                 <li>Approvals shows your submissions and authorized review feedback. Management review queues are not available here.</li>
                 {employeeCalendarAvailable && <li>Calendar shows meetings where you are an explicit participant. Join eligibility is checked again by Calendar.</li>}
                 <li>Settings contains your own profile and account controls. Staff management and Google connection controls are not available.</li>
-                <li>This helper is read-only and does not change records or send messages.</li>
+                <li>This helper can’t change records or send messages.</li>
               </ul> : <ul className="eba-assistant__help">
                 <li>
                   {role === "HOD"
@@ -452,16 +451,14 @@ export function EbaAssistant({ role, employeeCalendarAvailable = false }: { role
                   dated before-and-after evidence within that month.
                 </li>
                 <li>
-                  Activity statistics are unavailable because work tracking does not record verified
-                  contributors or completion dates.
+                  Work activity summaries aren’t available yet.
                 </li>
                 <li>
                   Calendar meetings are shown only when visible to your account. Join eligibility is
                   rechecked by Calendar.
                 </li>
                 <li>
-                  This helper is read-only. It does not change records, read private chats or send
-                  email.
+                  It can’t change records, read private chats or send email.
                 </li>
               </ul>
               }

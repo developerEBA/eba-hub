@@ -112,7 +112,7 @@ export function TodayFocus({
   };
 
   return <section className="eba-overview__focus eba-today-focus" aria-labelledby="todays-focus">
-    <header className="eba-today-focus__header"><div><h2 id="todays-focus">Today’s Focus</h2><p>{dateLabel(today)} · Africa/Lagos</p></div><Link href="#overview-my-tasks">View today’s work</Link></header>
+    <header className="eba-today-focus__header"><div><h2 id="todays-focus">Today’s Focus</h2><p>{dateLabel(today)} · Africa/Lagos</p></div><Link href="#overview-priority-work">View today’s work</Link></header>
     {entries.length ? <ul className="eba-today-focus__entries">{entries.map((entry) => entry.kind === "meeting" ? (() => {
       const meeting = entry.meeting;
       const join = meetPresentation(meeting, now);

@@ -6,6 +6,25 @@
 .eba-dashboard {
   --eba-gold: #ffcf59;
   --eba-ivory: #fff5e4;
+  --eba-brand-forest: #061E17;
+  --eba-brand-deep: #203B32;
+  --eba-brand-primary: #146C43;
+  --eba-brand-gold: #E9C574;
+  --eba-text-primary: #14261e;
+  --eba-text-muted: #486052;
+  --eba-border-subtle: #dde6df;
+  --eba-surface-background: #fff;
+  --eba-surface-foreground: #15372a;
+  --eba-surface-muted: #486052;
+  --eba-theme-page: #f5f7f5;
+  --eba-theme-panel: #fff;
+  --eba-theme-panel-raised: #f5f7f5;
+  --eba-theme-input: #fff;
+  --eba-theme-text: #14261e;
+  --eba-theme-secondary: #486052;
+  --eba-theme-accent: #E9C574;
+  --eba-theme-primary: #146C43;
+  --eba-theme-border: #dde6df;
   display: grid;
   grid-template-columns: 13.75rem minmax(0, 1fr);
   min-height: 100svh;
@@ -126,6 +145,7 @@
 
 .eba-dashboard__main {
   padding: clamp(0.75rem, 2vw, 1.5rem);
+  color: var(--eba-text-primary);
 }
 
 .eba-dashboard__masthead {
@@ -933,6 +953,7 @@
 
 .eba-overview__grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
 }
 
 .eba-overview__tile,
@@ -950,6 +971,7 @@
   height: 5.625rem;
   padding: 0.45rem 0.9rem;
   background: #eef3ef;
+  color: #15372a;
   box-shadow: 0 4px 12px rgb(15 48 33 / 8%);
 }
 
@@ -972,6 +994,7 @@
   font-size: 0.875rem;
   font-weight: 700;
   line-height: 1.2;
+  color: inherit;
 }
 
 .eba-overview__tile p,
@@ -1002,10 +1025,11 @@
 .eba-overview__card {
   display: grid;
   align-content: start;
-  gap: 0.625rem;
-  min-height: 10rem;
-  padding: 1rem;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0.8rem;
   background: white;
+  color: #15372a;
 }
 
 .eba-overview__card > header {
@@ -1019,6 +1043,7 @@
 .eba-overview__card h2,
 .eba-overview__card h3 {
   font-weight: 700;
+  color: inherit;
 }
 
 .eba-overview__card h3,
@@ -1051,6 +1076,10 @@
 }
 
 .eba-overview__card[data-featured="true"] p { color: #e2eadf; }
+
+.overview-priority-work .overview-my-tasks__progress-copy { color: var(--eba-text-muted); }
+.overview-priority-work .overview-my-tasks__list > li { padding-block: .32rem; }
+.overview-priority-work__notice { margin: 0; font-size: .72rem; }
 
 .eba-overview__module h1 {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
@@ -2497,9 +2526,11 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-client-management__form button { justify-self: start; }
 .eba-client-management__form p { overflow-wrap: anywhere; }
 .eba-client-workspace {
-  --client-ink: #113b30;
-  --client-rule: #d8e1da;
-  --client-gold: #d7a835;
+  --client-ink: var(--eba-text-primary, #113b30);
+  --client-rule: var(--eba-border-subtle, #d8e1da);
+  --client-gold: var(--eba-brand-gold, #d7a835);
+  --client-surface: var(--eba-surface-background, #fff);
+  --client-muted: var(--eba-text-muted, #52665a);
   max-width: 94rem;
   width: 100%;
   gap: 1.5rem;
@@ -2517,9 +2548,9 @@ button.eba-connect__person:hover { text-decoration: underline; }
   min-width: 0;
   border: 1px solid var(--client-rule);
   border-radius: .9rem;
-  background: #fff;
+  background: var(--client-surface);
 }
-.eba-client-workspace__roster { min-height: 14rem; }
+.eba-client-workspace__roster { min-height: 10rem; }
 .eba-client-workspace__roster .eba-client-workspace__roster-title {
   padding: 1rem 1rem 0;
   font: 700 1rem/1.25 system-ui, sans-serif;
@@ -2534,7 +2565,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-client-workspace__roster :is(.eba-clients__pagination, .eba-clients__list > p) { padding: .75rem; }
 .eba-client-workspace__roster .eba-clients__list a { justify-content: start; border-inline-start: 3px solid transparent; border-radius: 0; padding: .7rem .8rem; }
 .eba-client-workspace__roster .eba-clients__list a:focus-visible { outline-offset: -3px; }
-.eba-client-workspace__roster .eba-clients__list a[aria-current] { background: #edf5ed; border-inline-start-color: #39755c; }
+.eba-client-workspace__roster .eba-clients__list a[aria-current] { background: color-mix(in srgb, var(--eba-brand-primary, #146c43) 16%, var(--client-surface)); border-inline-start-color: var(--eba-brand-primary, #39755c); }
 .eba-client-workspace__chevron { margin-inline-start: auto; }
 .eba-client-workspace__monogram {
   display: grid;
@@ -2543,7 +2574,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
   width: 2.65rem;
   aspect-ratio: 1;
   border: 1px solid #d8e1da;
-  background: #f4f7f3;
+  background: color-mix(in srgb, var(--client-surface) 88%, var(--eba-brand-primary, #146c43));
   border-radius: .55rem;
   font: 1.05rem Georgia, serif;
 }
@@ -2553,26 +2584,26 @@ button.eba-connect__person:hover { text-decoration: underline; }
   align-items: center;
   gap: 1rem;
   padding: clamp(1rem, 2.5vw, 1.6rem);
-  background: #f5f8f4;
+  background: color-mix(in srgb, var(--client-surface) 90%, var(--eba-brand-primary, #146c43));
   border-radius: .85rem .85rem 0 0;
 }
 .eba-client-workspace__identity { flex: 1 1 10rem; min-width: 0; }
-.eba-client-workspace__portal-state { display: inline-flex; align-items: center; gap: .4rem; margin-top: .4rem; padding: .2rem .6rem; border: 1px solid #d4e1d6; border-radius: 2rem; background: #fff; font-size: .78rem; }
+.eba-client-workspace__portal-state { display: inline-flex; align-items: center; gap: .4rem; margin-top: .4rem; padding: .2rem .6rem; border: 1px solid var(--client-rule); border-radius: 2rem; background: var(--client-surface); font-size: .78rem; }
 .eba-client-workspace__portal-state::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #c0cfc6; }
 .eba-client-workspace__portal-state[data-active="true"]::before { background: #39755c; }
 .eba-client-workspace__profile-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .eba-client-workspace__masthead h2 { font-size: clamp(1.65rem, 3vw, 2.5rem); margin-block: .15rem; }
-.eba-client-workspace__masthead p { color: #52665a; overflow-wrap: anywhere; }
+.eba-client-workspace__masthead p { color: var(--client-muted); overflow-wrap: anywhere; }
 .eba-client-workspace__masthead .eba-client-workspace__monogram { width: clamp(3.15rem, 5vw, 4.25rem); background: #164a3a; border-color: #164a3a; color: #fff; font-size: clamp(1.35rem, 2.5vw, 1.9rem); }
-.eba-client-workspace__edit { padding: .55rem .8rem; border: 1px solid #adc7b9; border-radius: .5rem; background: #fff; }
-.eba-client-workspace__edit:hover { background: #eaf1e9; }
+.eba-client-workspace__edit { padding: .55rem .8rem; border: 1px solid var(--client-rule); border-radius: .5rem; background: var(--client-surface); color: var(--client-ink); }
+.eba-client-workspace__edit:hover { background: color-mix(in srgb, var(--client-surface) 88%, var(--eba-brand-primary, #146c43)); }
 .eba-client-workspace__edit[aria-current] { border-color: var(--client-gold); }
 .eba-client-workspace__back { display: none; }
 .eba-client-workspace__tabs { display: flex; flex-wrap: wrap; padding-inline: .65rem; border-bottom: 1px solid var(--client-rule); }
 .eba-client-workspace__tabs a { padding: .8rem clamp(.55rem, 2vw, 1.4rem); border-bottom: 3px solid transparent; }
-.eba-client-workspace__tabs a:hover { background: #eeefe6; }
+.eba-client-workspace__tabs a:hover { background: color-mix(in srgb, var(--client-surface) 88%, var(--eba-brand-gold, #e9c574)); }
 .eba-client-workspace__tabs a[aria-current] { border-color: var(--client-gold); font-weight: 700; }
-.eba-client-workspace__body { padding: clamp(1rem, 3vw, 1.8rem); min-height: 16rem; }
+.eba-client-workspace__body { padding: clamp(.85rem, 2vw, 1.35rem); min-height: 9rem; }
 .eba-client-workspace__body :is(h2, h3) { font-size: 1.65rem; }
 .eba-client-workspace__body .eba-clients__form { margin-top: .8rem; }
 .eba-client-workspace__details { margin-top: 1rem; border-top: 1px solid var(--client-rule); }
@@ -2581,7 +2612,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-client-workspace__details dd { white-space: pre-wrap; overflow-wrap: anywhere; }
 .eba-client-workspace .eba-client-management { display: grid; gap: .85rem; }
 .eba-client-workspace .eba-client-management h3 { font-family: inherit; font-size: 1rem; font-weight: 700; }
-.eba-client-workspace .eba-client-management details { border: 1px solid var(--client-rule); padding: .7rem; border-radius: .55rem; background: #f7f8f3; }
+.eba-client-workspace .eba-client-management details { border: 1px solid var(--client-rule); padding: .7rem; border-radius: .55rem; background: color-mix(in srgb, var(--client-surface) 92%, var(--eba-brand-primary, #146c43)); }
 .eba-client-workspace :is(a, button, summary, select):focus-visible { outline: 2px solid var(--client-gold); outline-offset: 2px; }
 @media (max-width: 850px) {
   .eba-client-workspace__grid { grid-template-columns: minmax(0, 1fr); }
@@ -2591,12 +2622,12 @@ button.eba-connect__person:hover { text-decoration: underline; }
   .eba-client-workspace__back { display: inline-block; margin: .75rem; padding: .35rem .6rem; border: 1px solid var(--client-rule); border-radius: .45rem; font-weight: 650; }
   .eba-client-workspace__back + .eba-client-workspace__masthead { border-radius: 0; }
 }
-.eba-client-workspace__shares li { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .9rem; background: #fff; }
+.eba-client-workspace__shares li { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .9rem; background: var(--client-surface); }
 .eba-client-workspace__shares li > div { flex: 1 1 10rem; min-width: 0; }
-.eba-client-workspace__shares small { display: block; color: #52665a; }
-.eba-client-workspace__shares time { color: #52665a; font-size: .85rem; }
+.eba-client-workspace__shares small { display: block; color: var(--client-muted); }
+.eba-client-workspace__shares time { color: var(--client-muted); font-size: .85rem; }
 .eba-client-workspace__shares .eba-client-management__form { margin: 0; }
-.eba-client-workspace__status { background: #edf2ec; padding: .18rem .55rem; border-radius: 2rem; font-size: .78rem; font-weight: 700; }
+.eba-client-workspace__status { background: color-mix(in srgb, var(--eba-brand-primary, #146c43) 18%, var(--client-surface)); padding: .18rem .55rem; border-radius: 2rem; font-size: .78rem; font-weight: 700; }
 
 .eba-client-workspace__actions-menu { position: relative; }
 .eba-client-workspace__actions-menu summary { cursor: pointer; }
@@ -2608,7 +2639,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
   padding: .6rem .8rem;
   border: 1px solid var(--client-rule);
   border-radius: .5rem;
-  background: #fff;
+  background: var(--client-surface);
   color: #932e28;
   box-shadow: 0 4px 12px #12392d18;
 }
@@ -2620,7 +2651,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
   padding: 1.25rem;
   border: 1px solid var(--client-rule);
   border-radius: .85rem;
-  background: #fff;
+  background: var(--client-surface);
   color: var(--client-ink);
   overflow-wrap: anywhere;
 }
@@ -2631,7 +2662,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-client-workspace__delete-buttons button { border: 1px solid var(--client-rule); border-radius: .45rem; padding: .45rem .7rem; }
 .eba-client-workspace__delete-buttons button[type="submit"] { color: #fff; background: #932e28; border-color: #932e28; }
 .eba-client-workspace__delete-buttons button:disabled { opacity: .65; }
-.eba-client-workspace__cleanup { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .75rem; border: 1px solid var(--client-rule); border-radius: .6rem; background: #fff; }
+.eba-client-workspace__cleanup { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .75rem; border: 1px solid var(--client-rule); border-radius: .6rem; background: var(--client-surface); }
 .eba-approvals__heading { padding-block: .65rem .25rem; }
 .eba-approvals__heading h1 { font-size: clamp(2rem, 4vw, 3rem); }
 .eba-approvals__toolbar { margin-block: 1rem; padding-bottom: 0; gap: .65rem; }
@@ -3558,7 +3589,9 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .overview-my-tasks__progress > span { display:block; height:100%; border-radius:inherit; background:#24734b; transition:width .2s ease; }
 .overview-my-tasks__list { display:grid; gap:.2rem; margin:0; padding:0; list-style:none; }
 .overview-my-tasks__list > li { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.5rem; min-width:0; padding:.42rem .5rem; border-top:1px solid #e7ede8; }
-.overview-my-tasks__list > li > a { overflow:hidden; min-width:0; color:#154d32; font-size:.78rem; font-weight:650; text-decoration:none; text-overflow:ellipsis; white-space:nowrap; }
+.overview-priority-work__task-copy { display:grid; min-width:0; gap:.08rem; }
+.overview-priority-work__task-copy > a { overflow:hidden; min-width:0; color:#154d32; font-size:.78rem; font-weight:650; text-decoration:none; text-overflow:ellipsis; white-space:nowrap; }
+.overview-priority-work__task-copy > small { overflow:hidden; color:#627268; font-size:.66rem; text-overflow:ellipsis; white-space:nowrap; }
 .overview-my-tasks__status { padding:.16rem .38rem; border-radius:999px; background:#eef3ef; color:#345343; font-size:.62rem; font-weight:700; white-space:nowrap; }
 .overview-my-tasks__status[data-status="completed"] { background:#eaf6ed; color:#235e38; }
 .overview-my-tasks__status[data-status="blocked"] { background:#fff2d7; color:#805514; }
@@ -3987,69 +4020,69 @@ button.eba-connect__person:hover { text-decoration: underline; }
   .eba-dashboard { transition:none; }
   .eba-dashboard__sidebar { transition:none; }
 }
-[data-theme="dark"] body { background:#061E17; color:#f2f6f2; }
-[data-theme="dark"] .eba-dashboard__workspace,[data-theme="dark"] .eba-dashboard__main { background:#061E17; color:#f2f6f2; }
+[data-theme="dark"] body { background:var(--eba-theme-page); color:var(--eba-theme-text); }
+[data-theme="dark"] .eba-dashboard__workspace,[data-theme="dark"] .eba-dashboard__main { background:var(--eba-theme-page); color:var(--eba-theme-text); }
 [data-theme="dark"] .eba-dashboard__masthead { background:transparent; }
-[data-theme="dark"] .eba-dashboard__main :is(.eba-settings,.eba-connect__rooms,.eba-connect__chat,.eba-connect__notice,.eba-approvals__card,.eba-projects__card,.eba-calendar__card,.eba-clients__card,.eba-insights__card,.eba-games__card) { background-color:#203B32; color:#f2f6f2; border-color:#355448; }
-[data-theme="dark"] .eba-dashboard__main :is(input,textarea,select) { background:#102b21; color:#f2f6f2; border-color:#527263; }
-[data-theme="dark"] .eba-project-plans { --plans-ink:#f2f6f2; --plans-muted:#c3d4ca; --plans-border:#355448; color:#f2f6f2; }
+[data-theme="dark"] .eba-dashboard__main :is(.eba-settings,.eba-connect__rooms,.eba-connect__chat,.eba-connect__notice,.eba-approvals__card,.eba-projects__card,.eba-calendar__card,.eba-clients__card,.eba-insights__card,.eba-games__card) { background-color:var(--eba-theme-panel); color:var(--eba-theme-text); border-color:var(--eba-theme-border); }
+[data-theme="dark"] .eba-dashboard__main :is(input,textarea,select) { background:var(--eba-theme-input); color:var(--eba-theme-text); border-color:var(--eba-theme-border); }
+[data-theme="dark"] .eba-project-plans { --plans-ink:var(--eba-theme-text); --plans-muted:var(--eba-theme-secondary); --plans-border:var(--eba-theme-border); color:var(--eba-theme-text); }
 [data-theme="dark"] .eba-project-plan-toolbar,
 [data-theme="dark"] .eba-project-plan-empty,
 [data-theme="dark"] .eba-project-plans .eba-plans__card,
 [data-theme="dark"] .eba-project-plans .eba-plans__items li,
-[data-theme="dark"] .hod-plan-dialog .hod-plan-tasks { background:#203B32; color:#f2f6f2; border-color:#355448; }
+[data-theme="dark"] .hod-plan-dialog .hod-plan-tasks { background:var(--eba-theme-panel); color:var(--eba-theme-text); border-color:var(--eba-theme-border); }
 [data-theme="dark"] .eba-project-plan-empty p,
 [data-theme="dark"] .eba-project-plans > h2,
 [data-theme="dark"] .eba-project-plans .eba-plans__summary,
-[data-theme="dark"] .eba-project-plans .eba-submitted-plan__details { color:#f2f6f2; }
+[data-theme="dark"] .eba-project-plans .eba-submitted-plan__details { color:var(--eba-theme-text); }
 [data-theme="dark"] .eba-project-plan-toolbar .eba-plans__tabs a,
 [data-theme="dark"] .eba-project-plan-toolbar .eba-plans__filters :is(input,select),
 [data-theme="dark"] .eba-project-plans .eba-plans__edit,
 [data-theme="dark"] .hod-plan-dialog,
-[data-theme="dark"] .hod-plan-dialog .hod-plan-tasks fieldset { background:#102b21; color:#f2f6f2; border-color:#527263; }
-[data-theme="dark"] .eba-project-plan-toolbar .eba-plans__tabs a:hover { background:#294b3e; }
-[data-theme="dark"] .eba-project-plan-toolbar .eba-plans__tabs a[aria-current] { background:#154e38; color:#fff; }
+[data-theme="dark"] .hod-plan-dialog .hod-plan-tasks fieldset { background:var(--eba-theme-input); color:var(--eba-theme-text); border-color:var(--eba-theme-border); }
+[data-theme="dark"] .eba-project-plan-toolbar .eba-plans__tabs a:hover { background:var(--eba-theme-panel-raised); }
+[data-theme="dark"] .eba-project-plan-toolbar .eba-plans__tabs a[aria-current] { background:var(--eba-theme-accent); color:var(--eba-brand-forest); }
 [data-theme="dark"] .eba-project-plans .eba-submitted-plan__table th,
 [data-theme="dark"] .eba-project-plans .eba-submitted-plan__table td,
-[data-theme="dark"] .hod-plan-dialog footer { border-color:#355448; }
-[data-theme="dark"] .eba-project-plans .eba-submitted-plan__badge { background:#102b21; color:#f2f6f2; }
+[data-theme="dark"] .hod-plan-dialog footer { border-color:var(--eba-theme-border); }
+[data-theme="dark"] .eba-project-plans .eba-submitted-plan__badge { background:var(--eba-theme-input); color:var(--eba-theme-text); }
 [data-theme="dark"] .eba-project-plans .eba-plans__items a,
-[data-theme="dark"] .eba-project-plans .eba-submitted-plan__details :is(summary,a) { color:#e9c574; }
-[data-theme="dark"] .hod-plan-dialog :is(button,input,select,textarea) { color:#f2f6f2; border-color:#527263; }
-[data-theme="dark"] .hod-plan-dialog footer button:last-child { background:#063c2d; border-color:#063c2d; color:#fff; }
+[data-theme="dark"] .eba-project-plans .eba-submitted-plan__details :is(summary,a) { color:var(--eba-theme-accent); }
+[data-theme="dark"] .hod-plan-dialog :is(button,input,select,textarea) { color:var(--eba-theme-text); border-color:var(--eba-theme-border); }
+[data-theme="dark"] .hod-plan-dialog footer button:last-child { background:var(--eba-theme-primary); border-color:var(--eba-theme-primary); color:#fff; }
 .eba-theme-toggle { width:36px;height:36px;flex:none;border:1px solid #ffffff55;border-radius:50%;background:#061E17;color:#E9C574;font-size:18px;cursor:pointer; }
 .eba-theme-settings { margin:1rem 0;padding:1rem 1.2rem;border:1px solid #dce6df;border-radius:14px;background:#fff; }
 .eba-theme-settings h2 { margin:0;font-size:1.1rem; }.eba-theme-settings p { margin:.3rem 0 .8rem;color:#607066;font-size:.9rem; }
 .eba-theme-settings__options { display:flex;gap:.5rem;flex-wrap:wrap; }.eba-theme-settings__options button { min-height:40px;padding:.4rem 1rem;border:1px solid #cbd8ce;border-radius:999px;background:#fff;color:#183d2e;cursor:pointer; }.eba-theme-settings__options button[aria-pressed="true"] { background:#146C43;color:white;border-color:#146C43; }
-[data-theme="dark"] .eba-theme-settings { background:#203B32;border-color:#355448;color:#f2f6f2; }
-[data-theme="dark"] .eba-theme-settings__options button { background:#102b21;color:#f2f6f2;border-color:#527263; }
-[data-theme="dark"] .eba-theme-settings__options button[aria-pressed="true"] { background:#146C43; }
+[data-theme="dark"] .eba-theme-settings { background:var(--eba-theme-panel);border-color:var(--eba-theme-border);color:var(--eba-theme-text); }
+[data-theme="dark"] .eba-theme-settings__options button { background:var(--eba-theme-input);color:var(--eba-theme-text);border-color:var(--eba-theme-border); }
+[data-theme="dark"] .eba-theme-settings__options button[aria-pressed="true"] { background:var(--eba-theme-primary); }
 .eba-connect__messages li[data-message] { max-width:min(78%, 40rem);width:fit-content;min-width:0; }
 .eba-connect__bubble { max-width:100%;overflow-wrap:anywhere;border-radius:1rem .25rem 1rem 1rem;background:#edf3ee;color:#17392d; }
 .eba-connect__bubble > p { white-space:pre-wrap;overflow-wrap:anywhere; }
 .eba-connect__messages li[data-own="true"] { margin-inline-start:auto; }
 .eba-connect__messages li[data-own="true"] > .eba-connect__bubble { background:#176447;color:white; }
-[data-theme="dark"] .eba-connect__messages li[data-own="false"] > .eba-connect__bubble { background:#203B32;color:#f2f6f2; }
+[data-theme="dark"] .eba-connect__messages li[data-own="false"] > .eba-connect__bubble { background:var(--eba-theme-panel);color:var(--eba-theme-text); }
 .eba-connect__composer > div { flex-wrap:nowrap;padding:.3rem;border:1px solid #cbd8ce;border-radius:999px;background:#fff;gap:.4rem; }
 .eba-connect__composer textarea { min-height:2.2rem;max-height:8rem;resize:none;border:0!important;border-radius:999px!important;background:transparent!important; }
 .eba-connect__composer > div > button[type="submit"] { min-height:2.25rem;border-radius:999px;background:#146C43; }
-[data-theme="dark"] .eba-connect__composer > div { background:#102b21;border-color:#527263; }
+[data-theme="dark"] .eba-connect__composer > div { background:var(--eba-theme-input);border-color:var(--eba-theme-border); }
 .eba-connect__chat-header { padding:.35rem 0 .6rem;gap:.35rem; }
 .eba-connect__header-info { display:flex;align-items:center;min-width:0;flex:1; }.eba-connect__identity { display:flex;align-items:center;gap:.6rem; }.eba-connect__identity>span:last-child { display:grid;gap:.1rem; }.eba-connect__identity small { display:block;color:#627268;font-size:.72rem;font-weight:500; }.eba-connect__online { display:inline-block;width:.48rem;height:.48rem;margin-right:.3rem;border-radius:50%;background:#53DD91;box-shadow:0 0 0 2px #53dd9140; }
 .eba-connect__receipt { color:#b6e4d0;font-size:.7rem;letter-spacing:-.15em;padding-right:.12rem; }
-[data-theme="dark"] .eba-connect__identity small { color:#c3d4ca; }
+[data-theme="dark"] .eba-connect__identity small { color:var(--eba-theme-secondary); }
 .eba-connect__chat { min-height:0; }.eba-connect__composer { padding-bottom:env(safe-area-inset-bottom); }.eba-connect__compose-box { position:sticky;bottom:0;z-index:3;padding-bottom:max(.25rem,env(safe-area-inset-bottom));background:#f5f7f5; }.eba-connect__text-slot { min-width:0;flex:1; }
-[data-theme="dark"] .eba-connect__compose-box { background:#203B32; }
-[data-theme="dark"] body { background:#061E17;color:#f2f6f2; }
-[data-theme="dark"] .eba-dashboard__backdrop,[data-theme="dark"] .eba-dashboard__workspace,[data-theme="dark"] .eba-dashboard__main { background:#061E17; }
-[data-theme="dark"] .eba-connect__rooms,[data-theme="dark"] .eba-connect__chat,[data-theme="dark"] .eba-theme-settings { background-color:#203B32;color:#f2f6f2;border-color:#355448; }
-[data-theme="dark"] .eba-connect__composer > div { background:#203B32; }
-[data-theme="dark"] .eba-connect__chat-header { color:#f2f6f2; }
-[data-theme="dark"] .eba-connect__history { color:#f2f6f2; }
-[data-theme="dark"] .eba-connect__messages .eba-connect__date { background:#203B32;color:#f2f6f2; }
-[data-theme="dark"] .eba-connect__messages li[data-own="false"] > .eba-connect__bubble { background:#203B32;color:#f2f6f2; }
+[data-theme="dark"] .eba-connect__compose-box { background:var(--eba-theme-panel); }
+[data-theme="dark"] body { background:var(--eba-theme-page);color:var(--eba-theme-text); }
+[data-theme="dark"] .eba-dashboard__backdrop,[data-theme="dark"] .eba-dashboard__workspace,[data-theme="dark"] .eba-dashboard__main { background:var(--eba-theme-page); }
+[data-theme="dark"] .eba-connect__rooms,[data-theme="dark"] .eba-connect__chat,[data-theme="dark"] .eba-theme-settings { background-color:var(--eba-theme-panel);color:var(--eba-theme-text);border-color:var(--eba-theme-border); }
+[data-theme="dark"] .eba-connect__composer > div { background:var(--eba-theme-panel); }
+[data-theme="dark"] .eba-connect__chat-header { color:var(--eba-theme-text); }
+[data-theme="dark"] .eba-connect__history { color:var(--eba-theme-text); }
+[data-theme="dark"] .eba-connect__messages .eba-connect__date { background:var(--eba-theme-panel);color:var(--eba-theme-text); }
+[data-theme="dark"] .eba-connect__messages li[data-own="false"] > .eba-connect__bubble { background:var(--eba-theme-panel);color:var(--eba-theme-text); }
 [data-theme="dark"] .eba-connect__messages li[data-own="true"] > .eba-connect__bubble { background:#176447;color:white; }
-[data-theme="dark"] .eba-theme-toggle { color:#E9C574;background:#061E17; }
+[data-theme="dark"] .eba-theme-toggle { color:var(--eba-theme-accent);background:var(--eba-theme-page); }
 [data-section="connect"] .eba-assistant-launcher { display:none!important; }
 .eba-connect__send-state { display:flex;justify-content:flex-end;align-items:center;gap:.5rem;margin:0;padding:.2rem .6rem;color:#146C43;font-size:.75rem; }
 .eba-connect__send-state[role="alert"] { color:#9a3333; }
@@ -4058,9 +4091,1060 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-notifications__game-actions { display:flex;align-items:center;gap:.25rem;flex-wrap:wrap;padding:.2rem .35rem; }.eba-notifications__game-actions button { min-height:2rem;border:1px solid #146C43;border-radius:.5rem;background:#146C43;color:#fff;padding:.25rem .55rem;font:inherit;font-size:.75rem;cursor:pointer; }.eba-notifications__game-actions button+button { background:transparent;color:#146C43; }.eba-notifications__game-actions small { flex-basis:100%; }
 .eba-connect__composer > div { border-color:#d0ddd5; }
 .eba-connect__messages li[data-own="true"] > .eba-connect__bubble { background:#176447;color:#fff; }
-@media (max-width:48rem) { .eba-connect__compose-box { position:fixed;left:0;right:0;bottom:0;z-index:20;padding:.4rem max(.65rem,env(safe-area-inset-right)) max(.35rem,env(safe-area-inset-bottom)) max(.65rem,env(safe-area-inset-left));background:#F5F7F5; } [data-theme="dark"] .eba-connect__compose-box { background:#203B32; } [data-section="connect"] .eba-dashboard__main { padding-bottom:5.4rem; } }
+@media (max-width:48rem) { .eba-connect__compose-box { position:fixed;left:0;right:0;bottom:0;z-index:20;padding:.4rem max(.65rem,env(safe-area-inset-right)) max(.35rem,env(safe-area-inset-bottom)) max(.65rem,env(safe-area-inset-left));background:#F5F7F5; } [data-theme="dark"] .eba-connect__compose-box { background:var(--eba-theme-panel); } [data-section="connect"] .eba-dashboard__main { padding-bottom:5.4rem; } }
 .eba-connect__history { background:transparent!important;background-image:none!important; }
 .eba-connect__bubble-avatar:empty { display:none; }
 @media (prefers-reduced-motion:no-preference) { body, .eba-dashboard__main, .eba-dashboard__main * { transition:background-color 600ms ease,color 600ms ease,border-color 600ms ease,box-shadow 600ms ease; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition-duration:0.01ms!important;scroll-behavior:auto!important; } }
-@media (max-width:48rem) { [data-section="connect"] .eba-assistant-launcher { display:none; } .eba-connect__chat-header { position:sticky;top:0;z-index:3;background:#f5f7f5;padding:.5rem 0; } [data-theme="dark"] .eba-connect__chat-header { background:#203B32; } .eba-connect__history { max-height:calc(100dvh - 14rem); } }
+@media (max-width:48rem) { [data-section="connect"] .eba-assistant-launcher { display:none; } .eba-connect__chat-header { position:sticky;top:0;z-index:3;background:#f5f7f5;padding:.5rem 0; } [data-theme="dark"] .eba-connect__chat-header { background:var(--eba-theme-panel); } .eba-connect__history { max-height:calc(100dvh - 14rem); } }
+
+[data-theme="dark"] .eba-dashboard {
+  --eba-text-primary: var(--eba-theme-text);
+  --eba-text-muted: var(--eba-theme-secondary);
+  --eba-border-subtle: var(--eba-theme-border);
+}
+
+/* Primary actions share one readable emerald/gold interaction state. */
+.eba-dashboard :is(.eba-button--primary, .eba-announcements__primary, .eba-project-actions button:first-child, .eba-project-dialog__form footer button:last-child, .eba-employee-month-vote button, .eba-announcement-prompt footer button) {
+  background: #146C43;
+  border-color: #146C43;
+  color: #fff;
+  transition-property: background-color, color, border-color, box-shadow;
+  transition-duration: 200ms;
+  transition-timing-function: ease;
+}
+.eba-dashboard :is(.eba-button--primary, .eba-announcements__primary, .eba-project-actions button:first-child, .eba-project-dialog__form footer button:last-child, .eba-employee-month-vote button, .eba-announcement-prompt footer button):hover:not(:disabled) {
+  background: #061E17;
+  border-color: #061E17;
+  color: #E9C574;
+}
+.eba-dashboard :is(.eba-button--primary, .eba-announcements__primary, .eba-project-actions button:first-child, .eba-project-dialog__form footer button:last-child, .eba-employee-month-vote button, .eba-announcement-prompt footer button):focus-visible {
+  outline: 3px solid #E9C574;
+  outline-offset: 2px;
+}
+.eba-dashboard :is(.eba-button--primary, .eba-announcements__primary, .eba-project-actions button:first-child, .eba-project-dialog__form footer button:last-child, .eba-employee-month-vote button, .eba-announcement-prompt footer button):active:not(:disabled) {
+  background: #061E17;
+  color: #E9C574;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 28%);
+}
+.eba-dashboard :is(.eba-button--primary, .eba-announcements__primary, .eba-project-actions button:first-child, .eba-project-dialog__form footer button:last-child, .eba-employee-month-vote button, .eba-announcement-prompt footer button):disabled {
+  cursor: not-allowed;
+  opacity: .58;
+}
+.eba-dashboard :is(button, a, [role="tab"], [role="menuitem"]):hover:not(:disabled) {
+  transition-duration: 200ms;
+}
+
+/* Cards own their foreground tokens, so nested headings inherit readable text
+   from the surface in Light, Dark, and System modes. */
+.eba-overview__tile,
+.eba-overview__card:not([data-featured="true"]):not(.overview-game-shortcuts) {
+  color: var(--eba-surface-foreground);
+}
+.eba-overview__tile :is(h1,h2,h3,h4,h5,h6),
+.eba-overview__card:not([data-featured="true"]) :is(h1,h2,h3,h4,h5,h6) { color: inherit; }
+.eba-overview__card[data-featured="true"],
+.overview-game-shortcuts { color: #fff5e4; }
+.eba-overview__card[data-featured="true"] :is(h1,h2,h3,h4,h5,h6),
+.overview-game-shortcuts :is(h1,h2,h3,h4,h5,h6) { color: inherit; }
+.eba-overview__card:not([data-featured="true"]):not(.overview-game-shortcuts) { background: var(--eba-surface-background); }
+.eba-overview__card:not([data-featured="true"]):not(.overview-game-shortcuts) p,
+.overview-priority-work .overview-my-tasks__progress-copy { color: var(--eba-surface-muted); }
+.eba-dashboard .eba-announcements .eba-announcements__primary:hover:not(:disabled) {
+  background: #061E17;
+  border-color: #061E17;
+  color: #E9C574;
+}
+
+/* Leave a clear fixed-viewport lane for the assistant launcher on Overview. */
+.eba-dashboard[data-section="overview"] .eba-dashboard__main {
+  padding-right: clamp(5.5rem, 7vw, 7.5rem);
+  padding-bottom: 7rem;
+}
+@media (max-width: 48rem) {
+  .eba-dashboard[data-section="overview"] .eba-dashboard__main {
+    padding-right: max(5rem, calc(env(safe-area-inset-right) + 4.5rem));
+    padding-bottom: max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));
+  }
+  .overview-priority-work__task-copy > a { white-space:normal; }
+}
+
+/* Theme-safe shared surfaces for the CEO, Admin, HOD and Employee dashboards.
+   Theme preference (including System) is resolved to data-theme on <html>. */
+[data-theme="dark"] .eba-dashboard {
+  --eba-text-primary: #F5F7F5;
+  --eba-text-muted: #C1D2CA;
+  --eba-border-subtle: #476357;
+  --eba-surface-background: #203B32;
+  --eba-surface-foreground: #F5F7F5;
+  --eba-surface-muted: #C1D2CA;
+  --eba-theme-page: #061E17;
+  --eba-theme-panel: #203B32;
+  --eba-theme-panel-raised: #294B3E;
+  --eba-theme-input: #061E17;
+  --eba-theme-text: #F5F7F5;
+  --eba-theme-secondary: #C1D2CA;
+  --eba-theme-accent: #E9C574;
+  --eba-theme-primary: #146C43;
+  --eba-theme-border: #476357;
+  color-scheme: dark;
+}
+[data-theme="light"] .eba-dashboard { color-scheme: light; }
+[data-theme="dark"] .eba-dashboard__main :is(
+  .eba-overview__tile, .eba-overview__card:not([data-featured="true"]),
+  .eba-settings, .eba-connect__rooms, .eba-connect__chat, .eba-connect__notice,
+  .eba-approvals__card, .eba-approvals__list, .eba-approvals__detail,
+  .eba-projects__card, .eba-calendar__card, .eba-clients__card, .eba-insights__card,
+  .eba-games__card, .eba-announcements__new, .eba-announcements__record,
+  .eba-announcements__edit, .eba-announcements__empty, .eba-announcements__toolbar,
+  .eba-notifications__inbox, .eba-notification-history__list,
+  .eba-notification-history__empty, .eba-notification-history__error,
+  .eba-employee-projects__card, .cal-personal, .eba-theme-settings,
+  .eba-client-workspace__roster, .eba-client-workspace__profile
+) {
+  background-color: #203b32;
+  border-color: var(--eba-theme-border);
+  color: var(--eba-theme-text);
+}
+[data-theme="dark"] .eba-dashboard :is(.eba-clients__search, .eba-clients__form, .eba-clients__list) {
+  background-color: #203b32;
+  border-color: var(--eba-theme-border);
+  color: var(--eba-theme-text);
+}
+[data-theme="dark"] .eba-dashboard .eba-client-workspace {
+  --client-surface: #203b32;
+  --client-ink: var(--eba-theme-text);
+  --client-muted: var(--eba-theme-secondary);
+  --client-rule: var(--eba-theme-border);
+  --client-gold: #e9c574;
+}
+[data-theme="dark"] .eba-dashboard .eba-client-workspace__masthead,
+[data-theme="dark"] .eba-dashboard .eba-client-workspace__roster .eba-clients__list a[aria-current],
+[data-theme="dark"] .eba-dashboard .eba-client-workspace .eba-client-management details {
+  background-color: #294b3e;
+  color: var(--eba-theme-text);
+}
+[data-theme="dark"] .eba-dashboard .eba-client-workspace :is(.eba-client-reference__access li, .eba-client-workspace__details > div) {
+  border-color: var(--eba-theme-border);
+}
+[data-theme="dark"] .eba-dashboard .eba-client-workspace :is(.eba-client-workspace__masthead p, .eba-client-workspace__shares small, .eba-client-workspace__shares time, .eba-clients__header p, .eba-clients__list small) {
+  color: var(--eba-theme-secondary);
+}
+[data-theme="dark"] .eba-dashboard :is(.eba-client-workspace__edit, .eba-client-workspace__actions-menu > button, .eba-client-workspace__delete-dialog, .eba-client-workspace__cleanup, .eba-client-workspace__shares li) {
+  background-color: var(--eba-theme-input);
+  border-color: var(--eba-theme-border);
+  color: var(--eba-theme-text);
+}
+[data-theme="dark"] .eba-dashboard__main :is(input, textarea, select),
+[data-theme="dark"] .eba-dashboard__main :is(.eba-clients__search, .eba-clients__form) :is(input, textarea, select) {
+  background-color: var(--eba-theme-input);
+  color: var(--eba-theme-text);
+  border-color: var(--eba-theme-border);
+  color-scheme: dark;
+}
+[data-theme="dark"] .eba-dashboard__main :is(input, textarea)::placeholder { color: var(--eba-theme-secondary); opacity: 1; }
+[data-theme="dark"] .eba-client-workspace .eba-clients__primary,
+[data-theme="dark"] .eba-client-workspace .eba-client-reference__upload button,
+[data-theme="dark"] .eba-client-workspace .eba-client-reference__grant-form button {
+  background: #146c43;
+  border-color: #146c43;
+  color: #fff;
+}
+[data-theme="dark"] .eba-dashboard__main :is(.eba-client-workspace, .eba-client-workspace__profile) a:not(.eba-clients__primary) { color: var(--eba-theme-accent); }
+[data-theme="dark"] .eba-client-workspace__monogram { border-color: var(--eba-theme-border); background: var(--eba-theme-input); color: var(--eba-theme-text); }
+
+/* Empty client state stays compact so the directory and workspace remain in view. */
+.eba-client-workspace__profile > .eba-client-workspace__body { min-height: 0; }
+.eba-client-workspace__grid { align-items: start; }
+.eba-client-workspace__roster { min-height: 10rem; }
+
+/* Cover legacy module surfaces consistently even when their page CSS is loaded later. */
+[data-theme="dark"] .eba-dashboard__main :is(
+  [class*="__card"], [class*="__panel"], [class*="__dialog"],
+  [class*="__empty"], [class*="__toolbar"], [class*="__record"],
+  [class*="__inbox"], [class*="__history-list"], dialog
+):not([data-featured="true"]) {
+  background-color: #203b32;
+  border-color: var(--eba-theme-border);
+  color: var(--eba-theme-text);
+}
+[data-theme="dark"] .eba-dashboard__main :is(button, a, summary):not(.eba-clients__primary):not([data-accent="gold"]) {
+  color: inherit;
+}
+[data-theme="dark"] .eba-dashboard__main :is(input, textarea, select, option) {
+  color-scheme: dark;
+}
+
+/* Keep long navigation usable and reserve room for the fixed assistant. */
+.eba-dashboard__sidebar nav {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.eba-dashboard:not([data-section="connect"]) .eba-dashboard__main {
+  padding-bottom: max(6rem, calc(env(safe-area-inset-bottom) + 5.5rem));
+}
+@media (max-width: 48rem) {
+  .eba-dashboard:not([data-section="connect"]) .eba-dashboard__main {
+    padding-bottom: max(6.5rem, calc(env(safe-area-inset-bottom) + 5.75rem));
+  }
+}
+
+/* Shared control states in Light, Dark and System modes. */
+.eba-dashboard__main :is(button:not(:disabled), [role="button"]):hover {
+  border-color: var(--eba-brand-primary);
+  background-color: color-mix(in srgb, var(--eba-brand-primary) 10%, var(--eba-theme-panel));
+}
+.eba-dashboard__main :is(button, a, summary, input, select, textarea, [role="button"], [role="tab"]):focus-visible {
+  outline: 3px solid var(--eba-brand-gold);
+  outline-offset: 2px;
+}
+.eba-dashboard__main :is(button, [role="button"]):disabled,
+.eba-dashboard__main [aria-disabled="true"] { cursor: not-allowed; opacity: .58; }
+.eba-dashboard__main :is(button, [role="button"], [role="tab"]):is([aria-pressed="true"], [aria-selected="true"], [data-active="true"]) {
+  background-color: var(--eba-brand-primary);
+  border-color: var(--eba-brand-primary);
+  color: #fff;
+}
+[data-theme="dark"] .eba-dashboard__main :is(button, [role="button"]):hover:not(:disabled) {
+  background-color: var(--eba-theme-panel-raised);
+  color: var(--eba-theme-text);
+}
+[data-theme="dark"] .eba-dashboard__main :is(button, [role="button"], [role="tab"]):is([aria-pressed="true"], [aria-selected="true"], [data-active="true"]) {
+  background-color: var(--eba-theme-accent);
+  border-color: var(--eba-theme-accent);
+  color: var(--eba-brand-forest);
+}
+
+/* Older module selectors with fixed light colors inherit shared dark surfaces. */
+[data-theme="dark"] .eba-dashboard__main :is(
+  [class*="__card"], [class$="-card"], [class*="__panel"], [class$="-panel"],
+  [class*="__dialog"], [class$="-dialog"], [class*="__modal"], [class*="__empty"],
+  [class*="__toolbar"], [class$="-toolbar"], [class*="__record"], [class*="__inbox"],
+  [class*="__history-list"], [class*="__history-panel"], [class*="__filters"],
+  [class*="__controls"], [class*="__form"], [class*="__search"], [class*="__row"],
+  [class$="-row"], [class*="__award"], [class*="__table-wrap"], [class*="__details"],
+  [class*="__tabs"], [class*="__hero"], dialog
+):not(.eba-overview__records):not([data-featured="true"]) {
+  background-color: var(--eba-theme-panel);
+  border-color: var(--eba-theme-border);
+  color: var(--eba-theme-text);
+}
+
+/* Shared dark-mode tokens apply to module surfaces without touching the
+   branded sidebar, top bar, logo, or their background artwork. */
+[data-theme="dark"] .eba-dashboard__main :is(
+  [class*="__card"], [class$="-card"], [class*="__panel"], [class$="-panel"],
+  [class*="__dialog"], [class$="-dialog"], [class*="__modal"], [class*="__empty"],
+  [class*="__toolbar"], [class$="-toolbar"], [class*="__record"],
+  [class*="__inbox"], [class*="__history-list"], [class*="__history-panel"],
+  [class*="__filters"], [class*="__controls"], [class*="__form"],
+  [class*="__search"], [class*="__row"], [class$="-row"],
+  [class*="__award"], [class*="__table-wrap"], [class*="__details"],
+  [class*="__tabs"], [class*="__hero"], .eba-project-plan-toolbar,
+  .eba-project-plan-empty, .eba-project-task-row, .eba-project-today-selector,
+  .eba-plans__controls, .hod-plan-dialog, dialog
+):not(.eba-overview__records):not([data-featured="true"]) {
+  background-color: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+
+[data-theme="dark"] .eba-dashboard__main :is(h1,h2,h3,h4,h5,h6) {
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(p, small, time, label, legend, th, td, summary, figcaption) {
+  color: var(--eba-theme-secondary) !important;
+}
+[data-theme="dark"] .eba-dashboard__main a:not([class*="__primary"]):not([class*="-primary"]):not(.eba-button--primary):not([aria-current="page"]):not([aria-selected="true"]):not([data-active="true"]) {
+  color: var(--eba-theme-accent) !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea, select, option
+) {
+  background-color: var(--eba-theme-input) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+  color-scheme: dark;
+}
+[data-theme="dark"] .eba-dashboard__main :is(input, textarea)::placeholder {
+  color: var(--eba-theme-secondary) !important;
+  opacity: 1;
+}
+[data-theme="dark"] .eba-dashboard__main :is(button, a, summary, [role="tab"]):focus-visible {
+  outline: 3px solid var(--eba-theme-accent);
+  outline-offset: 2px;
+}
+[data-theme="dark"] .eba-dashboard__main button:not([class*="__primary"]):not([class*="-primary"]):not(.eba-button--primary):not([data-accent="gold"]):not([data-variant="gold"]):not([data-destructive="true"]):not([class*="delete"]):not([class*="danger"]):not([class*="__cell"]):not([class*="__square"]):not([data-square]) {
+  background-color: var(--eba-theme-panel-raised);
+  border-color: var(--eba-theme-border);
+  color: var(--eba-theme-text);
+}
+
+/* Tabs use the shared gold selection state; primary actions stay emerald. */
+[data-theme="dark"] .eba-dashboard__main :is(a, button, [role="tab"]):is([aria-current="page"], [aria-selected="true"], [data-active="true"]) {
+  background-color: var(--eba-theme-accent) !important;
+  border-color: var(--eba-theme-accent) !important;
+  color: var(--eba-brand-forest) !important;
+}
+.eba-dashboard :is(
+  .eba-button--primary, [class*="__primary"], [class*="-primary"],
+  .cal-primary, .eba-plans__submit
+) {
+  background-color: var(--eba-brand-primary) !important;
+  border-color: var(--eba-brand-primary) !important;
+  color: #fff !important;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.eba-dashboard :is(
+  .eba-button--primary, [class*="__primary"], [class*="-primary"],
+  .cal-primary, .eba-plans__submit
+):hover:not(:disabled) {
+  background-color: var(--eba-brand-forest) !important;
+  border-color: var(--eba-brand-forest) !important;
+  color: var(--eba-brand-gold) !important;
+}
+.eba-dashboard :is(
+  .eba-button--primary, [class*="__primary"], [class*="-primary"],
+  .cal-primary, .eba-plans__submit
+):focus-visible {
+  outline: 3px solid var(--eba-brand-gold);
+  outline-offset: 2px;
+}
+.eba-dashboard :is(
+  .eba-button--primary, [class*="__primary"], [class*="-primary"],
+  .cal-primary, .eba-plans__submit
+):disabled { cursor: not-allowed; opacity: .58; }
+.eba-dashboard__main .eba-plans__filters button,
+.eba-dashboard__main button[data-accent="gold"],
+.eba-dashboard__main button[data-variant="gold"],
+.eba-dashboard__main button.eba-button--gold {
+  background-color: var(--eba-brand-gold) !important;
+  border-color: var(--eba-brand-gold) !important;
+  color: var(--eba-brand-forest) !important;
+}
+
+[data-theme="dark"] .eba-dashboard__main :is(
+  .eba-overview__tile, .eba-overview__card:not([data-featured="true"]),
+  .overview-recognition__award, .eba-submitted-plan__badge,
+  .eba-project-task-row__status, .eba-project-today-selector
+) {
+  background-color: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(.eba-project-task-row__meta, .eba-project-task-row__evidence, .eba-project-task-row__edit label, .eba-project-task-row__evidence summary) {
+  color: var(--eba-theme-secondary) !important;
+}
+[data-theme="dark"] .eba-dashboard__main [data-status="completed"] {
+  background-color: #164b35 !important;
+  border-color: #2e7553 !important;
+  color: #F5F7F5 !important;
+}
+[data-theme="dark"] .eba-dashboard__main [data-status="blocked"] {
+  background-color: #5b421d !important;
+  border-color: #9b7430 !important;
+  color: #F5DEA0 !important;
+}
+[data-theme="dark"] .eba-dashboard__main [data-status="in_progress"] {
+  background-color: #174b3b !important;
+  border-color: #34765e !important;
+  color: #F5F7F5 !important;
+}
+[data-theme="dark"] .eba-dashboard__main .overview-my-tasks__progress { background-color: var(--eba-theme-panel-raised); }
+[data-theme="dark"] .eba-dashboard__main .overview-my-tasks__progress > span { background-color: var(--eba-theme-primary); }
+[data-theme="dark"] .eba-dashboard__main .overview-my-tasks__status,
+[data-theme="dark"] .eba-dashboard__main [class*="__badge"] {
+  background-color: var(--eba-theme-panel-raised) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(table, th, td, tr) { border-color: var(--eba-theme-border) !important; }
+[data-theme="dark"] .eba-dashboard__main tbody tr:nth-child(even) { background: #1a3a30; }
+[data-theme="dark"] .eba-dashboard__main :is(.eba-overview__records, .eba-overview__links) a { color: var(--eba-theme-accent) !important; }
+
+/* Notification inbox/history and assistant dialogs sit outside main content. */
+[data-theme="dark"] .eba-notifications__inbox,
+[data-theme="dark"] .eba-notification-history,
+[data-theme="dark"] .eba-notification-history__list,
+[data-theme="dark"] .eba-notification-history__empty,
+[data-theme="dark"] .eba-notification-history__error,
+[data-theme="dark"] .eba-assistant {
+  background: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-notifications__body li,
+[data-theme="dark"] .eba-notification-history__list li {
+  background: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-notifications__body time,
+[data-theme="dark"] .eba-notification-history time,
+[data-theme="dark"] .eba-notification-history > header p { color: var(--eba-theme-secondary) !important; }
+[data-theme="dark"] .eba-notifications__body a,
+[data-theme="dark"] .eba-notification-history__list a,
+[data-theme="dark"] .eba-notification-history__back { color: var(--eba-theme-accent) !important; }
+[data-theme="dark"] .eba-notifications__inbox :is(button, a[role="button"]) {
+  background-color: var(--eba-theme-panel-raised);
+  border-color: var(--eba-theme-border);
+  color: var(--eba-theme-text);
+}
+[data-theme="dark"] .eba-assistant :is(p, small, span, h1, h2, h3, a, button) { color: var(--eba-theme-text); }
+[data-theme="dark"] .eba-assistant__header { background: var(--eba-brand-forest); }
+[data-theme="dark"] .eba-assistant__choices button,
+[data-theme="dark"] .eba-assistant__results li,
+[data-theme="dark"] .eba-assistant__pages li,
+[data-theme="dark"] .eba-assistant__footer { background: var(--eba-theme-panel-raised); border-color: var(--eba-theme-border); }
+
+/* Native and custom form surfaces keep readable labels, options and borders. */
+[data-theme="dark"] .eba-dashboard__main :is(input, textarea, select, option, button:not([class*="__primary"]):not([class*="-primary"]), [role="menu"], [role="listbox"]) {
+  color-scheme: dark;
+}
+[data-theme="dark"] .eba-dashboard__main :is([role="menu"], [role="listbox"]) {
+  background: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is([role="menuitem"], [role="option"]):hover,
+[data-theme="dark"] .eba-dashboard__main :is([role="menuitem"], [role="option"])[aria-selected="true"] {
+  background: var(--eba-theme-panel-raised) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard__workspace,
+[data-theme="dark"] .eba-dashboard__main,
+[data-theme="dark"] .eba-dashboard-backdrop {
+  background-color: var(--eba-theme-page);
+  color: var(--eba-theme-text);
+}
+
+/* Approvals and Requests retain distinct, high contrast review states. */
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__tabs a[aria-current],
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__list li a[aria-current] {
+  background: var(--eba-theme-accent) !important;
+  border-color: var(--eba-theme-accent) !important;
+  color: var(--eba-brand-forest) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__tab-count {
+  color: var(--eba-brand-forest) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__list,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__detail {
+  background: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__list li + li,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__detail-masthead,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__review {
+  border-color: var(--eba-theme-border) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__list li a:hover {
+  background: #294b3e !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__filter > label:not(.sr-only),
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__list li a > span:not(.eba-approvals__row-title),
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__metadata-grid dt {
+  color: var(--eba-theme-secondary) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__metadata-grid > div,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__message,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__files li,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__confirmation {
+  background: var(--eba-theme-panel-raised) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__metadata-grid dd,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__message h3,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__message p,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__confirmation :is(strong,label),
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__validation {
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__preview {
+  background: var(--eba-theme-panel-raised) !important;
+  border-color: var(--eba-theme-border) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals .eba-approvals__status-panel,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals .eba-approvals__status-panel :is(span,strong,p) {
+  color: inherit !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals .eba-approvals__status-panel[data-status-kind="pending"],
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__badge[data-status="pending"] {
+  background: #5b421d !important;
+  border-color: #9b7430 !important;
+  color: #F5DEA0 !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals .eba-approvals__status-panel[data-status-kind="approved"],
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__badge[data-status="approved"] {
+  background: #164b35 !important;
+  border-color: #2e7553 !important;
+  color: #D8F1DC !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals .eba-approvals__status-panel[data-status-kind="declined"],
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__badge[data-status="rejected"] {
+  background: #5a2825 !important;
+  border-color: #a34f47 !important;
+  color: #FFD8D1 !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals .eba-approvals__status-panel[data-status-kind="changes-requested"],
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__badge[data-status="changes_requested"] {
+  background: #263d59 !important;
+  border-color: #4c6a90 !important;
+  color: #D4E6FF !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__status-icon {
+  background: rgb(6 30 23 / 55%) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__files a,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__external,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__related,
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__related a {
+  color: var(--eba-theme-accent) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__actions [data-action="approved"] {
+  background: var(--eba-theme-primary) !important;
+  border-color: var(--eba-theme-primary) !important;
+  color: #fff !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__actions [data-action="changes_requested"] {
+  background: var(--eba-theme-accent) !important;
+  border-color: var(--eba-theme-accent) !important;
+  color: var(--eba-brand-forest) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__actions [data-action="rejected"] {
+  background: #5a2825 !important;
+  border-color: #a34f47 !important;
+  color: #FFD8D1 !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__actions button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__submit-dialog {
+  background: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+
+/* Module surfaces that ship their own light-mode CSS consume the same dark
+   theme tokens as the rest of the dashboard. */
+[data-theme="dark"] .eba-dashboard__main :is(
+  .eba-google, .eba-google__readiness, .eba-google__icon,
+  .eba-notification-control, .best-department, .best-department__criteria,
+  .best-department__form, .best-department__results,
+  .best-department__nominations > li, .best-department__results li,
+  .recognition-workspace, .period-recognition__activity,
+  .period-recognition__criteria-draft, .period-recognition__public-results,
+  .recognition-review, .staff-access, .staff-invite, .staff-table-wrap,
+  .staff-confirm, .staff-accept, .staff-copy, .staff-empty,
+  .staff-invitation-history,
+  .staff-rollout, .staff-delivery, .staff-access fieldset,
+  .lounge-card, .lounge-panel, .lounge-empty, .lounge-room-list li,
+  .lounge-room, .lounge-room__aside, .lounge-welcome, .lounge-record,
+  .lounge-record__empty, .lounge-create-dialog, .lounge-board-wrap,
+  .lounge-invite, .lounge-rules, .lounge-waiting, .lounge-rematch,
+  .lounge-trivia, .lounge-scores li, .lounge-invitations,
+  .lounge-invitation, .chess-promotion__panel, .chess-panel__material,
+  .chess-panel__history, .chess-result, .cal-week, .cal-day,
+  .cal-meeting-wrap, .cal-empty-inline, .cal-loading, .cal-dialog,
+  .cal-details, .cal-cancel, .cal-date-tile
+) {
+  background-color: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(
+  .best-department__criteria, .best-department__form,
+  .best-department__results, .lounge-empty,
+  .lounge-form fieldset, .lounge-notice, .lounge-schedule,
+  .lounge-players li, .lounge-invitation__actions button,
+  .chess-panel__material, .chess-panel__history,
+  .chess-panel__controls button, .chess-promotion__choices button,
+  .chess-result__actions > button, .cal-toolbar nav,
+  .cal-day > header, .cal-day[data-today="true"] > header,
+  .cal-date-tile,
+  .cal-agenda__day[data-today="true"], .cal-details dl > div,
+  .cal-required-participants li, .cal-attendees label,
+  .cal-departments, .cal-departments fieldset
+) {
+  background-color: var(--eba-theme-panel-raised) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(
+  .best-department h2, .best-department h3, .best-department h4,
+  .best-department summary, .best-department label,
+  .best-department dt, .best-department dd, .best-department p,
+  .lounge-card h3, .lounge-card__body > p, .lounge-panel h2,
+  .lounge-panel h3, .lounge-empty h3, .lounge-empty p,
+  .lounge-room-list li, .lounge-room-list p, .lounge-notice,
+  .lounge-invite, .lounge-rules, .lounge-waiting h2,
+  .lounge-waiting p, .lounge-rematch, .lounge-rematch p,
+  .lounge-trivia, .lounge-scores li, .lounge-invitation h2,
+  .lounge-invitation p, .lounge-invitation strong,
+  .chess-promotion__panel h2, .chess-promotion__panel p,
+  .chess-panel h3, .chess-panel__captures b,
+  .chess-panel__history summary, .chess-panel__history li,
+  .chess-panel__history > p, .chess-result h2, .chess-result p,
+  .cal-heading h1, .cal-range h2, .cal-toolbar__range,
+  .cal-toolbar nav button, .cal-day > header > span,
+  .cal-day > header > strong, .cal-meeting, .cal-meeting__time,
+  .cal-meeting > strong, .cal-agenda__day > h2,
+  .cal-agenda__day > h2 span, .cal-dialog, .cal-dialog h2,
+  .cal-date-tile span, .cal-date-tile strong,
+  .cal-field > span, .cal-attendees legend, .cal-attendees label,
+  .cal-departments summary, .cal-details dt, .cal-details dd
+) { color: var(--eba-theme-text) !important; }
+[data-theme="dark"] .eba-dashboard__main :is(
+  .best-department__criteria p, .best-department__criteria li,
+  .best-department__period-label, .best-department__period-filter label,
+  .best-department__nominations dt, .best-department__results p,
+  .lounge-social-note, .lounge-section-heading > span,
+  .lounge-card__pending, .lounge-room-list a,
+  .lounge-invitations__empty, .lounge-invitation__status,
+  .lounge-room__status, .lounge-record__footnote,
+  .chess-panel__captures small, .chess-panel__history summary span,
+  .chess-panel__history li > span, .chess-result small,
+  .cal-count, .cal-timezone, .cal-day > header small,
+  .cal-agenda__day > h2 small, .cal-meet-status,
+  .cal-field small, .cal-attendees label small,
+  .cal-required-participants li small
+) { color: var(--eba-theme-secondary) !important; }
+[data-theme="dark"] .eba-dashboard__main :is(
+  .staff-access, .staff-access header, .staff-access h2,
+  .staff-access h3, .staff-access label, .staff-access legend,
+  .staff-access th, .staff-access td, .staff-access caption,
+  .staff-confirm, .staff-accept, .staff-invite, .staff-filters,
+  .staff-rollout, .staff-delivery, .staff-copy, .staff-empty,
+  .staff-invitation-history
+) { color: var(--eba-theme-text) !important; }
+[data-theme="dark"] .eba-dashboard__main :is(
+  .staff-access small, .staff-eyebrow, .staff-access header p:last-child
+) { color: var(--eba-theme-secondary) !important; }
+[data-theme="dark"] .eba-dashboard__main .staff-notice {
+  background-color: #5b421d !important;
+  border-color: #9b7430 !important;
+  color: #F5DEA0 !important;
+}
+[data-theme="dark"] .eba-dashboard__main .staff-confirm-error {
+  background-color: #5a2825 !important;
+  border-color: #a34f47 !important;
+  color: #FFD8D1 !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(
+  .eba-google, .best-department, .lounge-form, .lounge-invite,
+  .lounge-filter, .lounge-promotion, .cal-form, .cal-field,
+  .cal-attendees, .cal-departments, .staff-access, .staff-filters,
+  .staff-accept, .staff-confirm
+) :is(input:not([type="checkbox"]), select, textarea) {
+  background-color: var(--eba-theme-input) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+  color-scheme: dark;
+}
+[data-theme="dark"] .eba-dashboard__main :is(
+  .eba-google button:not(.eba-google__primary),
+  .lounge-invitation__actions button, .chess-panel__controls button,
+  .chess-promotion__choices button, .chess-result__actions > button,
+  .cal-control, .cal-arrow, .cal-refresh, .cal-upcoming-link,
+  .cal-toolbar nav button, .cal-layout-tabs button,
+  .cal-dialog__header > button, .cal-form__footer > button:not(.cal-primary),
+  .cal-details button:not(.cal-danger), .cal-cancel footer > button:not(.cal-danger)
+) {
+  background-color: var(--eba-theme-panel-raised) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(
+  .best-department__period-filter select,
+  .cal-layout-tabs button[aria-pressed="true"],
+  .cal-toolbar nav button[aria-pressed="true"]
+) {
+  background-color: var(--eba-theme-accent) !important;
+  border-color: var(--eba-theme-accent) !important;
+  color: var(--eba-brand-forest) !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(
+  .cal-meeting-wrap, .cal-empty-inline, .cal-loading,
+  .best-department__nominations > li, .best-department__results li
+) :is(a, button) { color: var(--eba-theme-accent); }
+[data-theme="dark"] .eba-dashboard__main .cal-meet__join {
+  color: var(--eba-brand-forest) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .lounge-night {
+  background-color: var(--eba-brand-deep) !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(.best-department button, .cal-primary, .eba-google__primary) {
+  background-color: var(--eba-theme-primary) !important;
+  border-color: var(--eba-theme-primary) !important;
+  color: #fff !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(.best-department button, .cal-primary, .eba-google__primary):hover:not(:disabled) {
+  background-color: var(--eba-brand-forest) !important;
+  border-color: var(--eba-brand-forest) !important;
+  color: var(--eba-theme-accent) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .chess-panel__offer {
+  background-color: #5b421d !important;
+  border-color: #9b7430 !important;
+  color: #F5DEA0 !important;
+}
+[data-theme="dark"] .eba-dashboard__main .chess-panel__offer small {
+  color: #F5DEA0 !important;
+}
+[data-theme="dark"] .eba-dashboard__main .chess-panel__confirm {
+  background-color: #5a2825 !important;
+  border-color: #a34f47 !important;
+  color: #FFD8D1 !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(.staff-access .staff-primary, .staff-confirm .staff-primary, .staff-accept .staff-primary) {
+  background-color: var(--eba-theme-primary) !important;
+  border-color: var(--eba-theme-primary) !important;
+  color: #fff !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(.staff-access .staff-primary, .staff-confirm .staff-primary, .staff-accept .staff-primary):hover:not(:disabled) {
+  background-color: var(--eba-brand-forest) !important;
+  border-color: var(--eba-brand-forest) !important;
+  color: var(--eba-theme-accent) !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(.best-department button, .cal-primary, .eba-google button, .cal-dialog button):disabled {
+  opacity: .58;
+}
+[data-theme="dark"] .eba-dashboard__main :is(.cal-week, .cal-day, .lounge-card, .lounge-panel, .best-department, .eba-google, .chess-panel__history) {
+  box-shadow: none;
+}
+[data-theme="dark"] .eba-approvals__toast {
+  background: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-approvals__toast-check {
+  background: #164b35 !important;
+  color: #D8F1DC !important;
+}
+
+/* Messages colors use the shared theme at every dashboard role and viewport. */
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__landing-heading h1 {
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__board .eba-connect__landing-card {
+  background: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__landing-card-heading {
+  border-color: var(--eba-theme-border) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__landing-card-heading :is(h2, p) {
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__landing-card-heading p,
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__general-row small,
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__private-indicator,
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__identity small,
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__bubble-meta,
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__sender time {
+  color: var(--eba-theme-secondary) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__room-list > :is(a, button),
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__room-list > :is(a, button) > strong {
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__room-list > :is(a, button):is(:hover, :focus-visible) {
+  background: var(--eba-theme-panel-raised) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__room-list > :is(a, button)[aria-current] {
+  background: var(--eba-theme-panel-raised) !important;
+  box-shadow: inset 3px 0 var(--eba-theme-accent);
+  color: var(--eba-theme-accent) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__room-list > :is(a, button)[aria-current] > strong {
+  color: var(--eba-theme-accent) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__room-list > :is(a, button)::after {
+  border-color: var(--eba-theme-accent) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__channel-mark,
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__avatar {
+  background: var(--eba-theme-panel-raised) !important;
+  color: var(--eba-theme-text) !important;
+  border-color: var(--eba-theme-border) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__unread {
+  background: var(--eba-theme-accent) !important;
+  color: var(--eba-brand-forest) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__header-back {
+  color: var(--eba-theme-accent) !important;
+  background: var(--eba-theme-panel-raised) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__history {
+  background-color: var(--eba-theme-page) !important;
+  background-image: radial-gradient(circle at 1px 1px, rgb(193 210 202 / 9%) 1px, transparent 1.5px) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__messages li[data-own="false"] > .eba-connect__bubble {
+  background: var(--eba-theme-panel) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__messages li[data-own="false"] > .eba-connect__bubble > p {
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__messages li[data-own="true"] > .eba-connect__bubble {
+  background: var(--eba-theme-primary) !important;
+  color: #fff !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__messages li[data-own="true"] > .eba-connect__bubble > p {
+  color: #fff !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__bubble-name {
+  color: var(--eba-theme-accent) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__bubble-meta,
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__messages .eba-connect__date {
+  color: var(--eba-theme-secondary) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__messages .eba-connect__date {
+  background: var(--eba-theme-panel-raised) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__receipt {
+  color: var(--eba-theme-accent) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__compose-box,
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__composer > div {
+  background: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__composer textarea {
+  background: transparent !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__icon-button,
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__media :is(button, summary),
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__older,
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__jump {
+  background: var(--eba-theme-panel-raised) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__voice-send,
+[data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__composer > div > button[type="submit"] {
+  background: var(--eba-theme-primary) !important;
+  color: #fff !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="connect"] :is(.eba-connect__attachment-picker, .eba-connect__picker .eba-connect__stickers, .eba-connect__photo-dialog, .eba-connect__document) {
+  background: var(--eba-theme-panel) !important;
+  border-color: var(--eba-theme-border) !important;
+  color: var(--eba-theme-text) !important;
+}
+
+/* Shared choice, avatar, and pill treatments used by dashboard modules. */
+[data-theme="dark"] .eba-dashboard__main :is(
+  [class*="__avatar"], [class$="-avatar"], [class*="__pill"], [class$="-pill"]
+) {
+  background-color: var(--eba-theme-panel-raised);
+  border-color: var(--eba-theme-border);
+  color: var(--eba-theme-text);
+}
+[data-theme="dark"] .eba-dashboard__main :is(
+  [class*="choices"] label:has(input:checked),
+  label[class*="__choice"]:has(input:checked)
+) {
+  background-color: var(--eba-theme-accent);
+  border-color: var(--eba-theme-accent);
+  color: var(--eba-brand-forest);
+}
+
+/* Announcements and Projects resolve their surfaces from the shared dashboard tokens. */
+.eba-dashboard .eba-announcements {
+  --announcement-green: var(--eba-brand-forest);
+  --announcement-primary: var(--eba-theme-primary);
+  --announcement-yellow: var(--eba-theme-accent);
+  --announcement-cream: var(--eba-theme-panel);
+  --announcement-ink: var(--eba-theme-text);
+  --announcement-muted: var(--eba-theme-secondary);
+  --announcement-rule: var(--eba-theme-border);
+  color: var(--announcement-ink);
+}
+.eba-dashboard .eba-announcements :is(
+  .eba-announcements__hero, .eba-announcements__toolbar,
+  .eba-announcements__new, .eba-announcements__record,
+  .eba-announcements__edit, .eba-announcements__empty,
+  .eba-announcements__panel, .eba-announcements__dialog,
+  .eba-announcements__detail-dialog,
+  .eba-announcements__preview, .eba-announcement-prompt,
+  .eba-announcements__confirmation
+) {
+  background: var(--eba-theme-panel);
+  border-color: var(--eba-theme-border);
+  color: var(--eba-theme-text);
+}
+.eba-dashboard .eba-announcements :is(
+  .eba-announcements__page-heading h1, .eba-announcements__header h1, .eba-announcements__header h2,
+  .eba-announcements__hero h1, .eba-announcements__record h2,
+  .eba-announcements__record h3, .eba-announcements__panel-header h2,
+  .eba-announcement-prompt h2, .eba-announcements__preview h3,
+  .eba-announcements__empty strong, .eba-announcements__metadata strong,
+  .eba-announcements__form label, .eba-announcements__form legend
+) { color: var(--eba-theme-text); }
+.eba-dashboard .eba-announcements :is(
+  .eba-announcements__meta, .eba-announcements__hint,
+  .eba-announcements__revision, .eba-announcements__total,
+  .eba-announcements__excerpt, .eba-announcements__row-meta-group,
+  .eba-announcements__row-mobile-meta, .eba-announcements__metadata,
+  .eba-announcements__metadata span, .eba-announcements__audit ul,
+  .eba-announcements__toolbar label, .eba-announcements__form label span,
+  .eba-announcement-prompt__sender, .eba-announcements__hero p
+) { color: var(--eba-theme-secondary); }
+.eba-dashboard .eba-announcements :is(
+  .eba-announcements__tabs, .eba-announcements__metadata,
+  .eba-announcements__audit, .eba-announcements__detail-dialog, .eba-announcements__panel-header,
+  .eba-announcements__panel-actions, .eba-announcements__detail-actions, .eba-announcements__confirmation footer
+) { border-color: var(--eba-theme-border); }
+.eba-dashboard .eba-announcements :is(
+  .eba-announcements__tabs a, .eba-announcements__top-tabs a
+) { color: var(--eba-theme-text); }
+.eba-dashboard .eba-announcements :is(
+  .eba-announcements__tabs a[aria-current="page"],
+  .eba-announcements__top-tabs a[aria-current="page"]
+) {
+  background: var(--eba-theme-accent);
+  border-color: var(--eba-theme-accent);
+  color: var(--eba-brand-forest);
+}
+.eba-dashboard .eba-announcements :is(
+  .eba-announcements__tabs a span, .eba-announcements__confirmation > strong,
+  .eba-announcements__audience-summary, .eba-announcements__toolbar
+) { background-color: var(--eba-theme-panel-raised); }
+.eba-dashboard .eba-announcements :is(
+  .eba-announcements__form input:not([type="checkbox"]):not([type="radio"]),
+  .eba-announcements__form textarea, .eba-announcements__toolbar input,
+  .eba-announcements__toolbar select
+) {
+  background-color: var(--eba-theme-input);
+  border-color: var(--eba-theme-border);
+  color: var(--eba-theme-text);
+  color-scheme: light;
+}
+.eba-dashboard .eba-announcements :is(
+  .eba-announcements__form fieldset, .eba-announcements__confirmation > strong
+) { border-color: var(--eba-theme-border); }
+.eba-dashboard .eba-announcements :is(.eba-announcements__panel-actions, .eba-announcements__detail-actions, .eba-announcements__confirmation footer) {
+  background: var(--eba-theme-panel);
+}
+.eba-dashboard .eba-announcements__badge,
+.eba-dashboard .eba-announcements__total span {
+  border-color: var(--eba-theme-border);
+  background: var(--eba-theme-panel-raised);
+  color: var(--eba-theme-text);
+}
+
+.eba-dashboard .eba-projects-page,
+.eba-dashboard .eba-plans {
+  --plans-ink: var(--eba-theme-text);
+  --plans-muted: var(--eba-theme-secondary);
+  --plans-border: var(--eba-theme-border);
+  --plans-surface: var(--eba-theme-panel);
+  --plans-raised: var(--eba-theme-panel-raised);
+  --plans-input: var(--eba-theme-input);
+  color: var(--plans-ink);
+}
+.eba-dashboard .eba-projects-page > :is(h1, h2, h3),
+.eba-dashboard .eba-projects-page > header h1,
+.eba-dashboard .eba-project-group > header h2,
+.eba-dashboard .eba-plans :is(h1, h2, h3, h4) { color: var(--eba-theme-text); }
+.eba-dashboard .eba-projects-page :is(.eba-projects-tabs, .eba-projects-tabs a,
+  .eba-plans__controls, .eba-plans__card, .eba-plans__empty,
+  .eba-plans__items li, .eba-submitted-plan, .eba-project-task-row,
+  .eba-project-task-row__history-panel, .eba-project-today-selector,
+  .eba-project-dialog, .eba-project-bulk-preview fieldset, .hod-plan-dialog,
+  .hod-plan-dialog .hod-plan-tasks, .hod-plan-dialog .hod-plan-tasks fieldset) {
+  border-color: var(--eba-theme-border);
+  background-color: var(--eba-theme-panel);
+  color: var(--eba-theme-text);
+}
+.eba-dashboard .eba-plans :is(.eba-plans__tabs a, .eba-plans__filters :is(button, input, select), .eba-plans__items li),
+.eba-dashboard .eba-projects-tabs a {
+  border-color: var(--eba-theme-border);
+  background-color: var(--eba-theme-panel-raised);
+  color: var(--eba-theme-text);
+}
+.eba-dashboard .eba-plans .eba-plans__tabs a[aria-current],
+.eba-dashboard .eba-projects-tabs a[aria-current="page"] {
+  border-color: var(--eba-theme-accent);
+  background-color: var(--eba-theme-accent);
+  color: var(--eba-brand-forest);
+}
+.eba-dashboard .eba-plans :is(.eba-plans__filters label, .eba-plans__date,
+  .eba-plans__empty p, .eba-plans__items dt, .eba-submitted-plan__meta,
+  .eba-submitted-plan__summary, .eba-submitted-plan__details,
+  .eba-project-task-row__meta, .eba-project-task-row__evidence,
+  .eba-project-task-row__edit label, .eba-project-scope-hint) {
+  color: var(--eba-theme-secondary);
+}
+.eba-dashboard .eba-plans :is(.eba-plans__edit, .eba-project-actions button,
+  .eba-project-task-row__edit-button, .eba-project-task-row__edit button,
+  .eba-project-dialog > header button, .eba-project-dialog__form footer button) {
+  border-color: var(--eba-theme-border);
+  background-color: var(--eba-theme-panel-raised);
+  color: var(--eba-theme-text);
+}
+.eba-dashboard .eba-plans :is(.eba-plans__edit,
+  .eba-project-actions button:first-child, .eba-project-dialog__form footer button:last-child,
+  .hod-plan-dialog footer button:last-child) {
+  background-color: var(--eba-theme-primary);
+  border-color: var(--eba-theme-primary);
+  color: #fff;
+}
+.eba-dashboard .eba-plans :is(input, textarea, select, option,
+  .eba-project-dialog__form input, .eba-project-dialog__form select,
+  .eba-project-dialog__form textarea, .eba-project-task-row__edit input,
+  .eba-project-task-row__edit select) {
+  border-color: var(--eba-theme-border);
+  background-color: var(--eba-theme-input);
+  color: var(--eba-theme-text);
+  color-scheme: light;
+}
+.eba-dashboard .eba-plans :is(.eba-submitted-plan__table th, .eba-submitted-plan__table td,
+  .eba-project-dialog__form footer, .hod-plan-dialog footer) { border-color: var(--eba-theme-border); }
+.eba-dashboard .eba-plans :is(.eba-submitted-plan__badge, .eba-project-task-row__status) {
+  border-color: var(--eba-theme-border);
+  background-color: var(--eba-theme-panel-raised);
+  color: var(--eba-theme-text);
+}
+.eba-dashboard .eba-plans :is(.eba-submitted-plan__details summary, .eba-submitted-plan__details a,
+  .eba-plans__items a, .eba-project-task-row__evidence summary) { color: var(--eba-theme-primary); }
+.eba-dashboard .eba-plans :is(.eba-project-task-row__title h3, .eba-project-task-row[data-status="completed"] .eba-project-task-row__title h3) {
+  color: var(--eba-theme-text);
+}
+.eba-dashboard .eba-plans :is(.eba-project-dialog, .hod-plan-dialog)::backdrop {
+  background: rgb(6 30 23 / 82%);
+}
+
+[data-theme="dark"] .eba-dashboard .eba-announcements :is(.eba-announcements__form input, .eba-announcements__form textarea, .eba-announcements__toolbar input, .eba-announcements__toolbar select),
+[data-theme="dark"] .eba-dashboard .eba-plans :is(input, textarea, select, option) { color-scheme: dark; }
+.eba-dashboard .eba-announcement-prompt {
+  border-color: var(--eba-theme-border);
+  background-color: var(--eba-theme-panel);
+  color: var(--eba-theme-text);
+}
+.eba-dashboard .eba-announcement-prompt :is(h2, p, strong, time) { color: var(--eba-theme-text); }
+.eba-dashboard .eba-announcement-prompt__sender time { color: var(--eba-theme-secondary); }
+.eba-dashboard .eba-announcement-prompt footer button {
+  border-color: var(--eba-theme-primary);
+  background-color: var(--eba-theme-primary);
+  color: #fff;
+}
+.eba-dashboard .eba-announcement-prompt footer button:hover:not(:disabled) {
+  border-color: var(--eba-brand-forest);
+  background-color: var(--eba-brand-forest);
+  color: var(--eba-theme-accent);
+}
+[data-theme="dark"] .eba-dashboard .eba-announcement-prompt,
+[data-theme="dark"] .eba-dashboard .eba-announcement-prompt :is(input, textarea, select) { color-scheme: dark; }

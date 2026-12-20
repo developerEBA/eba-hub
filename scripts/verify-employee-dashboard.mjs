@@ -103,12 +103,11 @@ test("Employee Overview avoids unscoped data, inventing counts, and unfinished m
   assert.match(employeeOverview, /getEmployeeCalendarAccess\(client, user\)/);
   assert.match(employeeOverview, /\.eq\("requester_id", user\.id\)/);
   assert.match(read("src", "app", "dashboard", "overview-my-tasks.tsx"), /No unfinished tasks assigned to you/);
-  assert.match(employeeOverview, /No unfinished tasks assigned by CEO, Admin or HOD/);
   assert.match(employeeOverview, /<OverviewMetrics items=\{metrics\} label="Your personal workspace"/);
   assert.match(employeeOverview, /label: "Assigned Tasks"[\s\S]*label: "Unread Messages"[\s\S]*label: "Completed"[\s\S]*label: "Approvals"/);
   assert.match(read("src", "app", "dashboard", "today-focus.tsx"), /Today’s Focus/);
-  assert.match(employeeOverview, /<OverviewCard title="Needs Attention"/);
-  assert.match(employeeOverview, /<OverviewMyTasks userId=\{user\.id\} tasks=\{myTasks\}/);
+  assert.match(employeeOverview, /<OverviewPriorityWork userId=\{user\.id\} tasks=\{priorityWork\}/);
+  assert.doesNotMatch(employeeOverview, /title="Needs Attention"|OverviewMyTasks/);
   assert.match(employeeOverview, /employeeOverviewTaskBuckets\(projectRows, attentionRows, user\.id, lagosToday\(\)\)/);
   assert.match(employeeOverview, /<OverviewCard title="Approvals"/);
   assert.match(employeeOverview, /<OverviewRecognition/);

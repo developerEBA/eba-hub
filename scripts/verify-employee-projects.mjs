@@ -368,6 +368,8 @@ test("Employee Projects separates self-created tasks from received tasks",()=>{
   const receivedView=render([task,own,historical],"assigned-to-me");
   assert.match(receivedView,/Assigned to Me/);
   assert.match(receivedView,/Assigned brief/);
+  assert.match(receivedView,/>No due date</);
+  assert.doesNotMatch(receivedView,/Due No due date/);
   assert.match(receivedView,/Historical assignment/);
   assert.match(receivedView,/Assigner unknown/);
   assert.doesNotMatch(receivedView,/Stale name must not be shown/);

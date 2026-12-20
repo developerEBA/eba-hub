@@ -1,0 +1,124 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const css = fs.readFileSync(path.join(root, "src/app/dashboard/dashboard.css"), "utf8");
+const recognition = fs.readFileSync(path.join(root, "src/app/dashboard/insights/insights.css"), "utf8");
+
+function luminance(hex) {
+  const channels = hex.slice(1).match(/.{2}/g).map((part) => parseInt(part, 16) / 255).map((value) => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+}
+
+function contrast(first, second) {
+  const values = [luminance(first), luminance(second)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+test("shared theme tokens define readable light and dark surfaces", () => {
+  for (const token of ["--eba-theme-page", "--eba-theme-panel", "--eba-theme-panel-raised", "--eba-theme-input", "--eba-theme-text", "--eba-theme-secondary", "--eba-theme-accent", "--eba-theme-primary", "--eba-theme-border"]) {
+    assert.match(css, new RegExp(`${token}:`));
+  }
+  assert.match(css, /--eba-theme-page:\s*#061E17/i);
+  assert.match(css, /--eba-theme-panel:\s*#203B32/i);
+  assert.match(css, /--eba-theme-text:\s*#F5F7F5/i);
+  assert.match(css, /--eba-theme-secondary:\s*#C1D2CA/i);
+  assert.match(css, /--eba-theme-accent:\s*#E9C574/i);
+  assert.match(css, /--eba-theme-primary:\s*#146C43/i);
+  const darkThemeStyles = css.slice(css.indexOf('/* Theme-safe shared surfaces'));
+  assert.doesNotMatch(darkThemeStyles, /#f2f6f2|#c3d4ca|#bdccc3|#355448|#527263|#102b21/i);
+});
+
+test("approved theme text and action pairs meet WCAG AA contrast", () => {
+  for (const [foreground, background] of [
+    ["#14261e", "#ffffff"], ["#486052", "#ffffff"],
+    ["#f5f7f5", "#203b32"], ["#c1d2ca", "#203b32"],
+    ["#061e17", "#e9c574"], ["#ffffff", "#146c43"],
+  ]) {
+    assert.ok(contrast(foreground, background) >= 4.5, `${foreground} on ${background} must meet WCAG AA`);
+  }
+});
+
+test("dark token rules cover custom module surfaces without recoloring game squares", () => {
+  for (const selector of [".period-recognition__activity", ".cal-week", ".cal-dialog", ".lounge-card", ".lounge-panel", ".chess-panel__history", ".eba-google", ".staff-access", ".eba-approvals__detail"]) {
+    assert.ok(css.includes(selector), `expected shared dark theme coverage for ${selector}`);
+  }
+  assert.match(recognition, /--recognition-surface:\s*var\(--eba-theme-panel\)/);
+  assert.match(recognition, /--recognition-ink:\s*var\(--eba-theme-text\)/);
+  assert.doesNotMatch(css.slice(css.lastIndexOf("/* Module surfaces")), /\.lounge-board--squares/);
+});
+
+test("module styles defer dark surfaces and selected choices to shared theme tokens", () => {
+  assert.doesNotMatch(recognition, /#f2f6f2|#102b21|#527263|#174b3b|#34765e/i);
+  assert.match(css, /\[class\*="__avatar"\][\s\S]*?var\(--eba-theme-panel-raised\)/);
+  assert.match(css, /\[class\*="choices"\] label:has\(input:checked\)[\s\S]*?var\(--eba-theme-accent\)/);
+});
+
+test("Announcements, Projects, and Department Plans use shared surfaces and text tokens", () => {
+  for (const selector of [
+    ".eba-dashboard .eba-announcements :is(",
+    ".eba-announcements__toolbar",
+    ".eba-announcements__record",
+    ".eba-announcement-prompt",
+    ".eba-projects-tabs",
+    ".eba-plans__controls",
+    ".eba-project-task-row",
+    ".eba-project-task-row__history-panel",
+    ".eba-project-dialog",
+  ]) assert.ok(css.includes(selector), `expected shared token coverage for ${selector}`);
+  assert.match(css, /\.eba-dashboard \.eba-announcements[\s\S]*?background: var\(--eba-theme-panel\)/);
+  assert.match(css, /\.eba-dashboard \.eba-plans[\s\S]*?--plans-surface: var\(--eba-theme-panel\)/);
+  assert.match(css, /\.eba-dashboard \.eba-plans[\s\S]*?\.eba-project-task-row__title h3[\s\S]*?color: var\(--eba-theme-text\)/);
+});
+
+test("theme and primary control interactions retain transition and focus behavior", () => {
+  assert.match(css, /transition:[^;]*600ms|transition:[\s\S]{0,180}600ms/);
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+  assert.match(css, /\.eba-button--primary[\s\S]*?background-color:\s*var\(--eba-brand-primary\)/);
+  assert.match(css, /\.eba-button--primary[\s\S]*?:hover:not\(:disabled\)[\s\S]*?color:\s*var\(--eba-brand-gold\)/);
+  assert.match(css, /:focus-visible[\s\S]{0,200}outline:\s*3px solid var\(--eba-brand-gold\)/);
+});
+
+test("Messages dark theme covers navigation, identities, bubbles, receipts, and composer", () => {
+  const connect = fs.readFileSync(path.join(root, "src/app/dashboard/connect/page.tsx"), "utf8");
+  for (const selector of [
+    ".eba-connect__landing-heading h1",
+    ".eba-connect__landing-card-heading",
+    ".eba-connect__room-list > :is(a, button)",
+    ".eba-connect__channel-mark",
+    ".eba-connect__unread",
+    ".eba-connect__header-back",
+    ".eba-connect__messages li[data-own=\"false\"]",
+    ".eba-connect__bubble-name",
+    ".eba-connect__receipt",
+    ".eba-connect__composer textarea",
+    ".eba-connect__attachment-picker",
+  ]) assert.ok(css.includes(selector), `expected Messages dark theme coverage for ${selector}`);
+  assert.doesNotMatch(connect, /<small>Private department room<\/small>/);
+  assert.doesNotMatch(connect, /Shared and assigned department rooms|Conversations and teammates/);
+});
+
+test("Calendar dark theme uses shared tokens for dates, controls, meetings, dialogs, and statuses", () => {
+  const calendar = fs.readFileSync(path.join(root, "src/app/dashboard/calendar/calendar.css"), "utf8");
+  for (const selector of [
+    ".cal-week, .cal-day",
+    ".cal-day[data-today=\"true\"] > header",
+    ".cal-meeting-wrap",
+    ".cal-layout-tabs button[aria-pressed=\"true\"]",
+    ".cal-upcoming-link[aria-pressed=\"true\"]",
+    ".cal-dialog",
+    ".cal-field input",
+    ".cal-empty, .cal-upcoming",
+    ".cal-meet__badge[data-ready=\"true\"]",
+    ".cal-meet__badge[data-ended=\"true\"]",
+    ".cal-personal",
+    ".cal-danger-link, .cal-danger",
+  ]) assert.ok(calendar.includes(selector), `expected Calendar dark theme coverage for ${selector}`);
+  assert.match(calendar, /--cal-paper:\s*var\(--eba-theme-panel\)/);
+  assert.match(calendar, /color:\s*var\(--eba-theme-accent\) !important/);
+  assert.match(calendar, /@media \(max-width:64rem\) and \(min-width:48\.01rem\)/);
+  assert.match(calendar, /@media \(max-width:48rem\)/);
+});

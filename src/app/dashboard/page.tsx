@@ -10,13 +10,12 @@ import { loadOverviewMeetings, loadTodayFocusMeetings } from "./calendar/server"
 import { getEmployeeCalendarAccess } from "../../lib/staff-auth";
 import { approvalStatuses } from "./approvals/review";
 import { formatTimestamp } from "./approvals/approval-detail";
-import { taskStatusLabel } from "./task-status";
 import { TodayFocus } from "./today-focus";
-import { lagosToday, todayFocusAssignedTasks, type FocusTask } from "./today-focus-model";
+import { lagosToday, priorityWorkTasks, todayFocusAssignedTasks, type FocusTask } from "./today-focus-model";
 import { activeProjectsHref } from "./active-projects-model";
 import { loadActiveAssignedProjects } from "./active-projects-query";
 import { employeeOverviewTaskBuckets } from "./employee-overview-model";
-import { OverviewMyTasks } from "./overview-my-tasks";
+import { OverviewPriorityWork } from "./overview-my-tasks";
 import { UpcomingMeetings } from "./calendar/upcoming-meetings";
 import { GamesOverview } from "./games/overview";
 import { AnnouncementHistoryPreview, type AnnouncementHistoryEntry } from "./announcements/history-list";
@@ -25,7 +24,7 @@ import {
   type OverviewWinner,
   type OverviewWinnerLookup,
 } from "./overview-recognition";
-import { assignedHodTasks, ownHodTasks, receivedHodTasks } from "./hod-overview-model";
+import { assignedHodTasks, receivedHodTasks } from "./hod-overview-model";
 
 const metricIcons = {
   projects: dashboardNavigation.find(({ key }) => key === "projects")!.icon,
@@ -52,7 +51,7 @@ async function ProtectedOverview() {
   }
   if (role === "HOD")
     return <HodOverview client={client} userId={user.id} />;
-  const [approvals, plans, myTasks, unread, recognition, meetings, taskListResult, focusMeetings, attentionResult, activeProjectsResult] = await Promise.all([
+  const [approvals, plans, unread, recognition, meetings, taskListResult, focusMeetings, attentionResult, activeProjectsResult] = await Promise.all([
     client
       .from("approval_requests")
       .select("id,title,department", { count: "exact" })
@@ -67,12 +66,6 @@ async function ProtectedOverview() {
       .order("period_start", { ascending: false })
       .order("id")
       .limit(3),
-    client
-      .from("department_plan_items")
-      .select("id,department_plans!inner(status)", { count: "exact", head: true })
-      .eq("assignee_user_id", user.id)
-      .neq("status", "completed")
-      .eq("department_plans.status", "submitted"),
     client.rpc("connect_unread_counts"),
     loadRecognitionOverview(client),
     loadOverviewMeetings(client, user.id, role),
@@ -81,10 +74,13 @@ async function ProtectedOverview() {
     client.rpc("employee_overview_open_tasks"),
     loadActiveAssignedProjects(client, user.id, role),
   ]);
-  const attentionTasks = Array.isArray(attentionResult.data) ? attentionResult.data as {task_id:string;record_type:string;title:string;status:string;assigned_by_name:string|null;assigned_by_role:string|null}[] : [];
-  const overviewTasks = todayFocusAssignedTasks(Array.isArray(taskListResult.data)
-    ? taskListResult.data as (FocusTask & { is_assignee?: boolean })[]
-    : []);
+  const attentionTasks = Array.isArray(attentionResult.data) ? attentionResult.data as FocusTask[] : [];
+  const taskRows = Array.isArray(taskListResult.data)
+    ? taskListResult.data as (FocusTask & { is_assignee?: boolean; assignee_user_id?: string | null })[]
+    : [];
+  const overviewTasks = todayFocusAssignedTasks(taskRows, user.id);
+  const priorityTasks = priorityWorkTasks(overviewTasks, attentionTasks, user.id, lagosToday());
+  const taskDataError = Boolean(taskListResult.error || attentionResult.error);
 
   const count = approvals.error ? null : approvals.count;
   const unreadRows: UnreadConversation[] = Array.isArray(unread.data) ? unread.data : [];
@@ -97,9 +93,9 @@ async function ProtectedOverview() {
       href: activeProjectsHref(),
     },
     {
-      label: "My Tasks",
-      value: myTasks.error ? "—" : (myTasks.count ?? 0),
-      description: myTasks.error ? "Task count unavailable." : "Open tasks assigned to you.",
+      label: "Open Tasks",
+      value: taskDataError ? "—" : priorityTasks.filter((task) => task.status !== "completed").length,
+      description: taskDataError ? "Task count unavailable." : "Open tasks assigned to you.",
       icon: metricIcons.tasks,
       href: "/dashboard/projects",
     },
@@ -131,19 +127,8 @@ async function ProtectedOverview() {
     >
       <OverviewMetrics items={metrics} />
       <div className="eba-overview__grid">
-        <OverviewMyTasks userId={user.id} tasks={overviewTasks.filter(task => task.assigned_by_user_id === user.id)} error={Boolean(taskListResult.error)} />
-        <OverviewCard title="Needs Attention" action={<Link href="/dashboard/projects?tab=assigned-to-me">View tasks</Link>}>
-          {attentionResult.error ? <p>Assigned tasks could not be loaded.</p> : !attentionTasks.length ? <p>No unfinished work assigned to you by management.</p> : (
-            <ul className="eba-overview__records">
-              {attentionTasks.slice(0,3).map((task) => (
-                <li key={`${task.record_type}:${task.task_id}`}>
-                  <Link href="/dashboard/projects?tab=assigned-to-me">{task.title}<span>{taskStatusLabel(task.status)} · Assigned by {task.assigned_by_name ?? "management"}</span></Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </OverviewCard>
-        <OverviewCard title="Pending Approvals" action={<Link href="/dashboard/approvals">View approvals</Link>}>{approvals.error ? <p>Approvals could not be loaded.</p> : !approvals.data.length ? <p>No requests awaiting review.</p> : <ul className="eba-overview__records">{approvals.data.map((request) => <li key={request.id}><Link href={{pathname:"/dashboard/approvals",query:{request:request.id}}}>{request.title}<span>{request.department}</span></Link></li>)}</ul>}</OverviewCard>
+        <OverviewPriorityWork userId={user.id} tasks={priorityTasks} today={lagosToday()} error={taskDataError} attributionUnavailable={Boolean(attentionResult.error)} />
+        <OverviewCard title="Awaiting Review" action={<Link href="/dashboard/approvals">Review requests</Link>}>{approvals.error ? <p>Requests could not be loaded.</p> : !approvals.data.length ? <p>No requests awaiting review.</p> : <ul className="eba-overview__records">{approvals.data.map((request) => <li key={request.id}><Link href={{pathname:"/dashboard/approvals",query:{request:request.id}}}>{request.title}<span>{request.department}</span></Link></li>)}</ul>}</OverviewCard>
         <OverviewCard
           title="Upcoming Meetings"
           className="overview-meetings-card"
@@ -227,7 +212,7 @@ async function EmployeeOverview({
   const taskError = Boolean(taskResult.error);
   const projectRows = Array.isArray(taskResult.data) ? taskResult.data as EmployeeOverviewTask[] : [];
   const attentionRows = Array.isArray(attentionResult.data) ? attentionResult.data as FocusTask[] : [];
-  const { assignedToEmployee: tasks, myTasks, needsAttention: attention } = employeeOverviewTaskBuckets(projectRows, attentionRows, user.id, lagosToday());
+  const { assignedToEmployee: tasks, priorityWork } = employeeOverviewTaskBuckets(projectRows, attentionRows, user.id, lagosToday());
   const overviewTasks = tasks;
   const [meetings, focusMeetings] = await Promise.all([
     calendarRole ? loadOverviewMeetings(client, user.id, "Employee") : null,
@@ -249,10 +234,7 @@ async function EmployeeOverview({
   }>
     <OverviewMetrics items={metrics} label="Your personal workspace" />
     <div className="eba-overview__grid">
-      <OverviewMyTasks userId={user.id} tasks={myTasks} error={taskError} />
-      <OverviewCard title="Needs Attention" action={<Link href="/dashboard/projects?tab=assigned-to-me">View Projects</Link>}>
-        {attentionResult.error ? <p role="status">Assigned tasks could not be loaded.</p> : !attention.length ? <p>No unfinished tasks assigned by CEO, Admin or HOD.</p> : <ul className="eba-overview__records">{attention.slice(0, 3).map((task) => <li key={`${task.record_type}:${task.task_id}`}><Link href="/dashboard/projects?tab=assigned-to-me">{task.title}<span>{taskStatusLabel(task.status)} · Assigned by {task.assigned_by_name ?? "management"}</span></Link></li>)}</ul>}
-      </OverviewCard>
+      <OverviewPriorityWork userId={user.id} tasks={priorityWork} today={lagosToday()} error={taskError} attributionUnavailable={Boolean(attentionResult.error)} showProgressCount={false} />
       <OverviewCard title="Upcoming Meetings" className="overview-meetings-card" action={meetings && !meetings.error ? <Link href="/dashboard/calendar" prefetch={false}>View All</Link> : undefined}>
         {meetings ? <><UpcomingMeetings initial={meetings} view="upcoming" />{meetings.error && <p role="status">Upcoming meetings are unavailable right now.</p>}</> : <p role="status">Calendar is not available for your account at this time.</p>}
       </OverviewCard>
@@ -285,11 +267,12 @@ async function HodOverview({
     client.rpc("announcement_history"),
     loadActiveAssignedProjects(client, userId, "HOD"),
   ]);
-  const taskRows = Array.isArray(taskListResult.data) ? taskListResult.data as (FocusTask & { is_assignee?: boolean })[] : [];
-  const assignedTasks = assignedHodTasks(taskRows);
-  const ownTasks = ownHodTasks(taskRows, userId);
+  const taskRows = Array.isArray(taskListResult.data) ? taskListResult.data as (FocusTask & { is_assignee?: boolean; assignee_user_id?: string | null })[] : [];
+  const assignedTasks = assignedHodTasks(taskRows, userId);
   const attentionRows = Array.isArray(attentionResult.data) ? attentionResult.data as (FocusTask & { assigned_by_role?: string })[] : [];
   const attentionTasks = receivedHodTasks(attentionRows, userId);
+  const priorityTasks = priorityWorkTasks(assignedTasks, attentionTasks, userId, lagosToday());
+  const taskDataError = Boolean(taskListResult.error || attentionResult.error);
   const unreadRows: UnreadConversation[] = Array.isArray(unread.data) ? unread.data : [];
   const announcements = Array.isArray(announcementResult.data) ? announcementResult.data as AnnouncementHistoryEntry[] : [];
   const metrics = [
@@ -326,13 +309,7 @@ async function HodOverview({
     >
       <OverviewMetrics items={metrics} columns={3} label="Your department workspace" />
       <div className="eba-overview__grid eba-overview__grid--hod">
-        <OverviewCard
-          title="Needs Attention"
-          action={<Link href="/dashboard/projects?tab=assigned-to-me">View tasks</Link>}
-        >
-          {attentionResult.error ? <p role="status">Assigned tasks could not be loaded.</p> : !attentionTasks.length ? <p>No unfinished work has been assigned to you by management.</p> : <ul className="eba-overview__records">{attentionTasks.slice(0,3).map((task) => <li key={`${task.record_type}:${task.task_id}`}><Link href="/dashboard/projects?tab=assigned-to-me">{task.title}<span>{taskStatusLabel(task.status)} · Assigned by {task.assigned_by_name ?? "management"}</span></Link></li>)}</ul>}
-        </OverviewCard>
-        <OverviewMyTasks userId={userId} tasks={ownTasks} error={Boolean(taskListResult.error)} />
+        <OverviewPriorityWork userId={userId} tasks={priorityTasks} today={lagosToday()} error={taskDataError} attributionUnavailable={Boolean(attentionResult.error)} />
         <OverviewCard
           title="Upcoming Meetings"
           className="overview-meetings-card"

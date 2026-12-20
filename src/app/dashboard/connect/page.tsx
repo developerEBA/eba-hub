@@ -33,14 +33,14 @@ function ConnectLanding({ rooms, profiles, members, userId, unread, unreadError 
   ) : null;
   return <div className="eba-connect__board">
     <section className="eba-connect__rooms eba-connect__landing-card" aria-labelledby="connect-groups">
-      <header className="eba-connect__landing-card-heading"><h2 id="connect-groups">Company &amp; Departments</h2><p>Shared and assigned department rooms</p></header>
+      <header className="eba-connect__landing-card-heading"><h2 id="connect-groups">Company &amp; Departments</h2></header>
       <nav className="eba-connect__room-list" aria-label="Company and department rooms">
         <Link className="eba-connect__general-row" href={{ pathname: route, query: { chat: generalId } }}>
           <span className="eba-connect__channel-mark" aria-hidden="true">#</span><strong>EBA General<small>Company-wide conversation</small></strong>{badge(generalId)}
         </Link>
         {departmentRooms.map((room) => <Link key={room.id} href={{ pathname: route, query: { chat: room.id } }} prefetch={false}>
           <span className="eba-connect__channel-mark" aria-hidden="true">#</span>
-          <strong>{departmentNames[room.department ?? ""] ?? room.department ?? "Department"}<small>Private department room</small></strong>{badge(room.id)}
+          <strong>{departmentNames[room.department ?? ""] ?? room.department ?? "Department"}</strong>{badge(room.id)}
         </Link>)}
         {!departmentRooms.length && <p>No private department rooms are available to this account.</p>}
         {archivedRooms.length > 0 && <details className="eba-connect__legacy">
@@ -53,7 +53,7 @@ function ConnectLanding({ rooms, profiles, members, userId, unread, unreadError 
       {unreadError && <p className="eba-connect__notice" role="status">Unread counts are unavailable. Refresh to try again.</p>}
     </section>
     <section className="eba-connect__rooms eba-connect__landing-card" aria-labelledby="connect-direct">
-      <header className="eba-connect__landing-card-heading"><h2 id="connect-direct">Direct Messages</h2><p>Conversations and teammates</p></header>
+      <header className="eba-connect__landing-card-heading"><h2 id="connect-direct">Direct Messages</h2></header>
       <nav className="eba-connect__room-list" aria-label="Direct messages">
         {directRooms.map((room) => {
           const other = profiles.get(room.member_low === userId ? room.member_high ?? "" : room.member_low ?? "");

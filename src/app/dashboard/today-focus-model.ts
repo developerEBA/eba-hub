@@ -35,6 +35,34 @@ function sortFocus(a: FocusTask, b: FocusTask, today: string) {
   return a.title.localeCompare(b.title);
 }
 
+function sortPriorityWork(a: FocusTask, b: FocusTask, today: string) {
+  const aOverdue = Boolean(a.due_date && a.due_date < today);
+  const bOverdue = Boolean(b.due_date && b.due_date < today);
+  if (aOverdue !== bOverdue) return aOverdue ? -1 : 1;
+  const urgency = (status: string) => status === "blocked" ? 2 : status === "in_progress" ? 1 : 0;
+  if (urgency(a.status) !== urgency(b.status)) return urgency(b.status) - urgency(a.status);
+  return sortFocus(a, b, today);
+}
+
+/** Combines the recipient's authorized task list with the separately scoped management-assignment RPC. */
+export function priorityWorkTasks(assignedTasks: FocusTask[], managementTasks: FocusTask[], userId: string, today: string) {
+  const tasks = new Map<string, FocusTask>();
+  for (const task of managementTasks) {
+    if (task.status !== "completed" && task.assigned_by_user_id !== userId
+      && ["ceo", "admin", "hod"].includes(task.assigned_by_role ?? "")) {
+      tasks.set(key(task), task);
+    }
+  }
+  // The full scoped task-list response wins when both queries contain a task,
+  // so completed state and current task metadata remain authoritative.
+  for (const task of assignedTasks) tasks.set(key(task), task);
+  return [...tasks.values()].sort((a, b) => {
+    if (a.status === "completed" && b.status !== "completed") return 1;
+    if (b.status === "completed" && a.status !== "completed") return -1;
+    return sortPriorityWork(a, b, today);
+  });
+}
+
 export function employeeNeedsAttention(tasks: FocusTask[], userId: string, today: string) {
   return tasks
     .filter((task) => open(task)
@@ -52,8 +80,11 @@ export function tasksForTodayFocus(tasks: FocusTask[], selected: readonly string
     .sort((a, b) => sortFocus(a, b, today));
 }
 
-export function todayFocusAssignedTasks<T extends FocusTask & { is_assignee?: boolean }>(tasks: T[]) {
-  return [...new Map(tasks.filter((task) => task.is_assignee === true)
+export function todayFocusAssignedTasks<T extends FocusTask & { is_assignee?: boolean; assignee_user_id?: string | null }>(tasks: T[], userId?: string) {
+  const assigned = tasks.filter((task) => userId
+    ? task.assignee_user_id === userId
+    : task.is_assignee === true);
+  return [...new Map(assigned
     .map((task) => [key(task), task])).values()];
 }
 

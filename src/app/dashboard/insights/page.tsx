@@ -331,15 +331,7 @@ function ActivitySection({ cadence, period }: { cadence: RecognitionCadence; per
         Activity · {recognitionPeriodLabel(cadence, period)} · Africa/Lagos
       </p>
       <h2 id="activity-heading">Work activity</h2>
-      <p>Activity statistics will be available when work tracking is connected.</p>
-      <small>
-        Historical plan items have free-text owners and no verified contributor IDs or completion
-        timestamps. New HOD-authored tasks record verified assignee IDs, assignment times, and
-        HOD-reported completion times, but a status change is not independently verified and this
-        view does not yet calculate metrics. Submitted plans, uploads, approvals, edits and
-        deletions are not completion evidence. Reporting needs an auditable status history and
-        defined treatment of reopened or duplicate completions.
-      </small>
+      <p>Work activity summaries aren’t available yet.</p>
     </section>
   );
 }

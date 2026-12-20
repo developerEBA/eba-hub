@@ -44,3 +44,19 @@ test("Existing review decision fields are shown without adding unsupported resub
  assert.match(read("src","app","dashboard","approvals","approval-detail.tsx"),/request\.decision_note/);
  assert.match(read("src","app","dashboard","approvals","actions.ts"),/client\.rpc\("decide_approval"/);
 });
+
+test("Approvals dark theme keeps request states distinct and omits the review subtitle",()=>{
+ const reviewPage=read("src","app","dashboard","approvals","page.tsx");
+ const styles=read("src","app","dashboard","dashboard.css");
+ assert.doesNotMatch(reviewPage,/Review workspace/);
+ for (const state of ["pending","approved","declined","changes-requested"]) {
+  assert.match(styles,new RegExp(`eba-approvals__status-panel\\[data-status-kind=\\"${state}\\"\\]`));
+ }
+ for (const state of ["pending","approved","rejected","changes_requested"]) {
+  assert.match(styles,new RegExp(`eba-approvals__badge\\[data-status=\\"${state}\\"\\]`));
+ }
+ assert.match(styles,/input:not\(\[type="checkbox"\]\)[\s\S]*?--eba-theme-input/);
+ assert.ok(styles.includes(".eba-approvals__files li"));
+ assert.ok(styles.includes("var(--eba-theme-panel-raised)"));
+ assert.match(styles,/eba-approvals__actions \[data-action="rejected"\]/);
+});
