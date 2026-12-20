@@ -62,14 +62,11 @@
   flex-wrap: wrap;
   gap: 1rem;
   padding-bottom: 1.3rem;
-  border-bottom: 1px solid var(--cal-line);
 }
 .cal-toolbar nav {
   display: flex;
   gap: 0.25rem;
   padding: 0.25rem;
-  background: #edf1e8;
-  border: 1px solid #dfe6d8;
   border-radius: 0.7rem;
 }
 .cal-toolbar nav button {
@@ -701,14 +698,14 @@
 .cal-heading { align-items:center; gap:.75rem; margin:0 0 .8rem; }
 .cal-heading h1 { margin:0; color:#153c30; font:650 clamp(1.45rem,2vw,1.8rem)/1.2 Arial,sans-serif; letter-spacing:-.035em; }
 .cal-heading .cal-primary { min-height:2.35rem; padding:.45rem .8rem; border-radius:.5rem; font:650 .78rem Arial,sans-serif; }
-.cal-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.65rem; padding:.65rem 0; border:0; border-block:1px solid #e2e9e3; }
+.cal-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.65rem; padding:.65rem 0; }
 .cal-toolbar__period,.cal-toolbar__tools { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; min-width:0; }
 .cal-toolbar__period { flex:1 1 auto; }
-.cal-toolbar__range { min-width:0; margin-inline:.35rem; color:#243f31; font-size:.88rem; font-weight:650; white-space:nowrap; }
+.cal-toolbar__range { min-width:0; margin-inline:.35rem; color:var(--eba-theme-heading); font-size:.88rem; font-weight:650; white-space:nowrap; }
 .cal-control,.cal-arrow,.cal-refresh { display:inline-flex; align-items:center; justify-content:center; min-height:2.15rem; padding:.35rem .6rem; border:1px solid #d6e0d8; border-radius:.45rem; background:#fff; color:#244d37; font:600 .73rem Arial,sans-serif; cursor:pointer; }
 .cal-arrow { width:2.15rem; padding:0; font-size:1.1rem; }
 .cal-control[aria-pressed="true"] { border-color:#2a6745; background:#edf5ef; }
-.cal-layout-tabs { display:flex; gap:.15rem; padding:.18rem; border:1px solid #dce5dd; border-radius:.5rem; background:#f2f6f2; }
+.cal-layout-tabs { display:flex; gap:.15rem; padding:.18rem; border-radius:.5rem; }
 .cal-layout-tabs button { min-height:1.85rem; padding:.25rem .6rem; border:0; border-radius:.35rem; background:transparent; color:#586a5e; font:600 .7rem Arial,sans-serif; cursor:pointer; }
 .cal-layout-tabs button[aria-pressed="true"] { background:#fff; color:#17452f; box-shadow:0 1px 3px #12351912; }
 .cal-upcoming-link { min-height:2rem; padding:.3rem .55rem; border:1px solid #d7e2d9; border-radius:.42rem; background:#fff; color:#27543a; font:650 .72rem Arial,sans-serif; cursor:pointer; }
@@ -800,7 +797,7 @@
   color: var(--eba-theme-text);
 }
 [data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
-  .cal-heading h1, .cal-range h2, .cal-toolbar__range,
+  .cal-heading h1, .cal-range h2,
   .cal-day > header > span, .cal-day > header > strong,
   .cal-meeting, .cal-meeting__time, .cal-meeting > strong,
   .cal-agenda__day > h2, .cal-agenda__day > h2 span,
@@ -867,8 +864,7 @@
   .cal-details dd small, .cal-personal p, .cal-personal li span
 ) { color: var(--eba-theme-secondary) !important; }
 [data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
-  .cal-control, .cal-arrow, .cal-refresh, .cal-upcoming-link, .cal-layout-tabs,
-  .cal-layout-tabs button, .cal-toolbar nav, .cal-toolbar nav button,
+  .cal-control, .cal-arrow, .cal-refresh, .cal-upcoming-link,
   .cal-dialog__header > button, .cal-form__footer > button:not(.cal-primary),
   .cal-details button:not(.cal-danger), .cal-cancel footer > button:not(.cal-danger),
   .cal-personal button:not(.cal-primary)

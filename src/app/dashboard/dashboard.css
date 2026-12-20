@@ -4663,7 +4663,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
   .lounge-players li, .lounge-invitation__actions button,
   .chess-panel__material, .chess-panel__history,
   .chess-panel__controls button, .chess-promotion__choices button,
-  .chess-result__actions > button, .cal-toolbar nav,
+  .chess-result__actions > button,
   .cal-day > header, .cal-day[data-today="true"] > header,
   .cal-date-tile,
   .cal-agenda__day[data-today="true"], .cal-details dl > div,
@@ -4689,7 +4689,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
   .chess-panel h3, .chess-panel__captures b,
   .chess-panel__history summary, .chess-panel__history li,
   .chess-panel__history > p, .chess-result h2, .chess-result p,
-  .cal-heading h1, .cal-range h2, .cal-toolbar__range,
+  .cal-heading h1, .cal-range h2,
   .cal-toolbar nav button, .cal-day > header > span,
   .cal-day > header > strong, .cal-meeting, .cal-meeting__time,
   .cal-meeting > strong, .cal-agenda__day > h2,
@@ -4698,6 +4698,9 @@ button.eba-connect__person:hover { text-decoration: underline; }
   .cal-field > span, .cal-attendees legend, .cal-attendees label,
   .cal-departments summary, .cal-details dt, .cal-details dd
 ) { color: var(--eba-theme-text) !important; }
+[data-theme="dark"] .eba-dashboard__main .cal-toolbar__range {
+  color: var(--eba-theme-heading) !important;
+}
 [data-theme="dark"] .eba-dashboard__main :is(
   .best-department__criteria p, .best-department__criteria li,
   .best-department__period-label, .best-department__period-filter label,
@@ -4750,7 +4753,6 @@ button.eba-connect__person:hover { text-decoration: underline; }
   .lounge-invitation__actions button, .chess-panel__controls button,
   .chess-promotion__choices button, .chess-result__actions > button,
   .cal-control, .cal-arrow, .cal-refresh, .cal-upcoming-link,
-  .cal-toolbar nav button, .cal-layout-tabs button,
   .cal-dialog__header > button, .cal-form__footer > button:not(.cal-primary),
   .cal-details button:not(.cal-danger), .cal-cancel footer > button:not(.cal-danger)
 ) {
@@ -5192,3 +5194,8 @@ button.eba-connect__person:hover { text-decoration: underline; }
 }
 .eba-dashboard .eba-approvals__tab-count { color: var(--eba-theme-secondary); }
 .eba-dashboard .eba-approvals__tabs a[aria-current] .eba-approvals__tab-count { color: var(--eba-brand-forest); }
+.eba-dashboard .cal-layout-tabs button[aria-pressed="true"] {
+  background: var(--eba-theme-accent);
+  border-color: var(--eba-theme-accent);
+  color: var(--eba-brand-forest);
+}
