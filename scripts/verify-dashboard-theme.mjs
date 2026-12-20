@@ -82,6 +82,13 @@ test("theme and primary control interactions retain transition and focus behavio
   assert.match(css, /:focus-visible[\s\S]{0,200}outline:\s*3px solid var\(--eba-brand-gold\)/);
 });
 
+test("overview cards and game artwork stay legible and contained in dark mode", () => {
+  assert.match(css, /\[data-theme="dark"\] \.eba-dashboard__main :is\([\s\S]*?\.eba-overview__card:not\(\[data-featured="true"\]\)/);
+  assert.match(css, /\.overview-game-shortcuts__visual img \{[^}]*width: min\(42%,9rem\)/);
+  assert.match(css, /\.overview-game-shortcuts__visual img \{[^}]*pointer-events:none/);
+  assert.match(css, /\.eba-overview__card[^\n]*color:/);
+});
+
 test("Messages dark theme covers navigation, identities, bubbles, receipts, and composer", () => {
   const connect = fs.readFileSync(path.join(root, "src/app/dashboard/connect/page.tsx"), "utf8");
   for (const selector of [

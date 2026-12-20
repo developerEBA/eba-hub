@@ -1123,7 +1123,7 @@
 .overview-game-shortcuts > header > a { color: #fde342; font-weight: 700; }
 .overview-game-shortcuts__intro { margin: 0; color: #e2eadf!important; font-size: .76rem!important; }
 .overview-game-shortcuts__visual { position: relative; display: flex; min-height: 5rem; align-items: center; justify-content: flex-end; overflow: hidden; border-radius: .7rem; background: linear-gradient(90deg,#073522,#0c5337); }
-.overview-game-shortcuts__visual img { position: absolute; inset: 0 0 0 auto; width: min(75%,15rem); height: 100%; object-fit: contain; object-position: right center; }
+.overview-game-shortcuts__visual img { position: absolute; inset: 0 0 0 auto; width: min(42%,9rem); height: 100%; object-fit: contain; object-position: right center; pointer-events:none; }
 .overview-game-shortcuts__visual > span { position: relative; z-index: 1; align-self: flex-end; margin: 0 auto .55rem .7rem; color: #f8edb0; font-size: .66rem; font-weight: 650; text-shadow: 0 1px 3px #05291c; }
 .overview-game-shortcuts__grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; }
 .overview-game-shortcuts__item { display: flex; min-height: 3.5rem; align-items: center; min-width: 0; padding: .5rem .65rem; border: 1px solid #9bb761; border-radius: .7rem; background: #ffffff0d; color: #fff; text-decoration: none; }
