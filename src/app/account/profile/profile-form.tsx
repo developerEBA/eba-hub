@@ -58,14 +58,14 @@ export function AccountProfileForm() {
         <button type="submit" disabled={saving||uploading}>{saving ? "Saving…" : "Save profile"}</button>
       </form>
     </>}
-    {!loading && <PasswordChangeForm />}
   </section>;
 }
 
-function PasswordChangeForm() {
+export function AccountPasswordForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [visible, setVisible] = useState({ current: false, next: false, confirm: false });
 
   async function change(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -87,14 +87,14 @@ function PasswordChangeForm() {
     } finally { setBusy(false); }
   }
 
-  return <section className="account-profile__security" aria-labelledby="account-password-title">
+  return <section className="account-profile account-profile__security" aria-labelledby="account-password-title">
     <div><p className="account-profile__eyebrow">Security</p><h3 id="account-password-title">Change password</h3><p>Use your current password to set a new one for your EBA Hub sign-in.</p></div>
     {notice && <p className="account-profile__notice" role="status">{notice}</p>}
     {error && <p className="account-profile__error" role="alert">{error}</p>}
     <form className="account-profile__password-form" onSubmit={(event) => void change(event)}>
-      <label>Current password<input name="currentPassword" type="password" autoComplete="current-password" minLength={1} required disabled={busy}/></label>
-      <label>New password<input name="newPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required disabled={busy}/><small>Use 12–128 characters.</small></label>
-      <label>Confirm new password<input name="confirmPassword" type="password" autoComplete="new-password" minLength={12} maxLength={128} required disabled={busy}/></label>
+      <label>Current password<input name="currentPassword" type={visible.current ? "text" : "password"} autoComplete="current-password" minLength={1} required disabled={busy}/><button type="button" className="password-visibility" aria-label={visible.current ? "Hide current password" : "Show current password"} aria-pressed={visible.current} onClick={() => setVisible(value => ({ ...value, current: !value.current }))}> {visible.current ? "Hide" : "Show"}</button></label>
+      <label>New password<input name="newPassword" type={visible.next ? "text" : "password"} autoComplete="new-password" minLength={12} maxLength={128} required disabled={busy}/><button type="button" className="password-visibility" aria-label={visible.next ? "Hide new password" : "Show new password"} aria-pressed={visible.next} onClick={() => setVisible(value => ({ ...value, next: !value.next }))}> {visible.next ? "Hide" : "Show"}</button><small>Use 12–128 characters.</small></label>
+      <label>Confirm new password<input name="confirmPassword" type={visible.confirm ? "text" : "password"} autoComplete="new-password" minLength={12} maxLength={128} required disabled={busy}/><button type="button" className="password-visibility" aria-label={visible.confirm ? "Hide password confirmation" : "Show password confirmation"} aria-pressed={visible.confirm} onClick={() => setVisible(value => ({ ...value, confirm: !value.confirm }))}> {visible.confirm ? "Hide" : "Show"}</button></label>
       <button type="submit" disabled={busy}>{busy ? "Updating password…" : "Update password"}</button>
     </form>
   </section>;

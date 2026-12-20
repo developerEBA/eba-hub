@@ -879,7 +879,7 @@
 ) {
   background-color: var(--eba-theme-accent) !important;
   border-color: var(--eba-theme-accent) !important;
-  color: var(--eba-brand-forest) !important;
+  color: #000 !important;
 }
 [data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(.cal-primary, .cal-meet__retry) {
   background-color: var(--eba-theme-primary) !important;

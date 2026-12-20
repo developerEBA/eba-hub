@@ -109,15 +109,19 @@ test("shared dashboard tab containers are transparent while selected states rema
     ".eba-project-plan-toolbar", ".cal-toolbar", ".eba-clients__search",
   ]) assert.ok(sharedTabs.includes(selector), `expected transparent shared tab container ${selector}`);
   assert.match(sharedTabs, /background:\s*transparent;\s*border:\s*0;\s*box-shadow:\s*none;/);
-  assert.match(sharedTabs, /background:\s*transparent;\s*border-color:\s*var\(--eba-theme-border\);\s*color:\s*var\(--eba-theme-text\);/);
+  assert.match(sharedTabs, /min-height:\s*2\.5rem;[\s\S]*?border-radius:\s*11px;[\s\S]*?background:\s*transparent !important;[\s\S]*?color:\s*var\(--eba-theme-heading\) !important/);
+  assert.match(sharedTabs, /background:\s*var\(--eba-theme-accent\) !important;\s*border-color:\s*var\(--eba-theme-accent\) !important;\s*color:\s*#000 !important/);
+  assert.match(sharedTabs, /border-radius:\s*999px;[\s\S]*?font-size:\s*\.72rem/);
+  assert.match(sharedTabs, /:focus-visible\s*\{\s*outline:\s*3px solid var\(--eba-theme-accent\)/);
+  assert.match(sharedTabs, /\[data-theme="dark"\][\s\S]*?color:\s*#FFFFFF !important/);
+  assert.match(css, /:not\(\.eba-announcements__tabs > a\)/);
   assert.doesNotMatch(css.slice(css.indexOf("/* Older module selectors"), css.indexOf("[data-theme=\"dark\"] .eba-dashboard__main :is(h1)")), /\[class\*="__tabs"\]/);
   assert.doesNotMatch(css.slice(css.indexOf("/* Older module selectors"), css.indexOf("[data-theme=\"dark\"] .eba-dashboard__main :is(h1)")), /\[class\*="__(?:filters|toolbar|search)"\]|\[class\$="-toolbar"\]/);
   assert.doesNotMatch(css.slice(css.indexOf(".eba-dashboard .eba-projects-page :is("), css.indexOf(".eba-dashboard .eba-plans :is(.eba-plans__tabs a")), /\.eba-projects-tabs a/);
   assert.match(css, /\.eba-dashboard \.eba-plans \.eba-plans__tabs a\[aria-current\],[\s\S]*?background-color:\s*var\(--eba-theme-accent\)/);
   assert.match(css, /\.eba-dashboard \.eba-announcements :is\([\s\S]*?\.eba-announcements__top-tabs a\[aria-current="page"\][\s\S]*?background:\s*var\(--eba-theme-accent\)/);
   assert.match(css, /\.eba-dashboard__main \.eba-approvals__tabs a\[aria-current\][\s\S]*?background:\s*var\(--eba-theme-accent\) !important/);
-  assert.match(css, /\.eba-dashboard__main \.eba-approvals__tab-count\s*\{\s*color:\s*var\(--eba-theme-secondary\) !important/);
-  assert.match(css, /\.eba-approvals__tabs a\[aria-current\] \.eba-approvals__tab-count\s*\{\s*color:\s*var\(--eba-brand-forest\)/);
+  assert.match(sharedTabs, /\.eba-approvals__tab-count, span\s*\)\s*\{[\s\S]*?color:\s*#000 !important/);
 });
 
 test("Calendar toolbar uses transparent shared containers and preserves the selected view", () => {
@@ -176,4 +180,13 @@ test("Calendar dark theme uses shared tokens for dates, controls, meetings, dial
   assert.match(calendar, /color:\s*var\(--eba-theme-accent\) !important/);
   assert.match(calendar, /@media \(max-width:64rem\) and \(min-width:48\.01rem\)/);
   assert.match(calendar, /@media \(max-width:48rem\)/);
+});
+
+test("Games Lounge heading and module surfaces follow shared theme tokens", () => {
+  const games = fs.readFileSync(path.join(root, "src/app/dashboard/games/games.css"), "utf8");
+  assert.match(games, /\.lounge\s*\{[\s\S]*?background:\s*var\(--eba-theme-panel\);[\s\S]*?color:\s*var\(--eba-theme-text\);/);
+  assert.match(games, /\.lounge \.lounge-heading h1\s*\{[\s\S]*?var\(--font-geist-sans\)[\s\S]*?color:\s*var\(--eba-theme-heading\);/);
+  assert.match(games, /\.lounge \.lounge-heading\s*\{\s*background:\s*transparent;\s*border:\s*0;\s*box-shadow:\s*none;/);
+  assert.match(games, /\.lounge-heading h1 > span\s*\{\s*color:\s*var\(--eba-theme-accent\);/);
+  assert.match(css, /\.eba-dashboard__main :is\(h1\)\s*\{\s*color:\s*var\(--eba-theme-heading\) !important/);
 });

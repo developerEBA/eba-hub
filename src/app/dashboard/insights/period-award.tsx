@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { getAwardDecision, getPeriodRecognitionStatus, reviewCriteria } from "./award-decision";
 import {
   publishPeriodRecognition,
@@ -30,8 +30,6 @@ type Review = {
   submitted_at: string;
 };
 type Result = { outcome: "winner" | "no_award"; result_label: string; public_reason: string };
-const title = () => "Employee of the Month";
-
 function NominationForm({
   type,
   period,
@@ -44,7 +42,7 @@ function NominationForm({
   const [error, action, pending] = useActionState(submitPeriodNomination, null);
   return (
     <details className="period-recognition__add">
-      <summary>Add evidence nomination</summary>
+      <summary>Add nomination</summary>
       {!candidates.length ? (
         <p>
           No active staff are available as nominees. Check staff access records before nominating.
@@ -125,65 +123,50 @@ function ReviewForm({
   nominations,
   candidates,
   own,
+  onClose,
 }: {
   type: AwardType;
   period: string;
   nominations: Nomination[];
   candidates: Candidate[];
   own?: Review;
+  onClose: () => void;
 }) {
   const [error, action, pending] = useActionState(submitPeriodReview, null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    return () => { if (dialog.open) dialog.close(); };
+  }, []);
   return (
-    <form className="period-recognition__review-form" action={action}>
-      <input type="hidden" name="award_type" value={type} />
-      <input type="hidden" name="period_start" value={period} />
-      <fieldset>
-        <legend>{own ? "Revise your independent review" : "Your independent decision"}</legend>
-        {nominations.map((nomination) => (
-          <label className="period-recognition__choice" key={nomination.id}>
-            <input
-              type="radio"
-              name="nomination_id"
-              value={nomination.id}
-              required
-              defaultChecked={own?.nomination_id === nomination.id}
-            />
-            <span>
-              {nomination.contributor_ids
-                .map(
-                  (id) =>
-                    candidates.find((person) => person.user_id === id)?.display_name ??
-                    "Active contributor",
-                )
-                .join(", ")}
-            </span>
+    <dialog className="recognition-review-dialog" ref={dialogRef} aria-labelledby="recognition-review-title" onClose={onClose} onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
+      <header><div><p className="recognition-kicker">Private management review</p><h2 id="recognition-review-title">{own ? "Revise your review" : "Independent review"}</h2></div><button type="button" aria-label="Close review" onClick={(event) => event.currentTarget.closest("dialog")?.close()}>×</button></header>
+      <form className="period-recognition__review-form" action={action}>
+        <input type="hidden" name="award_type" value={type} />
+        <input type="hidden" name="period_start" value={period} />
+        <fieldset>
+          <legend>Your independent decision</legend>
+          {nominations.map((nomination) => (
+            <label className="period-recognition__choice" key={nomination.id}>
+              <input type="radio" name="nomination_id" value={nomination.id} required defaultChecked={own?.nomination_id === nomination.id} />
+              <span>{nomination.contributor_ids.map((id) => candidates.find((person) => person.user_id === id)?.display_name ?? "Active contributor").join(", ")}</span>
+            </label>
+          ))}
+          <label className="period-recognition__choice">
+            <input type="radio" name="nomination_id" value="no-award" required defaultChecked={Boolean(own && own.nomination_id === null)} />
+            No award
           </label>
-        ))}
-        <label className="period-recognition__choice">
-          <input
-            type="radio"
-            name="nomination_id"
-            value="no-award"
-            required
-            defaultChecked={Boolean(own && own.nomination_id === null)}
-          />
-          No award
-        </label>
-      </fieldset>
-      <fieldset className="recognition-assessments">
-        <legend>Assessment</legend>
-        {reviewCriteria.map(([key, label]) => (
-          <label key={key}>
-            {label}
-            <textarea name={key} required maxLength={500} defaultValue={own?.[key]} />
-          </label>
-        ))}
-      </fieldset>
-      <button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Submit review"}
-      </button>
-      {error && <p role="alert">{error}</p>}
-    </form>
+        </fieldset>
+        <fieldset className="recognition-assessments">
+          <legend>Assessment</legend>
+          {reviewCriteria.map(([key, label]) => <label key={key}>{label}<textarea name={key} required maxLength={500} defaultValue={own?.[key]} /></label>)}
+        </fieldset>
+        <button type="submit" disabled={pending}>{pending ? "Saving…" : "Submit review"}</button>
+        {error && <p role="alert">{error}</p>}
+      </form>
+    </dialog>
   );
 }
 
@@ -270,6 +253,7 @@ export function PeriodAward({
   periodClosed: boolean;
   candidateUnavailable: boolean;
 }) {
+  const [reviewOpen, setReviewOpen] = useState(false);
   const ceoReview = reviews.find((review) => review.reviewer_role === "ceo"),
     adminReview = reviews.find((review) => review.reviewer_role === "admin");
   const decision = getAwardDecision(
@@ -305,22 +289,10 @@ export function PeriodAward({
         decision,
       });
   return (
-    <article className="period-recognition__card">
+    <article className="period-recognition__card" aria-label="Monthly nomination and management review">
       <header>
-        <div>
-          <p className="recognition-kicker">MONTHLY AWARD</p>
-          <h2>{title()}</h2>
-        </div>
         <span className="period-recognition__pill">{periodStatus}</span>
       </header>
-      {result && (
-        <section className="period-recognition__result">
-          <strong>
-            {result.outcome === "no_award" ? "No award published" : result.result_label}
-          </strong>
-          <p>{result.public_reason}</p>
-        </section>
-      )}
       {!periodClosed && (
         <p className="period-recognition__privacy">
           This period is still open. Evidence nominations and reviews become available after it
@@ -383,15 +355,11 @@ export function PeriodAward({
               Each CEO/Admin review remains private until both have submitted.
             </p>
           )}
-          {canReview && (
-            <ReviewForm
-              type={type}
-              period={period}
-              nominations={nominations}
-              candidates={candidates}
-              own={own}
-            />
-          )}
+          {canReview && <section className="period-recognition__management-review" aria-labelledby="monthly-review-heading">
+            <div><h3 id="monthly-review-heading">Management review</h3><p>Each CEO and Admin review stays private until both have submitted.</p></div>
+            <button type="button" onClick={() => setReviewOpen(true)}>{own ? "Revise your review" : "Start review"}</button>
+            {reviewOpen && <ReviewForm type={type} period={period} nominations={nominations} candidates={candidates} own={own} onClose={() => setReviewOpen(false)} />}
+          </section>}
           {reviews.length === 2 && (
             <details className="period-recognition__reviews">
               <summary>Independent reviews · both submitted</summary>
@@ -448,7 +416,7 @@ export function PeriodAward({
             <p className="period-recognition__empty">
               {candidateUnavailable
                 ? "Nomination data is unavailable."
-                : "No evidence nominations yet. Results stay empty until real nominations and independent reviews are submitted."}
+              : "No evidence nominations yet. Results stay empty until real nominations and independent reviews are submitted."}
             </p>
           )}
         </>

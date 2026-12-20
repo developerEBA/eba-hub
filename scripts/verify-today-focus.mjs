@@ -245,7 +245,7 @@ test("shared Overview combines task panels into Priority Work without separate N
   assert.match(css, /\.eba-dashboard \.eba-announcements \.eba-announcements__primary:hover:not\(:disabled\)[\s\S]*?background:\s*#061E17;[\s\S]*?color:\s*#E9C574;/);
   assert.match(css, /\.eba-overview__card:not\(\[data-featured="true"\]\):not\(\.overview-game-shortcuts\)[\s\S]*?color:\s*var\(--eba-surface-foreground\)/);
   assert.match(css, /\.eba-overview__card:not\(\[data-featured="true"\]\) :is\(h1,h2,h3,h4,h5,h6\) \{ color: inherit; \}/);
-  assert.match(css, /\.eba-dashboard\[data-section="overview"\] \.eba-dashboard__main \{\s*padding-right: clamp\(5\.5rem, 7vw, 7\.5rem\)/);
+  assert.match(css, /\.eba-dashboard:not\(\[data-section="connect"\]\) \.eba-dashboard__main \{\s*padding-bottom: max\(6rem, calc\(env\(safe-area-inset-bottom\) \+ 5\.5rem\)\)/);
   assert.match(css, /@media \(prefers-reduced-motion:no-preference\)[\s\S]*?transition:background-color 600ms ease/);
   assert.doesNotMatch(focusUi, /entry\.task\.due_date\}|taskStatusLabel|"Task"|Overdue/);
   assert.match(focusUi, /entry\.task\.can_update === true[\s\S]*?type="checkbox"[\s\S]*?onChange=\{\(\) => void completeTask\(entry\.task\)\}/);
@@ -270,7 +270,7 @@ test("shared dark theme covers the reported module surfaces and keeps the reques
   const dashboard = read("src", "app", "dashboard", "page.tsx");
   assert.match(css, /--eba-theme-page:\s*#061E17;[\s\S]*?--eba-theme-panel:\s*#203B32;[\s\S]*?--eba-theme-text:\s*#F5F7F5;[\s\S]*?--eba-theme-secondary:\s*#C1D2CA;[\s\S]*?--eba-theme-accent:\s*#E9C574;[\s\S]*?--eba-theme-primary:\s*#146C43;/);
   assert.match(css, /\[class\*="__card"\][\s\S]*?\[class\*="__toolbar"\][\s\S]*?\[class\*="__form"\][\s\S]*?\[class\*="__row"\]/);
-  assert.match(css, /\.eba-dashboard__main :is\(h1,h2,h3,h4,h5,h6\)[\s\S]*?color: var\(--eba-theme-text\) !important/);
+  assert.match(css, /\.eba-dashboard :is\(\.eba-dashboard__main h1, \.eba-dashboard__section-banner h1\)\s*\{\s*color: var\(--eba-theme-heading\);/);
   assert.match(css, /input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\)[\s\S]*?background-color: var\(--eba-theme-input\)/);
   assert.match(css, /\.eba-notifications__inbox[\s\S]*?\.eba-assistant/);
   assert.match(css, /\.eba-plans__filters button[\s\S]*?color: var\(--eba-brand-forest\) !important/);

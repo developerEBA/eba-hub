@@ -69,11 +69,12 @@ test("Employee Overview reuses Games and displays only the published Employee of
   assert.match(migration, /award_type='employee_month' and published_at is not null/);
   assert.doesNotMatch(page, /EmployeeMonthVoteCard|Employee of the Month nominations|Voting is not available yet/);
   const insights = read("src", "app", "dashboard", "insights", "page.tsx");
-  const employeeBranch = insights.slice(insights.indexOf('if (role === "Employee" || role === "HOD")'), insights.indexOf('const query = await searchParams'));
   assert.match(insights, /requireOverviewAccess\(\)/);
-  assert.match(employeeBranch, /<EmployeeMonthVoteCard\s*\/>/);
-  assert.match(employeeBranch, /<EmployeeMonthPublishedResults client=\{client\} \/>/);
-  assert.doesNotMatch(employeeBranch, /period_recognition_employee_month_vote_totals|PeriodAward|period_recognition_nominations/);
+  assert.match(insights, /period === current \? <EmployeeMonthVoteCard \/>/);
+  assert.match(insights, /employeeView=\{!management\}/);
+  assert.match(insights, /management \? client\.from\("period_recognition_nominations"\)/);
+  assert.match(insights, /management \? client\.rpc\("period_recognition_employee_month_vote_totals"/);
+  assert.match(insights, /<PublishedWinner result=\{result\}/);
   assert.match(insights, /period_recognition_employee_month_vote_totals/);
   assert.match(read("src", "app", "dashboard", "insights", "employee-month-vote-card.tsx"), /fetch\("\/dashboard\/insights\/employee-month-ballot"/);
 });

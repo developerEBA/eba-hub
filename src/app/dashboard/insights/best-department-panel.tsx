@@ -45,6 +45,7 @@ export async function BestDepartmentPanel({ client, role, userId }: { client: Cl
     results: resultsResult.data ?? [], nominations: nominationsResult.data ?? [],
     reviews: reviewsResult.data ?? [], selections: selectionsResult.data ?? [],
     statuses: Object.fromEntries(statusResults.map((result, index) => [quarters[index], result.error ? null : (result.data?.[0] ?? null)])),
+    resultsUnavailable: Boolean(resultsResult.error),
     error: Boolean(resultsResult.error || nominationsResult.error || reviewsResult.error || selectionsResult.error || assignmentsResult.error || statusResults.some((result) => result.error)),
   };
   return <BestDepartmentWorkflow role={role} userId={userId} data={data} />;

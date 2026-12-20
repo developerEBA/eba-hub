@@ -50,14 +50,19 @@ test('period status labels distinguish open, empty, pending reviews, agreement a
   assert.doesNotMatch(source('src/app/dashboard/insights/period-award.tsx'),/"In review"/);
 });
 
-test('Insights uses the latest completed month and branded, non-particle surfaces with explicit sidebar states', () => {
-  const page=source('src/app/dashboard/insights/page.tsx'), dashboardCss=source('src/app/dashboard/dashboard.css'), insightsCss=source('src/app/dashboard/insights/insights.css');
-  assert.match(page,/latestCompletedRecognitionPeriod\(\)/);
-  assert.match(page,/Most recent completed/); assert.match(page,/Current month/);
-  assert.match(page,/Period in progress/);
+test('Recognition has three role-aware views, a monthly selector and branded responsive surfaces', () => {
+  const page=source('src/app/dashboard/insights/page.tsx'), sections=source('src/app/dashboard/insights/recognition-sections.tsx'), monthSelector=source('src/app/dashboard/insights/recognition-month-selector.tsx'), dashboardCss=source('src/app/dashboard/dashboard.css'), insightsCss=source('src/app/dashboard/insights/insights.css');
+  assert.match(page,/const current = recognitionPeriodStart\("month"\)/);
+  for (const label of ['Employee of the Month','Best Department','Past Winners']) assert.ok(sections.includes(label),`recognition navigation contains ${label}`);
+  assert.match(page,/query\.view/); assert.match(monthSelector,/router\.push/);
+  assert.match(sections,/name="year"/); assert.match(sections,/name="month"/); assert.match(sections,/name="award"/);
+  assert.match(page,/view === "department"/); assert.match(page,/view === "history"/);
   for (const state of [':link',':visited',':hover',':focus-visible',':active','[aria-current="page"]']) assert.ok(dashboardCss.includes(`.eba-dashboard__sidebar nav a${state}`),`sidebar has explicit ${state} styling`);
   assert.match(insightsCss,/\.eba-dashboard-galaxy\s*\{\s*display:\s*none/);
   assert.match(insightsCss,/background:\s*#f7f8f2/);
+  assert.match(insightsCss,/\.recognition-nav a\[aria-current="page"\][\s\S]*?background:\s*var\(--eba-theme-accent\)/);
+  assert.match(insightsCss,/\.recognition-summary\s*\{[\s\S]*?grid-template-columns:\s*repeat\(3/);
+  assert.match(insightsCss,/@media \(max-width: 48rem\)/);
 });
 
 test('agreement fixtures cover independent decisions, disagreement and explicit no-award', () => {
@@ -152,8 +157,9 @@ test('forward SQL protects executive nominations and CEO-only publication for we
   assert.match(source('src/app/dashboard/insights/actions.ts'),/publish_weekly_recognition/);
   const insights = source('src/app/dashboard/insights/page.tsx');
   assert.doesNotMatch(insights,/weekly_recognition_nominations|weekly_recognition_reviews/);
-  assert.match(insights,/query\.archive === "recognition"/);
-  assert.match(insights,/Read-only published Employee of the Month results/);
+  assert.match(insights,/view === "history"/);
+  assert.match(insights,/from\("best_department_results"\)/);
+  assert.match(source('src/app/dashboard/insights/recognition-sections.tsx'),/Published results/);
   assert.match(source('supabase/checks/period_recognition_preflight.sql'),/to_regclass/);
   const diagnostic = source('supabase/checks/period_recognition_verification.sql');
   assert.match(diagnostic,/to_regprocedure/); assert.match(diagnostic,/procedure_oid/); assert.match(diagnostic,/relation_oid/);
@@ -226,14 +232,15 @@ test('Overview and active recognition workflow show only Employee of the Month',
   assert.doesNotMatch(helper,/teamwork_month|most_improved_month/);
   assert.match(page,/\.eq\("award_type", awardType\)[\s\S]*?\.not\("published_at", "is", null\)[\s\S]*?\.order\("period_start", \{ ascending: false \}\)[\s\S]*?\.limit\(1\)/,'Overview loads only the latest published EOM result');
   assert.doesNotMatch(page,/from\("period_recognition_nominations"\)|from\("period_recognition_reviews"\)|weekly_recognition_reviews/);
-  assert.match(source('src/app/dashboard/insights/page.tsx'),/No award published/); assert.match(overview,/No result published yet/);
+  assert.match(source('src/app/dashboard/insights/recognition-sections.tsx'),/No award published for this month/); assert.match(overview,/No result published yet/);
   assert.match(overview,/overview-recognition--employee-month/);
   assert.doesNotMatch(page,/EmployeeMonthVoteCard|Employee of the Month nominations|Voting is not available yet/);
   const insightPage=source('src/app/dashboard/insights/page.tsx');
-  const employeeBranch=insightPage.slice(insightPage.indexOf('if (role === "Employee" || role === "HOD")'),insightPage.indexOf('const query = await searchParams'));
-  assert.match(employeeBranch,/<EmployeeMonthVoteCard\s*\/>/);
-  assert.doesNotMatch(employeeBranch,/period_recognition_employee_month_vote_totals|PeriodAward|period_recognition_nominations/);
-  assert.match(source('src/app/dashboard/insights/employee-month-vote-card.tsx'),/Employee of the Month/);
+  assert.match(insightPage,/management \? client\.from\("period_recognition_nominations"\)/);
+  assert.match(insightPage,/management \? client\.rpc\("period_recognition_employee_month_vote_totals"/);
+  assert.match(insightPage,/period === current \? <EmployeeMonthVoteCard \/>/);
+  assert.match(insightPage,/PublishedWinner result=\{result\}/);
+  assert.match(source('src/app/dashboard/insights/employee-month-vote-card.tsx'),/role="radiogroup"/);
   assert.doesNotMatch(page,/Choose Winner/,'Overview recognition stays view-only');
   assert.match(page,/period_recognition_winner_profiles/);
   assert.match(source('supabase/migrations/20261122130000_recognition_winner_profiles.sql'),/create or replace function public\.period_recognition_winner_profiles/);
@@ -242,7 +249,8 @@ test('Overview and active recognition workflow show only Employee of the Month',
   const archive=source('src/app/dashboard/insights/page.tsx');
   assert.match(archive,/requireOverviewAccess\(\)/);
   assert.match(source('src/app/dashboard/navigation.tsx'),/"overview", "announcements", "projects", "approvals", "connect", "clients", "insights"/);
-  assert.match(archive,/query\.archive === "recognition"[\s\S]*?\.eq\("award_type", "employee_month"\)/);
+  assert.match(archive,/view === "history"[\s\S]*?\.eq\("award_type", "employee_month"\)/);
+  assert.match(archive,/from\("best_department_results"\)/);
   assert.doesNotMatch(archive,/weekly_recognition|employee_year|teamwork_year|teamwork_month/);
 });
 
@@ -259,9 +267,9 @@ test('active awards are Employee of the Month and Best Department with published
   assert.match(migration,/add constraint period_recognition_review_active_award_only check \(award_type='employee_month'\) not valid/);
   assert.match(migration,/add constraint period_recognition_result_active_award_only check \(award_type='employee_month'\) not valid/);
   assert.doesNotMatch(migration,/delete from public\.period_recognition_/i);
-  assert.match(page,/EmployeeMonthPublishedResults client=\{client\}/);
-  assert.match(page,/BestDepartmentPanel client=\{client\} role=\{role\}/);
-  assert.match(page,/Draft measurable Employee of the Month criteria/);
+  assert.match(page,/PeriodAward type="employee_month"/);
+  assert.match(page,/view === "department"/);
+  assert.match(page,/Scoring information · draft proposal/);
   assert.match(workflow,/pending EBA approval/);
   assert.match(workflow,/do not calculate or select a winner/);
   assert.match(workflow,/Published results and previous winners/);
@@ -383,7 +391,9 @@ test('Employee Month ballots stay private while HODs nominate any active verifie
   assert.match(source('src/app/dashboard/insights/period-award.tsx'),/role === "CEO" \|\| role === "Admin"\) && publishId/);
   assert.match(source('src/app/dashboard/insights/period-actions.ts'),/role !== "CEO" && role !== "Admin"/);
   assert.match(source('src/app/dashboard/insights/period-actions.ts'),/Only an active CEO or Admin can publish/);
-  assert.match(source('src/app/dashboard/insights/employee-month-vote-card.tsx'),/Choose one eligible Employee across departments/);
+  assert.match(source('src/app/dashboard/insights/employee-month-vote-card.tsx'),/Choose one eligible Employee for/);
+  assert.match(source('src/app/dashboard/insights/period-award.tsx'),/className="recognition-review-dialog"/);
+  assert.match(source('src/app/dashboard/insights/best-department-workflow.tsx'),/className="recognition-review-dialog"/);
 });
 
 test('Most Improved repair explicitly rejects nullable evidence and preserves monthly records', () => {

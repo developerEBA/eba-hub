@@ -42,6 +42,22 @@ function load(file, mocks = {}) {
   return mod.exports;
 }
 
+test("dashboard settings use role-scoped sections and shared theme tokens", () => {
+  const page = source("src/app/dashboard/settings/page.tsx");
+  const css = source("src/app/dashboard/settings/settings.css");
+  assert.match(page, /requireOverviewAccess/);
+  assert.match(page, /personalSections/);
+  assert.match(page, /canManageWorkspace \? \[\.\.\.personalSections, "integrations", "staff"\]/);
+  assert.match(page, /section === "security" && <AccountPasswordForm \/>/);
+  assert.match(page, /section === "integrations" && canManageWorkspace/);
+  assert.match(page, /section === "staff" && canManageWorkspace/);
+  assert.match(page, /section === "notifications"/);
+  assert.match(css, /--settings-surface: var\(--eba-theme-panel\)/);
+  assert.match(css, /\.eba-settings__nav \{[^}]*background: transparent;[^}]*border: 0/);
+  assert.match(css, /\.eba-settings__nav a\[aria-current="page"\][^}]*color: #000/);
+  assert.doesNotMatch(source("src/app/dashboard/dashboard.css").match(/\[data-theme="dark"\] \.eba-dashboard__main :is\(([^\n]+)/)?.[0] ?? "", /\.eba-settings/);
+});
+
 test("Active Employee/HOD accounts gain profile access while the dashboard role gate remains executive-only", async () => {
   const roles = { staff: "Employee", hod: "HOD", ceo: "CEO", admin: "Admin", inactive: null },
     client = { from: () => query };

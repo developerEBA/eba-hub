@@ -1,26 +1,31 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { requireOverviewAccess } from "../access";
 import { DashboardShell } from "../dashboard-shell";
 import DashboardLoading from "../loading";
-import { recognitionPath } from "./recognition";
-import { PeriodAward } from "./period-award";
-import { EmployeeMonthVoteCard } from "./employee-month-vote-card";
 import { BestDepartmentPanel } from "./best-department-panel";
+import { EmployeeMonthVoteCard } from "./employee-month-vote-card";
+import { PeriodAward } from "./period-award";
+import { getAwardDecision } from "./award-decision";
 import {
   isRecognitionPeriod,
-  latestCompletedRecognitionPeriod,
   nextRecognitionPeriod,
   recognitionPeriodClosed,
   recognitionPeriodLabel,
   recognitionPeriodStart,
-  type RecognitionCadence,
 } from "./periods";
+import {
+  MonthNavigation,
+  PublishedWinner,
+  RecognitionHistory,
+  RecognitionPageHeader,
+  RecognitionSummary,
+  type PublicRecognitionResult,
+  type RecognitionTab,
+  type WinnerProfile,
+} from "./recognition-sections";
 import "./insights.css";
 
 type Query = Record<string, string | string[] | undefined>;
-type AwardType = "employee_month";
-const awardTypes: AwardType[] = ["employee_month"];
 type Candidate = { user_id: string; display_name: string };
 type PeriodNomination = {
   id: string;
@@ -43,295 +48,132 @@ type PeriodReview = {
 };
 type PeriodResult = { outcome: "winner" | "no_award"; result_label: string; public_reason: string };
 type QueryResult<T> = { data: T | null; error: unknown };
+type BallotRow = { nominee_id: string; vote_count: number };
 
 export default function Insights({ searchParams }: { searchParams: Promise<Query> }) {
-  return (
-    <Suspense fallback={<DashboardLoading />}>
-      <Recognition searchParams={searchParams} />
-    </Suspense>
-  );
+  return <Suspense fallback={<DashboardLoading />}><Recognition searchParams={searchParams} /></Suspense>;
 }
 
 async function Recognition({ searchParams }: { searchParams: Promise<Query> }) {
-  const { client, role, user } = await requireOverviewAccess();
-  if (role === "Employee" || role === "HOD") {
-    return (
-      <DashboardShell role={role} section="insights">
-        <section className="eba-recognition" aria-labelledby="employee-recognition-title">
-          <header className="recognition-page-heading">
-            <div>
-              <p className="recognition-kicker">Recognition</p>
-              <h1 id="employee-recognition-title">Recognition and awards</h1>
-            </div>
-          </header>
-          <EmployeeMonthPublishedResults client={client} />
-          <EmployeeMonthVoteCard />
-          <AwardCriteriaDraft />
-          <BestDepartmentPanel client={client} role={role} userId={user.id} />
-        </section>
-      </DashboardShell>
-    );
-  }
-  const query = await searchParams;
-  if (query.archive === "recognition") {
-    const published = await client
-        .from("period_recognition_results")
-        .select("award_type,period_start,outcome,result_label,public_reason")
-        .eq("award_type", "employee_month")
-        .order("period_start", { ascending: false })
-        .not("published_at", "is", null)
-        .limit(100);
-    return (
-      <DashboardShell role={role} section="insights">
-        <section className="eba-recognition">
-          <header className="recognition-page-heading">
-            <div>
-              <p className="recognition-kicker">Insights</p>
-              <h1>Historical recognition archive</h1>
-              <p>Read-only published Employee of the Month results.</p>
-              <Link href={recognitionPath}>Back to monthly recognition</Link>
-            </div>
-          </header>
-          <section className="period-recognition">
-            <h2>Published historical results</h2>
-            {published.error ? (
-              <p role="alert">Historical results could not be loaded.</p>
-            ) : (
-              <ul>
-                {(published.data ?? []).map((row) => ({
-                    label: "Employee of the Month",
-                    period: row.period_start,
-                    outcome: row.outcome,
-                    name: row.result_label,
-                    reason: row.public_reason,
-                  })).map((row) => (
-                  <li key={`${row.label}-${row.period}`}>
-                    <strong>
-                      {row.label} · {row.period}
-                    </strong>
-                    <p>{row.outcome === "no_award" ? "No award published" : row.name}</p>
-                    <p>{row.reason}</p>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {!published.data?.length && !published.error && <p>No historical published results.</p>}
-          </section>
-        </section>
-      </DashboardShell>
-    );
-  }
-  const cadence: RecognitionCadence = "month";
-  const current = recognitionPeriodStart(cadence);
-  const latestCompleted = latestCompletedRecognitionPeriod();
-  const period =
-    isRecognitionPeriod(cadence, query.period) && String(query.period) <= current
-      ? query.period
-      : latestCompleted;
-  const types = awardTypes;
-  const candidateQuery = client.rpc("period_recognition_candidates").returns<Candidate[]>();
-  const combined = await Promise.all([
-    candidateQuery,
-    ...types.map((type) =>
-      Promise.all([
-        client
-          .from("period_recognition_nominations")
-          .select(
-            "id,contributor_ids,what_they_did,collaboration,who_benefited,what_changed,evidence_date,evidence_url",
-          )
-          .eq("award_type", type)
-          .eq("period_start", period)
-          .order("submitted_at")
-          .returns<PeriodNomination[]>(),
-        client
-          .from("period_recognition_reviews")
-          .select(
-            "reviewer_id,reviewer_role,nomination_id,impact,contribution,evidence_strength,submitted_at",
-          )
-          .eq("award_type", type)
-          .eq("period_start", period)
-          .returns<PeriodReview[]>(),
-        client
-          .from("period_recognition_results")
-          .select("outcome,result_label,public_reason")
-          .eq("award_type", type)
-          .eq("period_start", period)
-          .maybeSingle<PeriodResult>(),
-      ]),
-    ),
-  ]);
-  const candidatesResult = combined[0] as QueryResult<Candidate[]>;
-  const awards = combined.slice(1) as [
-    QueryResult<PeriodNomination[]>,
-    QueryResult<PeriodReview[]>,
-    QueryResult<PeriodResult>,
-  ][];
-  const candidates = candidatesResult.data ?? [];
-  const periodClosed = recognitionPeriodClosed(cadence, period);
-  const ballotTotals = await client.rpc("period_recognition_employee_month_vote_totals", { p_period: period })
-    .returns<{ nominee_id: string; vote_count: number }[]>();
-  const ballotRows = Array.isArray(ballotTotals.data) ? ballotTotals.data as { nominee_id: string; vote_count: number }[] : [];
-  const candidateNames = new Map(candidates.map((candidate) => [candidate.user_id, candidate.display_name]));
-  return (
-    <DashboardShell role={role} section="insights">
-      <section className="eba-recognition" aria-labelledby="recognition-title">
-        <RecognitionHeader cadence={cadence} period={period} current={current} />
-        <section className="period-recognition" aria-labelledby="period-recognition-heading">
-          <header>
-            <div>
-              <p className="recognition-kicker">Recognition</p>
-              <h2 id="period-recognition-heading">Employee of the Month</h2>
-            </div>
-          </header>
-          {!periodClosed && (
-            <p className="period-recognition__notice">
-              <strong>Period in progress.</strong> This month is open for viewing; nominations and
-              reviews become available after the month closes.
-            </p>
-          )}
-          <section className="period-recognition__ballot-totals" aria-labelledby="employee-month-ballot-totals">
-            <h3 id="employee-month-ballot-totals">Employee nominations and vote totals</h3>
-            {ballotTotals.error ? <p role="status">Employee nomination totals are temporarily unavailable.</p>
-              : !ballotRows.length ? <p>No Employee nominations have been submitted for this period.</p>
-              : <ul>{ballotRows.map((row) => <li key={row.nominee_id}><span>{candidateNames.get(row.nominee_id) ?? "Former eligible Employee"}</span><strong>{row.vote_count} {row.vote_count === 1 ? "vote" : "votes"}</strong></li>)}</ul>}
-          </section>
-          <div className="period-recognition__grid">
-            {types.map((type, index) => {
-              const [nominations, reviews, result] = awards[index];
-              return (
-                <PeriodAward
-                  key={type}
-                  type={type}
-                  period={period}
-                  periodClosed={periodClosed}
-                  candidates={candidates}
-                  nominations={nominations.data ?? []}
-                  reviews={reviews.data ?? []}
-                  result={result.data ?? null}
-                  role={role}
-                  userId={user.id}
-                  unavailable={Boolean(nominations.error || reviews.error || result.error)}
-                  candidateUnavailable={Boolean(candidatesResult.error)}
-                />
-              );
-            })}
-          </div>
-        </section>
-        <ActivitySection cadence={cadence} period={period} />
-        <AwardCriteriaDraft />
-        <BestDepartmentPanel client={client} role={role} userId={user.id} />
-      </section>
-    </DashboardShell>
-  );
-}
+  const [{ client, role, user }, query] = await Promise.all([requireOverviewAccess(), searchParams]);
+  const requestedView = typeof query.view === "string" ? query.view : "month";
+  const view: RecognitionTab = requestedView === "department" || requestedView === "history" ? requestedView : "month";
+  const management = role === "CEO" || role === "Admin";
 
-async function EmployeeMonthPublishedResults({ client }: { client: Awaited<ReturnType<typeof requireOverviewAccess>>["client"] }) {
-  const { data, error } = await client.from("period_recognition_results")
-    .select("period_start,outcome,result_label,public_reason")
-    .eq("award_type", "employee_month").not("published_at", "is", null)
-    .order("period_start", { ascending: false }).limit(6);
-  return <section className="period-recognition__public-results" aria-labelledby="published-employee-month">
-    <h2 id="published-employee-month">Employee of the Month · published results</h2>
-    {error ? <p role="status">Published results are temporarily unavailable.</p>
-      : !data?.length ? <p>No Employee of the Month result published yet.</p>
-      : <ul>{data.map((result) => <li key={result.period_start}>
-        <strong>{result.period_start} · {result.outcome === "no_award" ? "No award" : result.result_label}</strong>
-        <p>{result.public_reason}</p>
-      </li>)}</ul>}
-  </section>;
+  if (view === "department") return <DashboardShell role={role} section="insights">
+    <section className="eba-recognition" aria-labelledby="recognition-title">
+      <RecognitionPageHeader view={view} role={role} />
+      <BestDepartmentPanel client={client} role={role} userId={user.id} />
+    </section>
+  </DashboardShell>;
+
+  if (view === "history") {
+    const [monthly, quarterly] = await Promise.all([
+      client.from("period_recognition_results").select("award_type,period_start,outcome,result_label,public_reason")
+        .eq("award_type", "employee_month").not("published_at", "is", null).order("period_start", { ascending: false }).limit(60),
+      client.from("best_department_results").select("quarter_start,outcome,result_label,public_reason")
+        .not("published_at", "is", null).order("quarter_start", { ascending: false }).limit(32),
+    ]);
+    const allResults: PublicRecognitionResult[] = [
+      ...(monthly.data ?? []).map((item) => ({ ...item, award_type: "employee_month" as const })),
+      ...(quarterly.data ?? []).map((item) => ({ ...item, award_type: "best_department" as const, period_start: item.quarter_start })),
+    ].sort((a, b) => b.period_start.localeCompare(a.period_start));
+    const currentYear = Number(recognitionPeriodStart("month").slice(0, 4));
+    const resultYears = [...new Set(allResults.map((item) => Number(item.period_start.slice(0, 4))))];
+    const years = [...new Set([currentYear, ...resultYears])].sort((a, b) => b - a);
+    const yearParam = typeof query.year === "string" ? Number(query.year) : currentYear;
+    const year = years.includes(yearParam) ? yearParam : currentYear;
+    const month = typeof query.month === "string" && (/^\d{2}$/.test(query.month) || query.month === "all") ? query.month : "all";
+    const award = typeof query.award === "string" && ["all", "employee_month", "best_department"].includes(query.award) ? query.award : "all";
+    const results = allResults.filter((item) => Number(item.period_start.slice(0, 4)) === year &&
+      (month === "all" || item.period_start.slice(5, 7) === month) && (award === "all" || item.award_type === award));
+    return <DashboardShell role={role} section="insights"><section className="eba-recognition" aria-labelledby="recognition-title">
+      <RecognitionPageHeader view={view} role={role} />
+      <RecognitionHistory results={results} years={years} year={year} month={month} award={award} error={Boolean(monthly.error || quarterly.error)} />
+    </section></DashboardShell>;
+  }
+
+  const current = recognitionPeriodStart("month");
+  const requestedPeriod = query.period;
+  const period = isRecognitionPeriod("month", requestedPeriod) && requestedPeriod <= current
+    ? requestedPeriod
+    : current;
+  const periodClosed = recognitionPeriodClosed("month", period);
+  const candidatePromise = management
+    ? client.rpc("period_recognition_candidates").returns<Candidate[]>()
+    : Promise.resolve({ data: [] as Candidate[], error: null });
+  const [candidatesRaw, nominationsRaw, reviewsRaw, resultResult, ballotRaw] = await Promise.all([
+    candidatePromise,
+    management ? client.from("period_recognition_nominations").select("id,contributor_ids,what_they_did,collaboration,who_benefited,what_changed,evidence_date,evidence_url")
+      .eq("award_type", "employee_month").eq("period_start", period).order("submitted_at").returns<PeriodNomination[]>()
+      : Promise.resolve({ data: [] as PeriodNomination[], error: null }),
+    management ? client.from("period_recognition_reviews").select("reviewer_id,reviewer_role,nomination_id,impact,contribution,evidence_strength,submitted_at")
+      .eq("award_type", "employee_month").eq("period_start", period).returns<PeriodReview[]>()
+      : Promise.resolve({ data: [] as PeriodReview[], error: null }),
+    client.from("period_recognition_results").select("outcome,result_label,public_reason").eq("award_type", "employee_month")
+      .eq("period_start", period).not("published_at", "is", null).maybeSingle<PeriodResult>(),
+    management ? client.rpc("period_recognition_employee_month_vote_totals", { p_period: period }).returns<BallotRow[]>()
+      : Promise.resolve({ data: [] as BallotRow[], error: null }),
+  ]);
+  const candidatesResult = candidatesRaw as QueryResult<Candidate[]>;
+  const nominationsResult = nominationsRaw as QueryResult<PeriodNomination[]>;
+  const reviewsResult = reviewsRaw as QueryResult<PeriodReview[]>;
+  const ballotTotals = ballotRaw as QueryResult<BallotRow[]>;
+  const candidates = candidatesResult.data ?? [];
+  const nominations = nominationsResult.data ?? [];
+  const reviews = reviewsResult.data ?? [];
+  const result = resultResult.data ? { ...resultResult.data, award_type: "employee_month" as const, period_start: period } : null;
+  const voteRows = ballotTotals.data ?? [];
+  const voteTotal = voteRows.reduce((sum, row) => sum + Number(row.vote_count || 0), 0);
+  const ceo = reviews.find((review) => review.reviewer_role === "ceo");
+  const admin = reviews.find((review) => review.reviewer_role === "admin");
+  const decision = getAwardDecision(ceo ? { nomineeId: ceo.nomination_id } : undefined, admin ? { nomineeId: admin.nomination_id } : undefined);
+  const reviewStatus = nominationsResult.error || reviewsResult.error || resultResult.error ? "Unavailable"
+    : result ? (result.outcome === "winner" ? "Published" : "No award")
+    : !periodClosed ? "Opens after month end"
+      : reviews.length === 2 ? decision.status === "needs_agreement" ? "Needs agreement" : "Ready to publish"
+        : reviews.length === 1 ? "1 of 2 reviews submitted"
+          : nominations.length ? "Reviews pending" : "No nominations yet";
+  const employeeReviewStatus = resultResult.error ? "Unavailable" : result ? (result.outcome === "winner" ? "Winner published" : "No award") : "Awaiting publication";
+  let profiles: WinnerProfile[] = [];
+  let profileUnavailable = false;
+  if (result?.outcome === "winner") {
+    const profileResult = await client.rpc("period_recognition_winner_profiles", {
+      p_award_type: "employee_month", p_period_start: period,
+    }).returns<WinnerProfile[]>();
+    profiles = (profileResult.data as WinnerProfile[] | null) ?? [];
+    profileUnavailable = Boolean(profileResult.error);
+  }
+  const periods = Array.from({ length: 13 }, (_, index) => nextRecognitionPeriod("month", current, -index));
+  if (!periods.includes(period)) periods.push(period);
+  periods.sort((a, b) => b.localeCompare(a));
+  const nomineeNames = new Map(candidates.map((item) => [item.user_id, item.display_name]));
+  const queryError = Boolean(candidatesResult.error || nominationsResult.error || reviewsResult.error || resultResult.error || ballotTotals.error);
+
+  return <DashboardShell role={role} section="insights"><section className="eba-recognition" aria-labelledby="recognition-title">
+    <RecognitionPageHeader view="month" role={role} />
+    <section className="period-recognition" aria-labelledby="employee-month-heading">
+      <header className="period-recognition__heading"><div><p className="recognition-kicker">Monthly award</p><h2 id="employee-month-heading">Employee of the Month</h2></div><MonthNavigation period={period} current={current} periods={periods} /></header>
+      <RecognitionSummary nominations={nominationsResult.error ? "Unavailable" : nominations.length} votes={ballotTotals.error ? "Unavailable" : voteTotal} review={management ? reviewStatus : employeeReviewStatus} employeeView={!management} nominationStatus={periodClosed ? "Closed" : "Open"} />
+      <PublishedWinner result={result} profiles={profiles} profileUnavailable={profileUnavailable} unavailable={Boolean(resultResult.error)} />
+      {queryError && <p className="recognition-unavailable" role="status">Some recognition details are temporarily unavailable. Available results are still shown.</p>}
+      {management ? <>
+        {voteRows.length > 0 && <section className="period-recognition__ballot-totals" aria-labelledby="employee-month-ballots"><div className="recognition-section-heading"><h3 id="employee-month-ballots">Employee votes</h3><span>{voteTotal} total</span></div><div className="recognition-nomination-grid">{voteRows.map((row) => <article key={row.nominee_id}><span className="recognition-avatar" aria-hidden="true">{(nomineeNames.get(row.nominee_id) ?? "?").split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase()}</span><div><h4>{nomineeNames.get(row.nominee_id) ?? "Former eligible Employee"}</h4><p>Employee nomination</p></div><strong>{row.vote_count}</strong></article>)}</div></section>}
+        <PeriodAward type="employee_month" period={period} periodClosed={periodClosed} candidates={candidates} nominations={nominations} reviews={reviews} result={result} role={role as "CEO" | "Admin"} userId={user.id} unavailable={Boolean(nominationsResult.error || reviewsResult.error || resultResult.error)} candidateUnavailable={Boolean(candidatesResult.error)} />
+      </> : period === current ? <EmployeeMonthVoteCard /> : <section className="recognition-vote-closed"><h3>Monthly nominations are closed</h3><p>You can still explore the published result for this month.</p></section>}
+      <ActivitySection period={period} />
+      <AwardCriteriaDraft />
+    </section>
+  </section></DashboardShell>;
 }
 
 function AwardCriteriaDraft() {
-  return <details className="period-recognition__criteria-draft">
-    <summary>Draft measurable Employee of the Month criteria · pending EBA approval</summary>
-    <p>Proposal only; not active company policy. Use dated, verifiable records where available. Missing evidence should be marked unavailable, not guessed.</p>
-    <ul><li>Punctuality · 20%: scheduled attendance and on-time arrival records.</li>
-      <li>Task completion · 30%: assigned work completed, with reopened work shown separately.</li>
-      <li>Timely delivery · 25%: due-date performance for work with documented deadlines.</li>
-      <li>Quality of work · 25%: documented review, corrections and accepted deliverables.</li></ul>
+  return <details className="period-recognition__criteria-draft"><summary>Scoring information · draft proposal</summary>
+    <p>This proposal is pending EBA approval and is not active award policy. Reviewers use documented evidence; missing evidence is recorded as unavailable.</p>
+    <ul><li>Punctuality · 20%: scheduled attendance and on-time arrival records.</li><li>Task completion · 30%: assigned work completed, with reopened work shown separately.</li><li>Timely delivery · 25%: due-date performance for work with documented deadlines.</li><li>Quality of work · 25%: documented review, corrections and accepted deliverables.</li></ul>
   </details>;
 }
 
-function RecognitionHeader({
-  cadence,
-  period,
-  current,
-}: {
-  cadence: RecognitionCadence;
-  period: string;
-  current: string;
-}) {
-  const mostRecentCompleted = latestCompletedRecognitionPeriod();
-  const previous = nextRecognitionPeriod(cadence, period, -1),
-    next = nextRecognitionPeriod(cadence, period, 1);
-  return (
-    <header className="recognition-page-heading">
-      <div>
-        <p className="recognition-kicker">Insights</p>
-        <h1 id="recognition-title">Employee Recognition</h1>
-        <p className="recognition-subtitle">
-          CEO and Admin nominate and review. CEO or Admin publishes an agreed result.
-        </p>
-        <nav className="period-recognition__tabs" aria-label="Recognition month">
-          <Link
-            href={{
-              pathname: recognitionPath,
-              query: { cadence: "month", period: mostRecentCompleted },
-            }}
-            aria-current={period === mostRecentCompleted ? "page" : undefined}
-          >
-            Most recent completed
-          </Link>
-          <Link
-            href={{ pathname: recognitionPath, query: { cadence: "month", period: current } }}
-            aria-current={period === current ? "page" : undefined}
-          >
-            Current month
-          </Link>
-        </nav>
-      </div>
-      <nav className="recognition-week" aria-label={`${cadence} navigation`}>
-        <Link
-          aria-label={`Previous ${cadence}`}
-          href={{ pathname: recognitionPath, query: { cadence, period: previous } }}
-        >
-          ‹
-        </Link>
-        <div>
-          <strong>{recognitionPeriodLabel(cadence, period)}</strong>
-          {period === current ? (
-            <span>Current period</span>
-          ) : (
-            <Link href={{ pathname: recognitionPath, query: { cadence, period: current } }}>
-              Back to current
-            </Link>
-          )}
-        </div>
-        {next <= current ? (
-          <Link
-            aria-label={`Next ${cadence}`}
-            href={{ pathname: recognitionPath, query: { cadence, period: next } }}
-          >
-            ›
-          </Link>
-        ) : (
-          <span aria-hidden="true" className="recognition-week__disabled">
-            ›
-          </span>
-        )}
-      </nav>
-    </header>
-  );
-}
-
-function ActivitySection({ cadence, period }: { cadence: RecognitionCadence; period: string }) {
-  return (
-    <section className="period-recognition__activity" aria-labelledby="activity-heading">
-      <p className="recognition-kicker">
-        Activity · {recognitionPeriodLabel(cadence, period)} · Africa/Lagos
-      </p>
-      <h2 id="activity-heading">Work activity</h2>
-      <p>Work activity summaries aren’t available yet.</p>
-    </section>
-  );
+function ActivitySection({ period }: { period: string }) {
+  return <section className="period-recognition__activity" aria-labelledby="activity-heading"><div><p className="recognition-kicker">{recognitionPeriodLabel("month", period)} · Africa/Lagos</p><h2 id="activity-heading">Work activity</h2><p>Work activity summaries aren’t available yet.</p></div></section>;
 }

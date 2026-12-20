@@ -491,7 +491,9 @@ export function StaffAccessCard({ role }: { role: "CEO" | "Admin" }) {
                     </td>
                     <td>
                       {admin && ["staff", "hod"].includes(p.role) ? (
-                        <div className="staff-row-actions">
+                        <details className="staff-actions-menu">
+                          <summary>Actions</summary>
+                          <div className="staff-row-actions">
                           <details>
                             <summary>Edit assignment</summary>
                             <form
@@ -533,7 +535,8 @@ export function StaffAccessCard({ role }: { role: "CEO" | "Admin" }) {
                           >
                             Delete from Hub
                           </button>
-                        </div>
+                          </div>
+                        </details>
                       ) : (
                         <small>
                           {["ceo", "admin"].includes(p.role) ? "Protected account" : "View only"}
