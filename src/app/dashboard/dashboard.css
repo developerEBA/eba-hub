@@ -4027,7 +4027,6 @@ button.eba-connect__person:hover { text-decoration: underline; }
 [data-theme="dark"] .eba-dashboard__main :is(.eba-settings,.eba-connect__rooms,.eba-connect__chat,.eba-connect__notice,.eba-approvals__card,.eba-projects__card,.eba-calendar__card,.eba-clients__card,.eba-insights__card,.eba-games__card) { background-color:var(--eba-theme-panel); color:var(--eba-theme-text); border-color:var(--eba-theme-border); }
 [data-theme="dark"] .eba-dashboard__main :is(input,textarea,select) { background:var(--eba-theme-input); color:var(--eba-theme-text); border-color:var(--eba-theme-border); }
 [data-theme="dark"] .eba-project-plans { --plans-ink:var(--eba-theme-text); --plans-muted:var(--eba-theme-secondary); --plans-border:var(--eba-theme-border); color:var(--eba-theme-text); }
-[data-theme="dark"] .eba-project-plan-toolbar,
 [data-theme="dark"] .eba-project-plan-empty,
 [data-theme="dark"] .eba-project-plans .eba-plans__card,
 [data-theme="dark"] .eba-project-plans .eba-plans__items li,
@@ -4157,16 +4156,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
   color: #E9C574;
 }
 
-/* Leave a clear fixed-viewport lane for the assistant launcher on Overview. */
-.eba-dashboard[data-section="overview"] .eba-dashboard__main {
-  padding-right: clamp(5.5rem, 7vw, 7.5rem);
-  padding-bottom: 7rem;
-}
 @media (max-width: 48rem) {
-  .eba-dashboard[data-section="overview"] .eba-dashboard__main {
-    padding-right: max(5rem, calc(env(safe-area-inset-right) + 4.5rem));
-    padding-bottom: max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));
-  }
   .overview-priority-work__task-copy > a { white-space:normal; }
 }
 
@@ -4324,9 +4314,9 @@ button.eba-connect__person:hover { text-decoration: underline; }
 [data-theme="dark"] .eba-dashboard__main :is(
   [class*="__card"], [class$="-card"], [class*="__panel"], [class$="-panel"],
   [class*="__dialog"], [class$="-dialog"], [class*="__modal"], [class*="__empty"],
-  [class*="__toolbar"], [class$="-toolbar"], [class*="__record"], [class*="__inbox"],
-  [class*="__history-list"], [class*="__history-panel"], [class*="__filters"],
-  [class*="__controls"], [class*="__form"], [class*="__search"], [class*="__row"],
+  [class*="__record"], [class*="__inbox"],
+  [class*="__history-list"], [class*="__history-panel"],
+  [class*="__controls"], [class*="__form"], [class*="__row"],
   [class$="-row"], [class*="__award"], [class*="__table-wrap"], [class*="__details"],
   [class*="__hero"], dialog
 ):not(.eba-overview__records):not([data-featured="true"]):not(.eba-announcements__hero) {
@@ -4340,12 +4330,11 @@ button.eba-connect__person:hover { text-decoration: underline; }
 [data-theme="dark"] .eba-dashboard__main :is(
   [class*="__card"], [class$="-card"], [class*="__panel"], [class$="-panel"],
   [class*="__dialog"], [class$="-dialog"], [class*="__modal"], [class*="__empty"],
-  [class*="__toolbar"], [class$="-toolbar"], [class*="__record"],
-  [class*="__inbox"], [class*="__history-list"], [class*="__history-panel"],
-  [class*="__filters"], [class*="__controls"], [class*="__form"],
-  [class*="__search"], [class*="__row"], [class$="-row"],
+  [class*="__record"], [class*="__inbox"], [class*="__history-list"],
+  [class*="__history-panel"], [class*="__controls"], [class*="__form"],
+  [class*="__row"], [class$="-row"],
   [class*="__award"], [class*="__table-wrap"], [class*="__details"],
-  [class*="__hero"], .eba-project-plan-toolbar,
+  [class*="__hero"],
   .eba-project-plan-empty, .eba-project-task-row, .eba-project-today-selector,
   .eba-plans__controls, .hod-plan-dialog, dialog
 ):not(.eba-overview__records):not([data-featured="true"]):not(.eba-announcements__hero) {
@@ -4535,6 +4524,9 @@ button.eba-connect__person:hover { text-decoration: underline; }
   color: var(--eba-brand-forest) !important;
 }
 [data-theme="dark"] .eba-dashboard__main .eba-approvals__tab-count {
+  color: var(--eba-theme-secondary) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__tabs a[aria-current] .eba-approvals__tab-count {
   color: var(--eba-brand-forest) !important;
 }
 [data-theme="dark"] .eba-dashboard__main .eba-approvals__list,
@@ -4978,7 +4970,6 @@ button.eba-connect__person:hover { text-decoration: underline; }
   color: var(--announcement-ink);
 }
 .eba-dashboard .eba-announcements :is(
-  .eba-announcements__toolbar,
   .eba-announcements__new, .eba-announcements__record,
   .eba-announcements__edit, .eba-announcements__empty,
   .eba-announcements__panel, .eba-announcements__dialog,
@@ -5086,7 +5077,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-dashboard .eba-projects-page > header h1,
 .eba-dashboard .eba-project-group > header h2,
 .eba-dashboard .eba-plans :is(h1, h2, h3, h4) { color: var(--eba-theme-text); }
-.eba-dashboard .eba-projects-page :is(.eba-projects-tabs a,
+.eba-dashboard .eba-projects-page :is(
   .eba-plans__controls, .eba-plans__card, .eba-plans__empty,
   .eba-plans__items li, .eba-submitted-plan, .eba-project-task-row,
   .eba-project-task-row__history-panel, .eba-project-today-selector,
@@ -5181,7 +5172,10 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-dashboard :is(
   .eba-projects-tabs, .eba-plans__tabs, .eba-announcements__tabs,
   .eba-announcements__top-tabs, .eba-approvals__tabs,
-  .eba-client-workspace__tabs, .period-recognition__tabs, .cal-layout-tabs
+  .eba-client-workspace__tabs, .period-recognition__tabs, .cal-layout-tabs,
+  .eba-approvals__filter, .eba-plans__filters, .eba-announcements__toolbar,
+  .eba-project-plan-toolbar, .cal-toolbar, .eba-clients__search,
+  .recognition-roster__search, .staff-filters
 ) {
   background: transparent;
   border: 0;
@@ -5196,3 +5190,5 @@ button.eba-connect__person:hover { text-decoration: underline; }
   border-color: var(--eba-theme-border);
   color: var(--eba-theme-text);
 }
+.eba-dashboard .eba-approvals__tab-count { color: var(--eba-theme-secondary); }
+.eba-dashboard .eba-approvals__tabs a[aria-current] .eba-approvals__tab-count { color: var(--eba-brand-forest); }
