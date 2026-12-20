@@ -25,6 +25,7 @@
   --eba-theme-accent: #E9C574;
   --eba-theme-primary: #146C43;
   --eba-theme-border: #dde6df;
+  --eba-theme-heading: #000000;
   display: grid;
   grid-template-columns: 13.75rem minmax(0, 1fr);
   min-height: 100svh;
@@ -953,7 +954,7 @@
 
 .eba-overview__grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
 }
 
 .eba-overview__tile,
@@ -4187,6 +4188,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
   --eba-theme-accent: #E9C574;
   --eba-theme-primary: #146C43;
   --eba-theme-border: #476357;
+  --eba-theme-heading: #FFFFFF;
   color-scheme: dark;
 }
 [data-theme="light"] .eba-dashboard { color-scheme: light; }
@@ -4326,8 +4328,8 @@ button.eba-connect__person:hover { text-decoration: underline; }
   [class*="__history-list"], [class*="__history-panel"], [class*="__filters"],
   [class*="__controls"], [class*="__form"], [class*="__search"], [class*="__row"],
   [class$="-row"], [class*="__award"], [class*="__table-wrap"], [class*="__details"],
-  [class*="__tabs"], [class*="__hero"], dialog
-):not(.eba-overview__records):not([data-featured="true"]) {
+  [class*="__hero"], dialog
+):not(.eba-overview__records):not([data-featured="true"]):not(.eba-announcements__hero) {
   background-color: var(--eba-theme-panel);
   border-color: var(--eba-theme-border);
   color: var(--eba-theme-text);
@@ -4343,16 +4345,19 @@ button.eba-connect__person:hover { text-decoration: underline; }
   [class*="__filters"], [class*="__controls"], [class*="__form"],
   [class*="__search"], [class*="__row"], [class$="-row"],
   [class*="__award"], [class*="__table-wrap"], [class*="__details"],
-  [class*="__tabs"], [class*="__hero"], .eba-project-plan-toolbar,
+  [class*="__hero"], .eba-project-plan-toolbar,
   .eba-project-plan-empty, .eba-project-task-row, .eba-project-today-selector,
   .eba-plans__controls, .hod-plan-dialog, dialog
-):not(.eba-overview__records):not([data-featured="true"]) {
+):not(.eba-overview__records):not([data-featured="true"]):not(.eba-announcements__hero) {
   background-color: var(--eba-theme-panel) !important;
   border-color: var(--eba-theme-border) !important;
   color: var(--eba-theme-text) !important;
 }
 
-[data-theme="dark"] .eba-dashboard__main :is(h1,h2,h3,h4,h5,h6) {
+[data-theme="dark"] .eba-dashboard__main :is(h1) {
+  color: var(--eba-theme-heading) !important;
+}
+[data-theme="dark"] .eba-dashboard__main :is(h2,h3,h4,h5,h6) {
   color: var(--eba-theme-text) !important;
 }
 [data-theme="dark"] .eba-dashboard__main :is(p, small, time, label, legend, th, td, summary, figcaption) {
@@ -4973,7 +4978,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
   color: var(--announcement-ink);
 }
 .eba-dashboard .eba-announcements :is(
-  .eba-announcements__hero, .eba-announcements__toolbar,
+  .eba-announcements__toolbar,
   .eba-announcements__new, .eba-announcements__record,
   .eba-announcements__edit, .eba-announcements__empty,
   .eba-announcements__panel, .eba-announcements__dialog,
@@ -4985,9 +4990,31 @@ button.eba-connect__person:hover { text-decoration: underline; }
   border-color: var(--eba-theme-border);
   color: var(--eba-theme-text);
 }
+.eba-dashboard .eba-announcements__hero,
+.eba-dashboard .eba-announcements__page-heading {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.eba-dashboard :is(.eba-dashboard__main h1, .eba-dashboard__section-banner h1) {
+  color: var(--eba-theme-heading);
+}
+.eba-dashboard .eba-announcements :is(.eba-announcements__history-button, .eba-announcements__back-button) {
+  background: var(--eba-theme-panel-raised);
+  border-color: var(--eba-theme-border);
+  color: var(--eba-theme-heading);
+}
+.eba-dashboard .eba-announcements :is(.eba-announcements__history-button, .eba-announcements__back-button):hover {
+  background: var(--eba-theme-panel);
+  border-color: var(--eba-theme-secondary);
+  color: var(--eba-theme-heading);
+}
 .eba-dashboard .eba-announcements :is(
   .eba-announcements__page-heading h1, .eba-announcements__header h1, .eba-announcements__header h2,
-  .eba-announcements__hero h1, .eba-announcements__record h2,
+  .eba-announcements__hero h1
+) { color: var(--eba-theme-heading); }
+.eba-dashboard .eba-announcements :is(
+  .eba-announcements__record h2,
   .eba-announcements__record h3, .eba-announcements__panel-header h2,
   .eba-announcement-prompt h2, .eba-announcements__preview h3,
   .eba-announcements__empty strong, .eba-announcements__metadata strong,
@@ -5059,7 +5086,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-dashboard .eba-projects-page > header h1,
 .eba-dashboard .eba-project-group > header h2,
 .eba-dashboard .eba-plans :is(h1, h2, h3, h4) { color: var(--eba-theme-text); }
-.eba-dashboard .eba-projects-page :is(.eba-projects-tabs, .eba-projects-tabs a,
+.eba-dashboard .eba-projects-page :is(.eba-projects-tabs a,
   .eba-plans__controls, .eba-plans__card, .eba-plans__empty,
   .eba-plans__items li, .eba-submitted-plan, .eba-project-task-row,
   .eba-project-task-row__history-panel, .eba-project-today-selector,
@@ -5148,3 +5175,24 @@ button.eba-connect__person:hover { text-decoration: underline; }
 }
 [data-theme="dark"] .eba-dashboard .eba-announcement-prompt,
 [data-theme="dark"] .eba-dashboard .eba-announcement-prompt :is(input, textarea, select) { color-scheme: dark; }
+
+/* Shared dashboard tab rows stay transparent; individual selected tabs keep
+   the yellow or module-specific active treatment already defined above. */
+.eba-dashboard :is(
+  .eba-projects-tabs, .eba-plans__tabs, .eba-announcements__tabs,
+  .eba-announcements__top-tabs, .eba-approvals__tabs,
+  .eba-client-workspace__tabs, .period-recognition__tabs, .cal-layout-tabs
+) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.eba-dashboard :is(
+  .eba-projects-tabs, .eba-plans__tabs, .eba-announcements__tabs,
+  .eba-announcements__top-tabs, .eba-approvals__tabs,
+  .eba-client-workspace__tabs, .period-recognition__tabs, .cal-layout-tabs
+) > :is(a, button):not([aria-current]):not([aria-selected="true"]):not([aria-pressed="true"]):not(:hover):not(:focus-visible) {
+  background: transparent;
+  border-color: var(--eba-theme-border);
+  color: var(--eba-theme-text);
+}
