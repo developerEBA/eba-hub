@@ -205,6 +205,10 @@
   color: var(--eba-ivory);
 }
 
+.eba-dashboard__banner :is(h1, h2, h3, p) {
+  color: var(--eba-ivory);
+}
+
 .eba-dashboard__banner p:first-child {
   color: var(--eba-gold);
   font-size: 0.6875rem;
@@ -4236,6 +4240,12 @@ button.eba-connect__person:hover { text-decoration: underline; }
   --eba-theme-border: #476357;
   --eba-theme-heading: #FFFFFF;
   color-scheme: dark;
+}
+[data-theme="dark"] .eba-dashboard .eba-dashboard__banner :is(h1, h2, h3, p) {
+  color: var(--eba-theme-heading) !important;
+}
+[data-theme="dark"] .eba-dashboard .eba-dashboard__banner p:first-child {
+  color: var(--eba-theme-accent) !important;
 }
 [data-theme="light"] .eba-dashboard { color-scheme: light; }
 [data-theme="dark"] .eba-dashboard__main :is(
