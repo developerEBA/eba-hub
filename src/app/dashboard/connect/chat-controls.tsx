@@ -219,8 +219,9 @@ export function ConnectComposer({
             setMentionOpen(true);
           }}
         />
-        <button type="submit" disabled={sending}>
-          {sending ? "Sending…" : "Send"}
+        <button type="submit" disabled={sending} aria-label={sending ? "Sending message" : "Send message"}>
+          <DashboardIcon path="M5 12h14m-7-7 7 7-7 7" />
+          <span className="sr-only">{sending ? "Sending…" : "Send"}</span>
         </button>
       </div>
       {deliveryState && <p className="eba-connect__send-state" role={error?"alert":"status"}>{deliveryState}{error&&<button type="submit">Retry</button>}</p>}

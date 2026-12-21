@@ -188,7 +188,7 @@ export function MediaComposer({ conversation, members, canSend }: {
             </div>
             <button type="button" className="eba-connect__icon-button" aria-label="Record voice note"
               disabled={asking || sending} onClick={record}><DashboardIcon path={mic} /></button>
-            <div className="eba-connect__picker">
+            <div className="eba-connect__picker eba-connect__picker--emoji">
               <button type="button" className="eba-connect__icon-button" aria-label="Stickers"
                 aria-expanded={pickerOpen} disabled={sending || asking} onClick={() => setPickerOpen(!pickerOpen)}>
                 <DashboardIcon path={stickerIcon} />

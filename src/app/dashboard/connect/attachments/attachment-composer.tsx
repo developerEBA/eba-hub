@@ -89,7 +89,7 @@ export function AttachmentComposer({ conversation, children }: { conversation: s
     <>
       <div className="eba-connect__compose-row" hidden={Boolean(draft)}>
         {children}
-        <div className="eba-connect__picker">
+        <div className="eba-connect__picker eba-connect__picker--attachment">
           <button type="button" className="eba-connect__icon-button" aria-label="Attach a file"
             aria-expanded={picker} onClick={() => setPicker(!picker)}><DashboardIcon path={paperclip} /></button>
           {picker && (

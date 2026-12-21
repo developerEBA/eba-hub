@@ -34,17 +34,18 @@ export function MonthNavigation({ period, current, periods }: { period: string; 
   const next = periods[index - 1];
   return <nav className="recognition-period-control" aria-label="Monthly award period">
     {previous ? <Link aria-label="Previous month" href={{ pathname: recognitionPath, query: { view: "month", period: previous } }}>‹</Link> : <span aria-hidden="true">‹</span>}
-    <div><RecognitionMonthSelector period={period} periods={periods} />{period === current && <small>Current month</small>}</div>
+    <div><RecognitionMonthSelector period={period} periods={periods} /></div>
     {next && next <= current ? <Link aria-label="Next month" href={{ pathname: recognitionPath, query: { view: "month", period: next } }}>›</Link> : <span aria-hidden="true">›</span>}
   </nav>;
 }
 
 export function RecognitionSummary({ nominations, votes, review, employeeView = false, nominationStatus = "Open" }: { nominations: string | number; votes: string | number; review: string; employeeView?: boolean; nominationStatus?: string }) {
-  const cards = employeeView ? [
-    ["Monthly nomination", nominationStatus, "Choose one eligible colleague."],
-    ["Employee votes", "Private", "Individual ballots are confidential."],
-    ["Review status", review, "Management review details stay private."],
-  ] : [
+  if (employeeView) return <section className="recognition-summary recognition-summary--employee" aria-label="Recognition status">
+    <div><span>Nomination</span><strong>{nominationStatus}</strong></div>
+    <div><span>Employee votes</span><strong>Private</strong></div>
+    <div><span>Review</span><strong>{review}</strong></div>
+  </section>;
+  const cards = [
     ["Evidence nominations", String(nominations), "Submitted for this month."],
     ["Employee votes", String(votes), "Recorded confidential ballots."],
     ["Review status", review, "Independent CEO and Admin decisions."],

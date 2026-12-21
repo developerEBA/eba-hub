@@ -71,7 +71,7 @@ test('Management navigation and presentation keep active routes, author actions,
  assert.match(manager,/eba-announcements__row-title-group/);assert.match(historyList,/href="\/dashboard\/announcements" aria-label="Back to Announcements" title="Back to Announcements"/);assert.match(history,/showBack/);
  assert.match(manager,/You have unsaved changes/);assert.match(manager,/dialog\s+ref=\{panel\}/);assert.match(manager,/Confirm publish/);
  assert.match(prompt,/From EBA Hub/);assert.match(prompt,/Published \{dateTime\.format/);assert.match(prompt,/Got it/);
- assert.match(history,/section="announcements"/);assert.match(historyList,/RECIPIENT VIEW/);
- assert.match(css,/--announcement-green:#063c2d/);assert.match(css,/--announcement-yellow:#fde342/);assert.match(css,/\.eba-announcements__panel \{ inset:0; width:100vw/);
+ assert.match(history,/section="announcements"/);assert.doesNotMatch(historyList,/RECIPIENT VIEW|Published announcements currently available to your account/);assert.match(historyList,/<h2 id="announcement-history-heading">Announcements<\/h2>/);assert.match(historyList,/aria-label="Toggle announcement filters"/);assert.match(historyList,/aria-expanded=\{filtersOpen\}/);assert.match(historyList,/className="eba-announcements__audience">Read status/);
+ assert.match(css,/--announcement-green:#063c2d/);assert.match(css,/--announcement-yellow:#fde342/);assert.match(css,/\.eba-announcements__panel \{ inset:0; width:100vw/);assert.match(css,/grid-template-columns:minmax\(0,1fr\) 2\.35rem/);assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(css,/grid-template-columns:auto minmax\(8rem,1\.05fr\) minmax\(14rem,2\.15fr\)/);assert.match(css,/grid-template-areas:"heading actions" "preview meta"/);assert.match(css,/font-size:\.875rem; line-height:1\.3/);
 });

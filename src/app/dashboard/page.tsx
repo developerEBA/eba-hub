@@ -126,20 +126,18 @@ async function ProtectedOverview() {
       focus={<TodayFocus userId={user.id} tasks={overviewTasks} taskError={Boolean(taskListResult.error)} meetings={focusMeetings.meetings} meetingsReady={focusMeetings.ready} />}
     >
       <OverviewMetrics items={metrics} />
-      <div className="eba-overview__grid">
+      <section className="eba-overview__priority-grid" aria-label="Priority work and upcoming meetings">
         <OverviewPriorityWork userId={user.id} tasks={priorityTasks} today={lagosToday()} error={taskDataError} attributionUnavailable={Boolean(attentionResult.error)} />
-        <OverviewCard title="Awaiting Review" action={<Link href="/dashboard/approvals">Review requests</Link>}>{approvals.error ? <p>Requests could not be loaded.</p> : !approvals.data.length ? <p>No requests awaiting review.</p> : <ul className="eba-overview__records">{approvals.data.map((request) => <li key={request.id}><Link href={{pathname:"/dashboard/approvals",query:{request:request.id}}}>{request.title}<span>{request.department}</span></Link></li>)}</ul>}</OverviewCard>
         <OverviewCard
           title="Upcoming Meetings"
           className="overview-meetings-card"
-          action={
-            <Link href="/dashboard/calendar" prefetch={false}>
-              View All
-            </Link>
-          }
+          action={<Link href="/dashboard/calendar" prefetch={false}>View All</Link>}
         >
           <UpcomingMeetings initial={meetings} view="upcoming" />
         </OverviewCard>
+      </section>
+      <div className="eba-overview__grid">
+        <OverviewCard title="Awaiting Review" action={<Link href="/dashboard/approvals">Review requests</Link>}>{approvals.error ? <p>Requests could not be loaded.</p> : !approvals.data.length ? <p>No requests awaiting review.</p> : <ul className="eba-overview__records">{approvals.data.map((request) => <li key={request.id}><Link href={{pathname:"/dashboard/approvals",query:{request:request.id}}}>{request.title}<span>{request.department}</span></Link></li>)}</ul>}</OverviewCard>
         <OverviewCard
           title="Submitted department plans"
           action={<Link href="/dashboard/projects">View plans</Link>}
@@ -229,15 +227,17 @@ async function EmployeeOverview({
     { label: "Approvals", value: requestResult.error ? "—" : requestResult.count ?? 0, description: requestResult.error ? "Request summary unavailable." : "Your submitted requests and saved decisions.", icon: metricIcons.approvals, href: "/dashboard/approvals" },
   ];
 
-  return <DashboardShell role="Employee" section="overview" unreadMessageCount={unread.error ? null : unreadRows.reduce((total, row) => total + Number(row.unread_count), 0)} employeeCalendarAvailable={Boolean(calendarRole)} greeting={<><h1 id="dashboard-welcome">Welcome{name ? `, ${name}` : ""}</h1><p>Your personal EBA Hub overview.</p></>} focus={
+  return <DashboardShell role="Employee" section="overview" unreadMessageCount={unread.error ? null : unreadRows.reduce((total, row) => total + Number(row.unread_count), 0)} employeeCalendarAvailable={Boolean(calendarRole)} greeting={<h1 id="dashboard-welcome">Welcome{name ? `, ${name}` : ""}</h1>} focus={
     <TodayFocus userId={user.id} tasks={overviewTasks} taskError={taskError} meetings={focusMeetings?.meetings ?? []} meetingsReady={focusMeetings?.ready ?? false} />
   }>
     <OverviewMetrics items={metrics} label="Your personal workspace" />
-    <div className="eba-overview__grid">
+    <section className="eba-overview__priority-grid" aria-label="Priority work and upcoming meetings">
       <OverviewPriorityWork userId={user.id} tasks={priorityWork} today={lagosToday()} error={taskError} attributionUnavailable={Boolean(attentionResult.error)} showProgressCount={false} />
       <OverviewCard title="Upcoming Meetings" className="overview-meetings-card" action={meetings && !meetings.error ? <Link href="/dashboard/calendar" prefetch={false}>View All</Link> : undefined}>
         {meetings ? <><UpcomingMeetings initial={meetings} view="upcoming" />{meetings.error && <p role="status">Upcoming meetings are unavailable right now.</p>}</> : <p role="status">Calendar is not available for your account at this time.</p>}
       </OverviewCard>
+    </section>
+    <div className="eba-overview__grid">
       <OverviewCard title="Approvals" action={<Link href="/dashboard/approvals">View all</Link>}>
         {requestResult.error ? <p role="status">Your requests could not be loaded.</p> : !requestResult.data?.length ? <p>You have not submitted a request yet.</p> : <ul className="eba-overview__records">{requestResult.data.map((request) => <li key={request.id}><Link href={{ pathname: "/dashboard/approvals", query: { request: request.id } }} prefetch={false}>{request.title}<span>{approvalStatuses[request.status] ?? request.status} · {formatTimestamp(request.submitted_at)} WAT</span></Link></li>)}</ul>}
       </OverviewCard>
@@ -304,11 +304,11 @@ async function HodOverview({
       role="HOD"
       section="overview"
       unreadMessageCount={unread.error ? null : unreadRows.reduce((total, row) => total + Number(row.unread_count), 0)}
-      greeting={<><h1 id="dashboard-welcome">Welcome to EBA Hub</h1><p>Your department workspace.</p></>}
+      greeting={<h1 id="dashboard-welcome">Welcome to EBA Hub</h1>}
       focus={<TodayFocus userId={userId} tasks={assignedTasks} taskError={Boolean(taskListResult.error)} meetings={focusMeetings.meetings} meetingsReady={focusMeetings.ready} />}
     >
       <OverviewMetrics items={metrics} columns={3} label="Your department workspace" />
-      <div className="eba-overview__grid eba-overview__grid--hod">
+      <section className="eba-overview__priority-grid" aria-label="Priority work and upcoming meetings">
         <OverviewPriorityWork userId={userId} tasks={priorityTasks} today={lagosToday()} error={taskDataError} attributionUnavailable={Boolean(attentionResult.error)} />
         <OverviewCard
           title="Upcoming Meetings"
@@ -321,6 +321,8 @@ async function HodOverview({
         >
           <UpcomingMeetings initial={meetings} view="upcoming" />
         </OverviewCard>
+      </section>
+      <div className="eba-overview__grid eba-overview__grid--hod">
         <OverviewCard title="Announcements" action={<Link href="/dashboard/announcements">View all</Link>}>
           <AnnouncementHistoryPreview entries={announcements} error={Boolean(announcementResult.error)} />
         </OverviewCard>

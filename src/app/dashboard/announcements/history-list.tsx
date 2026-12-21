@@ -35,6 +35,7 @@ export function AnnouncementHistoryPreview({ entries, error }: { entries: Announ
 export function AnnouncementHistoryList({ entries, error, errorMessage, heading = true, showBack = false }: { entries: AnnouncementHistoryEntry[]; error: boolean; errorMessage?: string; heading?: boolean; showBack?: boolean }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<AnnouncementHistoryEntry | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -66,11 +67,12 @@ export function AnnouncementHistoryList({ entries, error, errorMessage, heading 
       {showBack && <Link className="eba-announcements__back-button" href="/dashboard/announcements" aria-label="Back to Announcements" title="Back to Announcements">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H4m0 0 5-5m-5 5 5 5" /></svg>
       </Link>}
-      <div className="eba-announcements__heading-title"><span className="eba-announcements__eyebrow">RECIPIENT VIEW</span>{heading ? <h1 id="announcement-history-heading">Announcements</h1> : <h2 id="announcement-history-heading">Announcements for me</h2>}<p>Published announcements currently available to your account.</p></div>
+      <div className="eba-announcements__heading-title">{heading ? <h1 id="announcement-history-heading">Announcements</h1> : <h2 id="announcement-history-heading">Announcements</h2>}</div>
     </header>
-    {!error && <div className="eba-announcements__toolbar">
-      <label>Search announcements<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search title or message" /></label>
-      <label>Read status<select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All announcements</option><option value="unread">Needs acknowledgement</option><option value="read">Acknowledged</option></select></label>
+    {!error && <div className="eba-announcements__toolbar" data-filter-open={filtersOpen}>
+      <label className="eba-announcements__search"><span className="sr-only">Search announcements</span><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search announcements" /></label>
+      <button className="eba-announcements__filter-toggle" type="button" aria-label="Toggle announcement filters" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 5h14M5 10h10M7 15h6"/></svg></button>
+      <label className="eba-announcements__audience">Read status<select value={filter} onChange={(event) => setFilter(event.target.value)}><option value="all">All announcements</option><option value="unread">Needs acknowledgement</option><option value="read">Acknowledged</option></select></label>
     </div>}
     {error ? <div className="eba-announcements__empty" role="alert"><strong>Announcements couldn’t be loaded.</strong><p>{errorMessage ?? "Refresh the page to retry."}</p></div> : !filtered.length ? <p className="eba-announcements__empty">{entries.length ? "No announcements match these filters." : "No current announcements for your account."}</p> :
       <div className="eba-announcements__list" aria-live="polite" ref={listRef}>{filtered.map((entry) => <article id={`announcement-${entry.id}`} data-announcement-view data-announcement-id={entry.id} data-announcement-revision={entry.revision} className="eba-announcements__record eba-announcements__recipient-row" key={`${entry.id}:${entry.revision}`}>

@@ -377,12 +377,19 @@ test("Employee Projects separates self-created tasks from received tasks",()=>{
   assert.match(receivedView,/Assigner unknown/);
   assert.doesNotMatch(receivedView,/Stale name must not be shown/);
   assert.doesNotMatch(receivedView,/My own work/);
-  assert.doesNotMatch(receivedView,/No tasks have been assigned to you by someone else/);
-  assert.match(render([],"assigned-to-me"),/No tasks have been assigned to you by someone else/);
-  assert.match(render([],"my-tasks"),/No tasks you created are assigned to you yet/);
+  assert.doesNotMatch(receivedView,/No assigned tasks yet/);
+  assert.match(render([],"assigned-to-me"),/No assigned tasks yet/);
+  assert.match(render([],"my-tasks"),/No tasks yet/);
+  assert.doesNotMatch(render([],"my-tasks"),/you created|assigned to you/);
   const projects=read("src","app","dashboard","projects","page.tsx");
   assert.match(projects,/\{ id: "assigned-to-me", label: "Assigned to Me" \}/);
   assert.doesNotMatch(projects,/role === "Employee" \? \[\] : \[\{ id: "assigned-by-me"/);
+  const actions=read("src","app","dashboard","projects","employee-projects.tsx");
+  assert.match(actions,/className="eba-project-actions__primary"/);
+  assert.match(actions,/Add task<\/button>/);
+  assert.match(actions,/More task creation options/);
+  assert.match(actions,/Add multiple tasks/);
+  assert.match(actions,/role !== "Employee" && <button type="button" onClick=\{\(\) => openDialog\("employee"\)\} disabled=\{!assignees\.length\}>Assign task/);
   const {projectTaskScopes,projectTaskCounts}=require(path.join(root,"src/app/dashboard/projects/task-scope-model.ts"));
   const rows=[
     {task_id:"mine",record_type:"employee_task",assigned_by_user_id:employeeId,is_assignee:true,is_assigner:true},

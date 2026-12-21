@@ -133,19 +133,20 @@ test('Every content path is room-scoped: messages, mentions, receipts, notificat
 
 test('Department UI uses authorized database rooms and labels private/archive states', () => {
   const page = read('src/app/dashboard/connect/page.tsx');
+  const landing = read('src/app/dashboard/connect/connect-landing.tsx');
   const navigation = read('src/app/dashboard/navigation.tsx');
   assert.match(page, /room_type,department,archived_at/);
   assert.match(page, /room_type === "department"/);
   assert.match(page, /Department conversation/);
-  assert.match(page, /Archived · read-only/);
+  assert.match(landing, /Read-only history/);
   assert.doesNotMatch(page, /active assigned members|CEO\/Admin oversight/);
   assert.doesNotMatch(page, /Shared and assigned department rooms|Conversations and teammates/);
-  assert.match(page, /Archived shared history/);
+  assert.match(landing, /Archived shared history/);
   assert.match(page, /<h1 id="connect-title">Messages<\/h1>/);
-  assert.match(page, /<h2 id="connect-direct">Direct Messages<\/h2>/);
-  assert.match(page, /<h2 id="connect-groups">Company &amp; Departments<\/h2>/);
-  assert.ok(page.indexOf('>EBA General<') < page.indexOf('{departmentRooms.map'));
-  assert.match(page, /<details className="eba-connect__legacy">/);
+  assert.match(landing, /<h2 id="connect-direct">Direct Messages<\/h2>/);
+  assert.match(landing, /<h2 id="connect-groups">Company &amp; Departments<\/h2>/);
+  assert.ok(landing.indexOf('>EBA General<') < landing.indexOf('{departmentRooms.map'));
+  assert.match(landing, /<details className="eba-connect__legacy">/);
   assert.match(navigation, /key: "connect", label: "Messages", href: "\/dashboard\/connect"/);
   assert.match(page, /connect_department_members/);
   assert.match(page, /canSend=\{!archived/);

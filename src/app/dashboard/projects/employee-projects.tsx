@@ -34,7 +34,7 @@ type BulkDraft = { id: string; requestId: string; title: string; dueDate: string
 const statuses = ["not_started", "in_progress", "blocked", "completed"] as const;
 
 function ProjectTaskActions({ role, assignees, openDialog }: { role: "CEO" | "Admin" | "HOD" | "Employee"; assignees: EmployeeProjectPerson[]; openDialog: (mode: Exclude<DialogMode, null>) => void }) {
-  return <div className="eba-project-actions" aria-label="Project task actions"><button type="button" className="eba-project-actions__primary" onClick={() => openDialog("self")}>＋ Add task</button><details className="eba-project-actions__menu"><summary aria-label="More task creation options">More</summary><div><button type="button" onClick={() => openDialog("multiple")}>Add multiple tasks</button>{role !== "Employee" && <button type="button" onClick={() => openDialog("employee")} disabled={!assignees.length}>Assign task</button>}</div></details></div>;
+  return <div className="eba-project-actions" aria-label="Project task actions"><button type="button" className="eba-project-actions__primary" onClick={() => openDialog("self")}>Add task</button><details className="eba-project-actions__menu"><summary aria-label="More task creation options" title="More task creation options"><span aria-hidden="true">⌄</span></summary><div><button type="button" onClick={() => openDialog("multiple")}>Add multiple tasks</button>{role !== "Employee" && <button type="button" onClick={() => openDialog("employee")} disabled={!assignees.length}>Assign task</button>}</div></details></div>;
 }
 
 export function EmployeeProjects({
@@ -316,13 +316,13 @@ export function EmployeeProjects({
     {activeView === "my-tasks" && <section className="eba-project-group" aria-labelledby="my-tasks-heading">
       <header className="eba-project-group__header"><h2 id="my-tasks-heading" className="sr-only">My Tasks</h2></header>
       <TodayTaskSelector userId={userId} tasks={myTasks} />
-      {!myTasks.length && !error ? <p>No tasks you created are assigned to you yet.</p> : myTasks.map(renderTask)}
+      {!myTasks.length && !error ? <p>No tasks yet.</p> : myTasks.map(renderTask)}
       {role !== "Employee" && <details className="eba-project-managed-tasks" open={managedAssignmentsOpen} onToggle={(event)=>setManagedAssignmentsOpen(event.currentTarget.open)}><summary>Assignments you manage ({assignmentsManaged.length})</summary>{!assignmentsManaged.length && !error ? <p>You have not assigned tasks to colleagues.</p> : assignmentsManaged.map(renderTask)}</details>}
     </section>}
     {activeView === "assigned-to-me" && <section className="eba-project-group" aria-labelledby="assigned-to-me-heading">
       <header className="eba-project-group__header"><h2 id="assigned-to-me-heading">Assigned to Me</h2></header>
       <TodayTaskSelector userId={userId} tasks={assignedToMe} />
-      {!assignedToMe.length && !error ? <p>No tasks have been assigned to you by someone else.</p> : assignedToMe.map(renderTask)}
+      {!assignedToMe.length && !error ? <p>No assigned tasks yet.</p> : assignedToMe.map(renderTask)}
     </section>}
 
     <dialog ref={dialogRef} className="eba-project-dialog" aria-labelledby="project-dialog-title" onClose={() => setDialogMode(null)} onCancel={(event) => { if (busy) event.preventDefault(); }}>
@@ -334,7 +334,6 @@ export function EmployeeProjects({
       {dialogMode === "self" && <form className="eba-project-dialog__form" onSubmit={(event) => { event.preventDefault(); void createTask(selfTitle, selfDueDate, userId, selfRequestId, setSelfRequestId); }}>
         <label>Task title<input autoFocus name="title" required maxLength={160} value={selfTitle} onChange={(event) => { setSelfTitle(event.target.value); setSelfRequestId(null); }} /></label>
         <label>Due date (optional)<input name="dueDate" type="date" value={selfDueDate} onChange={(event) => { setSelfDueDate(event.target.value); setSelfRequestId(null); }} /></label>
-        <p>This task will be assigned to you.</p>
         <footer><button type="button" onClick={() => setDialogMode(null)} disabled={Boolean(busy)}>Cancel</button><button type="submit" disabled={Boolean(busy)}>{busy === "create" ? "Saving…" : "Add task"}</button></footer>
       </form>}
       {dialogMode === "employee" && <form className="eba-project-dialog__form" onSubmit={(event) => { event.preventDefault(); void createTask(employeeTitle, employeeDueDate, employeeAssigneeId, employeeRequestId, setEmployeeRequestId); }}>
@@ -349,7 +348,7 @@ export function EmployeeProjects({
       {dialogMode === "multiple" && <div className="eba-project-dialog__form">
         {!bulkDrafts.length ? <>
           <label htmlFor="bulk-task-lines">Tasks, one per line<textarea autoFocus id="bulk-task-lines" rows={7} value={bulkText} onChange={(event) => setBulkText(event.target.value)} placeholder={"Prepare the monthly report\nReview the launch checklist\n1. Update the project timeline"} /></label>
-          <p>Blank lines and simple bullets or numbering are ignored. Each task will be assigned to you.</p>
+          <p>Blank lines and simple bullets or numbering are ignored.</p>
           <footer><button type="button" onClick={() => setDialogMode(null)}>Cancel</button><button type="button" onClick={prepareBulkPreview}>Preview tasks</button></footer>
         </> : <>
           <p>Review each task before saving. Due dates are optional and remain blank unless you choose one.</p>

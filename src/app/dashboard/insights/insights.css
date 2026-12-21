@@ -1298,3 +1298,30 @@
 .eba-dashboard[data-section="insights"] .period-recognition__criteria-draft summary::before { content:"›"; display:inline-block; color:var(--eba-theme-accent,#e9c574); font-size:1.2rem; transition:transform .16s ease; }
 .eba-dashboard[data-section="insights"] .period-recognition__criteria-draft[open] summary::before { transform:rotate(90deg); }
 .eba-dashboard[data-section="insights"] .period-recognition__criteria-status { padding:.15rem .4rem; border:1px solid var(--recognition-rule); border-radius:999px; color:var(--recognition-muted); font-size:.62rem; font-weight:650; }
+
+/* Compact employee recognition controls; keep month controls in one row on phones. */
+.eba-dashboard[data-section="insights"] .recognition-nav { display:flex; width:max-content; max-width:100%; flex-wrap:wrap; gap:.25rem; }
+.eba-dashboard[data-section="insights"] .recognition-period-control { display:grid; grid-template-columns:2.25rem minmax(0,10.5rem) 2.25rem; align-items:center; justify-content:start; gap:.25rem; width:max-content; max-width:100%; min-width:0; margin:.25rem 0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.eba-dashboard[data-section="insights"] .recognition-period-control > :is(a,span) { display:grid; width:2.2rem; height:2.2rem; min-width:2.2rem; min-height:2.2rem; place-items:center; }
+.eba-dashboard[data-section="insights"] .recognition-period-control > div { display:block; min-width:0; }
+.eba-dashboard[data-section="insights"] .recognition-period-control .recognition-month-selector,
+.eba-dashboard[data-section="insights"] .recognition-period-control select { display:block; width:100%; min-width:0; max-width:none; min-height:2.2rem; }
+.eba-dashboard[data-section="insights"] .recognition-summary--employee { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; margin-block:.5rem; }
+.eba-dashboard[data-section="insights"] .recognition-summary--employee > div { display:inline-flex; align-items:center; gap:.3rem; min-width:0; padding:.24rem .42rem; border:1px solid var(--recognition-rule); border-radius:999px; background:var(--recognition-surface); font-size:.68rem; }
+.eba-dashboard[data-section="insights"] .recognition-summary--employee span { color:var(--recognition-muted); }
+.eba-dashboard[data-section="insights"] .recognition-summary--employee strong { padding:.1rem .35rem; border-radius:999px; background:var(--recognition-surface-raised); color:var(--recognition-heading); font-size:.66rem; white-space:nowrap; }
+@media (max-width:48rem) {
+  .eba-dashboard[data-section="insights"] .eba-recognition { gap:.7rem; padding:0 0 1rem; }
+  .eba-dashboard[data-section="insights"] .recognition-page-heading { align-items:flex-start; flex-direction:column; gap:.35rem; }
+  .eba-dashboard[data-section="insights"] .period-recognition__heading { align-items:flex-start; flex-direction:column; gap:.35rem; }
+  .eba-dashboard[data-section="insights"] .recognition-nav { display:flex; width:100%; flex-wrap:nowrap; gap:.2rem; }
+  .eba-dashboard[data-section="insights"] .recognition-nav a { flex:0 1 auto; min-width:0; justify-content:center; padding:.3rem .4rem; font-size:.68rem; white-space:nowrap; }
+  .eba-dashboard[data-section="insights"] .recognition-summary:not(.recognition-summary--employee) { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .eba-dashboard[data-section="insights"] .recognition-summary:not(.recognition-summary--employee) article { min-width:0; padding:.45rem; }
+  .eba-dashboard[data-section="insights"] .recognition-summary:not(.recognition-summary--employee) article small { display:none; }
+  .eba-dashboard[data-section="insights"] .recognition-period-control { align-self:flex-start; grid-template-columns:2.15rem minmax(0,10rem) 2.15rem; }
+}
+@media (max-width:23rem) {
+  .eba-dashboard[data-section="insights"] .recognition-nav a { padding-inline:.32rem; font-size:.64rem; }
+  .eba-dashboard[data-section="insights"] .recognition-period-control { grid-template-columns:2rem minmax(0,9.4rem) 2rem; }
+}
