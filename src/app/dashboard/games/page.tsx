@@ -23,7 +23,7 @@ async function GamesContent({ searchParams }: Props) {
         <Link className="eba-games__back" href="/dashboard/games">← Games library</Link>
         <h1 id="games-title">Sudoku</h1>
         <Sudoku key={user.id} userId={user.id} />
-      </> : roomId ? <GameRoomClient key={roomId} id={roomId} members={[]} membersPromise={loadGameMembers()} /> : lounge && <GamesLounge initial={lounge} role={role} userId={user.id} sessionId={typeof session==="string"&&uuidPattern.test(session)?session:undefined}/>}
+      </> : roomId ? <GameRoomClient key={roomId} id={roomId} members={[]} membersPromise={loadGameMembers()} ludoTutorialComplete={user.user_metadata?.ludo_tutorial_v1 === true} /> : lounge && <GamesLounge initial={lounge} role={role} userId={user.id} sessionId={typeof session==="string"&&uuidPattern.test(session)?session:undefined}/>}
     </section>
   </DashboardShell>;
 }

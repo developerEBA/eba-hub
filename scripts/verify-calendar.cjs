@@ -111,7 +111,7 @@ test('Calendar and meeting details stay Meet setup pending; Overview uses the sa
   const directory={ready:true,departments:[],people:[{user_id:admin,display_name:'Admin fixture',role:'admin',departments:[]},{user_id:ceo,display_name:'CEO fixture',role:'ceo',departments:[]}]};
   const initial={meetings:[meeting],ready:true,error:null,truncated:false};
   const calendar=renderToStaticMarkup(React.createElement(CalendarClient,{userId:admin,initial,directory}));
-  for(const label of ['Today','Previous week','Next week','Upcoming','Week','Agenda','Lagos time','Meet setup pending'])assert(calendar.includes(label));
+  for(const label of ['Today','Previous month','Next month','Upcoming','Week','Agenda','Lagos time'])assert(calendar.includes(label));
   assert(calendar.includes(`data-meeting-id="${meeting.id}"`));assert(!calendar.includes('Join Google Meet'));
   assert(!calendar.includes('Organizing'));
   assert(!calendar.includes('Join links appear after Google Meet'));

@@ -6,16 +6,19 @@ import { LudoBoard, SquareBoard, TriviaBoard } from "./boards";
 import { emitGameSound, GameEffects } from "./game-effects";
 import { ChessPanel } from "./chess-panel";
 import { resultText } from "./rules";
+import { LudoTutorial } from "./ludo-tutorial";
 
 type Member = { user_id: string; display_name: string };
 export function GameRoomClient({
   id,
   members: initialMembers,
   membersPromise,
+  ludoTutorialComplete = false,
 }: {
   id: string;
   members: Member[];
   membersPromise?: Promise<Member[]>;
+  ludoTutorialComplete?: boolean;
 }) {
   const [members, setMembers] = useState(initialMembers);
   useEffect(() => {
@@ -38,11 +41,35 @@ export function GameRoomClient({
   const [retry, setRetry] = useState<Record<string, unknown> | null>(null),
     [now, setNow] = useState(0);
   const [optimisticBoard, setOptimisticBoard] = useState<number[] | null>(null);
+  const [tutorialComplete, setTutorialComplete] = useState(ludoTutorialComplete),
+    [tutorialOpen, setTutorialOpen] = useState(!ludoTutorialComplete);
+  const [ludoFeedback, setLudoFeedback] = useState("");
   const busy = useRef(false),
     refreshing = useRef(false),
     refreshQueued = useRef(false),
     skew = useRef(0),
-    lastSync = useRef(0);
+    lastSync = useRef(0),
+    viewRef = useRef<RoomView | null>(null),
+    feedbackTimer = useRef<number | null>(null);
+  const acceptView = useCallback((next: RoomView) => {
+    const previous = viewRef.current;
+    if (previous && next.room.version <= previous.room.version) return;
+    viewRef.current = next;
+    if (previous?.room.game === "ludo" && next.room.game === "ludo" && previous.state && next.state) {
+      const before = previous.state, after = next.state;
+      let message = "";
+      if (after.result?.winner !== undefined) message = `${next.players.find((player) => player.seat === after.result?.winner)?.display_name ?? "Player"} brought all four pawns home!`;
+      else if (after.ludoDice && after.ludoDice[0] === after.ludoDice[1] && (after.ludoRollCount ?? 0) !== (before.ludoRollCount ?? 0)) message = "Double! One extra roll after both dice are resolved.";
+      else if (after.tokens.some((tokens, seat) => seat !== after.turn && tokens.some((progress, index) => previous.state!.tokens[seat][index] >= 0 && previous.state!.tokens[seat][index] <= 51 && progress === -1))) message = "Capture! An opponent pawn returns to base.";
+      else if (after.tokens.some((tokens, seat) => tokens.filter((progress) => progress === 57).length > before.tokens[seat].filter((progress) => progress === 57).length)) message = "A pawn reached home!";
+      if (message) {
+        setLudoFeedback(message);
+        if (feedbackTimer.current) window.clearTimeout(feedbackTimer.current);
+        feedbackTimer.current = window.setTimeout(() => setLudoFeedback(""), 2600);
+      }
+    }
+    setView(next);
+  }, []);
   const refresh = useCallback(async () => {
     if (refreshing.current) {
       refreshQueued.current = true;
@@ -62,15 +89,13 @@ export function GameRoomClient({
         skew.current = next.serverTime - Date.now();
         lastSync.current = Date.now();
         setConnected(true);
-        setView((current) =>
-          !current || next.room.version >= current.room.version ? next : current,
-        );
+        acceptView(next);
       } catch {
         setConnected(false);
       }
     } while (refreshQueued.current);
     refreshing.current = false;
-  }, [id]);
+  }, [id, acceptView]);
   useEffect(() => {
     const initial = setTimeout(refresh, 0);
     const events = new EventSource(`/dashboard/games/events?room=${id}`);
@@ -153,9 +178,7 @@ export function GameRoomClient({
       }
       if (response.ok && data.view) {
         const next = data.view as RoomView;
-        setView((current) =>
-          !current || next.room.version >= current.room.version ? next : current,
-        );
+        acceptView(next);
         lastSync.current = Date.now();
         setConnected(true);
       } else await refresh();
@@ -169,6 +192,7 @@ export function GameRoomClient({
       setOptimisticBoard(null);
     }
   }
+  useEffect(() => () => { if (feedbackTimer.current) window.clearTimeout(feedbackTimer.current); }, []);
   if (!view)
     return (
       <section className="lounge-room">
@@ -216,8 +240,15 @@ export function GameRoomClient({
             ? "Gather your players. The host starts when everyone is ready."
             : view.room.game === "trivia"
               ? "A friendly quiz. Every answer counts."
-              : `${view.players.find((p) => p.seat === state?.turn)?.display_name ?? "Player"}’s turn`}
+              : view.room.game === "ludo"
+                ? state && me && state.turn === me.seat
+                  ? state.ludoDice && state.ludoSpent?.some((used) => !used)
+                    ? `Your turn — choose a pawn for your ${state.ludoDice[state.ludoSpent?.[0] ? 1 : 0]}`
+                    : "Your turn — roll both dice"
+                  : `Waiting for ${view.players.find((p) => p.seat === state?.turn)?.display_name ?? "Player"}`
+                : `${view.players.find((p) => p.seat === state?.turn)?.display_name ?? "Player"}’s turn`}
       </div>
+      {ludoFeedback && <p className="ludo-feedback" role="status" aria-live="polite">{ludoFeedback}</p>}
       {!connected && (
         <p className="lounge-notice" role="status">
           Reconnecting… Your seat is reserved. Moves are paused in this browser.
@@ -235,6 +266,8 @@ export function GameRoomClient({
       )}
       <div className="lounge-room__layout">
         <div className="lounge-room__play">
+          {view.room.game === "ludo" && me && tutorialComplete && <button type="button" className="ludo-replay-button" onClick={() => setTutorialOpen(true)}>Replay tutorial</button>}
+          {view.room.game === "ludo" && me && tutorialOpen && <LudoTutorial onComplete={() => { setTutorialComplete(true); setTutorialOpen(false); }} />}
           {(view.room.game === "tic-tac-toe" || view.room.game === "chess") && me && <GameEffects view={view} onRematch={() => void command({ command: "rematch" })} rematchBusy={pending} />}
           {!me ? (
             <div className="lounge-waiting">
@@ -307,8 +340,7 @@ export function GameRoomClient({
                 {state?.rematch.includes(me.seat) ? "Rematch requested" : "Request a rematch"}
               </button>
               <p>
-                Every remaining player must agree. {state?.rematch.length ?? 0} of{" "}
-                {view.players.length} ready.
+                {state?.rematch.length ?? 0} of {view.players.length} players ready for a rematch.
               </p>
             </div>
           )}

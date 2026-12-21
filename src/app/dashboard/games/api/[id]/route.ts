@@ -99,7 +99,7 @@ export async function POST(request: Request, context: Context) {
       else if (room.game === "trivia") {
         const host = match.players.find((player) => player.user_id === room.host_id)!;
         state = applyTrivia(state, me.seat, host.seat, move, Date.now(), triviaQuestions.map((q) => q.correct));
-      } else state = applyBoardMove(room.game, state, me.seat, match.players.length, move, move.type === "roll" ? randomInt(1, 7) : undefined);
+      } else state = applyBoardMove(room.game, state, me.seat, match.players.length, move, move.type === "roll" && room.game === "ludo" ? [randomInt(1, 7), randomInt(1, 7)] : undefined);
     }
     if (state?.result && !state.result.names) state.result.names = match.players.map((player) => player.display_name);
     if (state?.result && !state.result.participants) state.result.participants = match.players.map((player) => ({ userId: player.user_id, seat: player.seat }));

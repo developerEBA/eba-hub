@@ -265,6 +265,7 @@ export function GamesLounge({
               Cancel
             </button>
           </div>
+          {create === "ludo" && <p className="ludo-lobby-rules">Two dice roll together. Each die is one move: choose either order, move one pawn twice or split the dice between two pawns. A six releases a pawn and uses that die. Legal moves update after each move; doubles earn one extra roll once the pair is resolved. Safe stars protect pawns, and home requires an exact count. First to bring all four pawns home wins.</p>}
           {error && (
             <p className="lounge-notice" role="alert">
               {error}

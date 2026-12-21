@@ -78,6 +78,20 @@ test("new notifications during mark-all survive unless their IDs are returned by
  assert.match(bell,/id === "all" \? result\.markedIds : \[id\]/);
 });
 
+test("Needs action filter shows only server-classified actionable notifications",()=>{
+ const matches=model.matchesNotificationFilter;
+ assert.equal(matches({...item(1),category:"game",actionable:true},"needs-action"),true);
+ assert.equal(matches({...item(2),category:"game",actionable:false},"needs-action"),false);
+ assert.equal(matches({...item(3),category:"game"},"needs-action"),false);
+ assert.equal(matches({...item(4),category:"task",actionable:true},"task"),true);
+ assert.equal(matches(item(5),"all"),true);
+ const bell=read("src","app","dashboard","notifications","bell-client.tsx");
+ const data=read("src","app","dashboard","notifications","data.ts");
+ assert.match(bell,/Needs action/);
+ assert.match(bell,/matchesNotificationFilter\(item, filter\)/);
+ assert.match(data,/actionable: workflowStatus === "pending" && !expired/);
+});
+
 test("category icons are presentational and follow only the authorized notification destination",()=>{
  assert.equal(categories.notificationCategory("/dashboard/connect?conversation=mine"),"message");
  assert.equal(categories.notificationCategory("/dashboard/approvals/123"),"approval");
@@ -89,9 +103,13 @@ test("category icons are presentational and follow only the authorized notificat
  assert.equal(categories.notificationCategory("/dashboard/insights"),"recognition");
  assert.equal(categories.notificationCategory("/dashboard/clients"),"client");
  assert.equal(categories.notificationCategory("/dashboard"),"hub");
+ assert.equal(categories.notificationRecordCategory({employee_task_completion_event_id:4,conversation_id:"x"},"/dashboard/connect?chat=x"),"task");
+ assert.equal(categories.notificationRecordCategory({task_reminder_id:4},"/dashboard/connect"),"task");
+ assert.equal(categories.notificationRecordCategory({workflow_notification_events:{event_type:"unrecognized_event"}},"/dashboard/connect"),"hub");
+ assert.equal(categories.notificationRecordCategory({conversation_id:"x"},"/dashboard/connect?chat=x"),"message");
  const bell=read("src","app","dashboard","notifications","bell-client.tsx");
  const history=read("src","app","dashboard","notifications","history","client.tsx");
- assert.match(bell,/data-category=\{notificationCategory\(item\.href\)\}/);
+ assert.match(bell,/data-category=\{item\.category \?\? notificationCategory\(item\.href\)\}/);
  assert.match(history,/data-category=\{notificationCategory\(item\.href\)\}/);
  assert.match(bell,/item\.href/); assert.match(history,/item\.href/);
 });
@@ -101,10 +119,10 @@ test("shared inbox and history styles pin readable colors and responsive unread 
  const shell=read("src","app","dashboard","dashboard-shell.tsx");
  assert.match(shell,/<NotificationBell role=\{role\}/);
  assert.match(css,/\.eba-notifications__inbox\s*\{[^}]*color:#202a24/s);
- assert.match(css,/\.eba-notifications__header\s*\{[^}]*background:#064432; color:#fff/s);
- assert.match(css,/\.eba-notifications__title\s*\{[^}]*color:#064432/s);
+ assert.match(css,/\.eba-notifications__header\s*\{[^}]*background:transparent; color:inherit/s);
+ assert.match(css,/\.eba-notifications__header strong\s*\{[^}]*color:#111/s);
  assert.match(css,/\.eba-notifications__body time,\.eba-notification-history time\s*\{[^}]*color:#4c5b52/s);
- assert.match(css,/li\[data-unread="true"\]\s*\{ background:#edf6ef; \}/);
+ assert.match(css,/\.eba-notifications__body li\[data-unread="true"\],\.eba-notifications__body li\[data-unread="true"\]:hover \{ background:transparent; \}/);
  assert.match(css,/\.eba-notifications__unread-dot[^}]*background:#e6bd4a/s);
  assert.match(css,/@media \(max-width:44rem\)[\s\S]*?\.eba-notifications__inbox\s*\{ position:fixed/);
  assert.match(css,/\.eba-notification-history__list li > a \{[^}]*color:#202a24/s);

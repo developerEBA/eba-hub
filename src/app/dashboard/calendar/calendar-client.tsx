@@ -44,9 +44,9 @@ export function CalendarClient({
 }) {
   const now = useMeetingClock();
   const router = useRouter();
-  const [rangeMode, setRangeMode] = useState<"week" | "upcoming">("week"),
-    [displayMode, setDisplayMode] = useState<"week" | "agenda">("week"),
-    [weekStart, setWeekStart] = useState(() => viewRange("week").start),
+  const [rangeMode, setRangeMode] = useState<"month" | "week" | "upcoming">("month"),
+    [displayMode, setDisplayMode] = useState<"month" | "week" | "agenda">("month"),
+    [selectedDate, setSelectedDate] = useState(() => lagosDate()),
     [data, setData] = useState(initial),
     [refreshKey, setRefreshKey] = useState(0);
   const [dialog, setDialog] = useState<Meeting | "create" | null>(null),
@@ -70,7 +70,7 @@ export function CalendarClient({
       busy = true;
       try {
         const apiView = rangeMode === "upcoming" ? "upcoming" : "week";
-        const response = await fetch(`/dashboard/calendar/api?view=${apiView}&date=${weekStart}`, {
+        const response = await fetch(`/dashboard/calendar/api?view=${apiView}&date=${selectedDate}`, {
           cache: "no-store",
           signal: controller.signal,
         });
@@ -98,7 +98,7 @@ export function CalendarClient({
       window.removeEventListener("focus", resume);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [rangeMode, weekStart, refreshKey]);
+  }, [rangeMode, selectedDate, refreshKey]);
   const openMeeting = useCallback(async (id: string) => {
     detailRequest.current?.abort();
     const controller = new AbortController();
@@ -166,9 +166,14 @@ export function CalendarClient({
       window.removeEventListener("focus", refresh);
     };
   }, [detailId]);
-  const range = viewRange(rangeMode === "upcoming" ? "upcoming" : "week", new Date(now), weekStart),
-    today = lagosDate(new Date(now));
-  const days = Array.from({ length: 7 }, (_, index) => addDays(range.start, index));
+  const today = lagosDate(new Date(now));
+  const selected = new Date(selectedDate + "T12:00:00Z");
+  const monthStart = new Date(Date.UTC(selected.getUTCFullYear(), selected.getUTCMonth(), 1));
+  const monthOffset = (monthStart.getUTCDay() + 6) % 7;
+  const monthGridStart = addDays(monthStart.toISOString().slice(0, 10), -monthOffset);
+  const days = displayMode === "month"
+    ? Array.from({ length: 42 }, (_, index) => addDays(monthGridStart, index))
+    : Array.from({ length: 7 }, (_, index) => addDays(viewRange("week", new Date(now), addDays(selectedDate, -((new Date(selectedDate + "T12:00:00Z").getUTCDay() + 6) % 7))).start, index));
   const canAdd = canSchedule && data.ready && directory.ready;
   const dateLabel = (day: string) => new Intl.DateTimeFormat("en-GB", {
     timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric",
@@ -208,22 +213,15 @@ export function CalendarClient({
       </header>
       <div className="cal-toolbar" aria-label="Calendar controls">
         <div className="cal-toolbar__period">
-          <button className="cal-control" type="button" onClick={() => {
-            setRangeMode("week"); setWeekStart(viewRange("week").start);
-          }}>Today</button>
-          <button className="cal-arrow" type="button" aria-label="Previous week" title="Previous week" onClick={() => {
-            setRangeMode("week"); setWeekStart((day) => addDays(day, -7));
-          }}>‹</button>
-          <button className="cal-arrow" type="button" aria-label="Next week" title="Next week" onClick={() => {
-            setRangeMode("week"); setWeekStart((day) => addDays(day, 7));
-          }}>›</button>
-          <strong className="cal-toolbar__range">{rangeMode === "upcoming" ? "Upcoming meetings" : `${dateLabel(range.start)} – ${dateLabel(addDays(range.start, 6))}`}</strong>
+          <button className="cal-control" type="button" onClick={() => { setSelectedDate(today); setRangeMode("month"); setDisplayMode("month"); }}>Today</button>
+          <button className="cal-arrow" type="button" aria-label="Previous month" title="Previous month" onClick={() => { const d = new Date(selectedDate + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() - 1); setSelectedDate(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0,10)); setRangeMode("month"); setDisplayMode("month"); }}>‹</button>
+          <button className="cal-arrow" type="button" aria-label="Next month" title="Next month" onClick={() => { const d = new Date(selectedDate + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + 1); setSelectedDate(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0,10)); setRangeMode("month"); setDisplayMode("month"); }}>›</button>
+          <strong className="cal-toolbar__range">{rangeMode === "upcoming" ? "Upcoming meetings" : new Intl.DateTimeFormat("en-GB", {month:"long",year:"numeric",timeZone:"UTC"}).format(selected)}</strong>
         </div>
         <div className="cal-toolbar__tools">
           <nav className="cal-layout-tabs" aria-label="Calendar layout">
-            <button type="button" aria-pressed={displayMode === "week" && rangeMode === "week"} onClick={() => {
-              setRangeMode("week"); setDisplayMode("week");
-            }}>Week</button>
+            <button type="button" aria-pressed={displayMode === "month" && rangeMode !== "upcoming"} onClick={() => { setRangeMode("month"); setDisplayMode("month"); }}>Month</button>
+            <button type="button" aria-pressed={displayMode === "week" && rangeMode === "week"} onClick={() => { setRangeMode("week"); setDisplayMode("week"); }}>Week</button>
             <button type="button" aria-pressed={displayMode === "agenda"} onClick={() => setDisplayMode("agenda")}>Agenda</button>
           </nav>
           <button className="cal-upcoming-link" type="button" aria-pressed={rangeMode === "upcoming"} onClick={() => {
@@ -253,14 +251,16 @@ export function CalendarClient({
         </div>
       )}
       {data.ready && <p className="cal-count">{data.meetings.length} meeting{data.meetings.length === 1 ? "" : "s"}{data.truncated ? " · first 200 shown" : ""}</p>}
-      {(role === "Employee" || role === "HOD") && <PersonalCalendarEntries role={role} />}
-      {data.ready && !data.meetings.length && <p className="cal-empty-inline">No meetings in this period.</p>}
-      <div className="cal-week" data-active={displayMode === "week" && rangeMode === "week"}>
-        {days.map((day) => <section key={day} className="cal-day" data-today={day === today} aria-label={meetingDate(day + "T12:00:00+01:00")}>
-          <header><span>{new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", weekday: "short" }).format(new Date(day + "T12:00:00+01:00"))}</span><strong>{day.slice(-2)}</strong>{day === today && <small>Today</small>}</header>
-          <div>{dayMeetings(day).map(entry)}</div>
-        </section>)}
+      {(role === "Employee" || role === "HOD") && <PersonalCalendarEntries role={role} selectedDate={selectedDate} />}
+      <div className="cal-week cal-month" data-active={displayMode === "month"}>
+        {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(day => <div className="cal-weekday" key={day}><span className="cal-weekday-long">{day}</span><span className="cal-weekday-short">{day[0]}</span></div>)}
+        {days.map((day) => <button key={day} type="button" className="cal-month-day" data-today={day === today} data-selected={day === selectedDate} data-outside={day.slice(0,7) !== selectedDate.slice(0,7)} aria-label={meetingDate(day + "T12:00:00+01:00")} aria-pressed={day === selectedDate} onClick={() => setSelectedDate(day)}>
+          <strong>{Number(day.slice(-2))}</strong><span className="cal-month-dots">{dayMeetings(day).slice(0,3).map(m => <i key={m.id} data-kind={m.audience === "private" ? "private" : "company"}/>)}</span>
+        </button>)}
       </div>
+      <section className="cal-selected-day" aria-live="polite"><header><h2>{new Intl.DateTimeFormat("en-GB", {timeZone:"Africa/Lagos",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(selectedDate+"T12:00:00+01:00"))}</h2><span>Lagos time</span></header>
+        {dayMeetings(selectedDate).length ? <div>{dayMeetings(selectedDate).sort((a,b)=>a.starts_at.localeCompare(b.starts_at)).map(entry)}</div> : <p className="cal-empty-inline">No events scheduled for this day.</p>}
+      </section>
       <div className="cal-agenda" data-active={displayMode === "agenda" || rangeMode === "upcoming"}>
         {agendaDays.map((day) => <section className="cal-agenda__day" key={day} data-today={day === today}>
           <h2><span>{new Intl.DateTimeFormat("en-GB", { timeZone: "Africa/Lagos", weekday: "long" }).format(new Date(day + "T12:00:00+01:00"))}</span>{dateLabel(day)}{day === today && <small>Today</small>}</h2>

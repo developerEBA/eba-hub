@@ -101,7 +101,10 @@ test("Calendar and Settings retain existing Employee protections and own-account
   assert.match(calendar, /calendar_reminder_account_active\(x\)/);
   assert.match(api, /auth\.role === "Employee"\) return Response\.json\(\{error:"Employee accounts can view only meetings/);
   const settings = read("src", "app", "dashboard", "settings", "page.tsx");
-  assert.match(settings, /if \(role === "Employee"\)[\s\S]*?AccountProfileForm/);
-  assert.match(settings, /role !== "HOD"/);
+  assert.match(settings, /const canManageWorkspace = role === "Admin" \|\| role === "CEO"/);
+  assert.match(settings, /const sections = canManageWorkspace \? \[\.\.\.personalSections, "integrations", "staff"\] as SettingsSection\[\] : personalSections/);
+  assert.match(settings, /section === "profile" && <AccountProfileForm \/>/);
+  assert.match(settings, /section === "security" && <AccountPasswordForm \/>/);
+  assert.match(settings, /section === "staff" && canManageWorkspace && <StaffAccessCard/);
   assert.match(read("src", "app", "dashboard", "settings", "staff-access-card.tsx"), /Staff access/);
 });

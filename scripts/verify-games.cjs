@@ -97,11 +97,12 @@ test('HD Checkers: crowned pieces use king artwork and retain accessible piece n
 });
 
 test('HD Ludo: clickable pawns respect legal moves, turns and the actual dice value', () => {
-  const view = ticView([]); view.room.game = 'ludo'; view.room.capacity = 4; view.state = freshState('ludo', 4); view.state.dice = 6;
+  const view = ticView([]); view.room.game = 'ludo'; view.room.capacity = 4; view.state = applyBoardMove('ludo', freshState('ludo', 4), 0, 4, { type: 'roll' }, [6, 3]);
   const html = renderToStaticMarkup(React.createElement(LudoBoard, { view, disabled: false, send() {} }));
   assert.equal((html.match(/class="premium-ludo-pawn"/g) ?? []).length, 16);
   assert.equal((html.match(/at base, movable/g) ?? []).length, 4);
-  assert.equal((html.match(/data-pip="true"/g) ?? []).length, 6);
+  assert.equal((html.match(/data-pip="true"/g) ?? []).length, 9);
+  assert.match(html, /Die 1, 6, selected/); assert.match(html, /Die 2, 3, spent/);
   view.state.turn = 1;
   const waiting = renderToStaticMarkup(React.createElement(LudoBoard, { view, disabled: false, send() {} }));
   assert(!waiting.includes('at base, movable'));
@@ -189,24 +190,33 @@ test('Checkers: no pieces, no legal moves and quiet draw', () => {
   s=emptyCheck();s.board[8]=1;s.board[1]=-1;assert.equal(check(s,8,17).result.winner,0);
   s=emptyCheck();s.board[8]=1;s.board[55]=-1;s.quiet=79;assert.match(check(s,8,17).result.message,/80/);
 });
-const roll=(s,value,count=2)=>applyBoardMove('ludo',s,s.turn,count,{type:'roll'},value);
-const token=(s,index,count=2)=>applyBoardMove('ludo',s,s.turn,count,{type:'token',token:index});
-test('Ludo: 2–4 seats, six releases, retained turn and no-move pass', () => {
+const roll=(s,value,count=2)=>applyBoardMove('ludo',s,s.turn,count,{type:'roll'},Array.isArray(value)?value:[value,value]);
+const token=(s,index,dieIndex=0,count=2)=>applyBoardMove('ludo',s,s.turn,count,{type:'token',token:index,dieIndex});
+test('Ludo: fixed two-dice format, six release spends its die, and both move orders are legal', () => {
   for(const count of [2,3,4])assert.equal(freshState('ludo',count).tokens.length,count);
-  let s=roll(freshState('ludo',2),6);s=token(s,0);assert.equal(s.tokens[0][0],0);assert.equal(s.turn,0);assert.equal(s.dice,null);
-  s=roll(freshState('ludo',2),3);assert.equal(s.turn,1);assert.equal(s.dice,null);
-  assert.throws(()=>roll(freshState('ludo',2),7),/roll/);assert.throws(()=>token(freshState('ludo',2),0),/Roll/);
+  let s=roll(freshState('ludo',2),[6,3]);assert.deepEqual(s.ludoSpent,[false,true]);s=token(s,0,0);assert.equal(s.tokens[0][0],0);assert.equal(s.turn,1);
+  s=freshState('ludo',2);s.tokens[0]=[0,5,-1,-1];s=roll(s,[2,4]);s=token(s,0,1);assert.equal(s.tokens[0][0],4);s=token(s,0,0);assert.equal(s.tokens[0][0],6);assert.equal(s.turn,1);
+  assert.throws(()=>roll(freshState('ludo',2),[7,1]),/roll/);assert.throws(()=>token(freshState('ludo',2),0),/legal pawn/);
 });
-test('Ludo: third consecutive six forfeits without a move', () => {
-  let s=freshState('ludo',2);s=token(roll(s,6),0);s=token(roll(s,6),1);const before=structuredClone(s.tokens);s=roll(s,6);assert.equal(s.turn,1);assert.equal(s.sixes,0);assert.deepEqual(s.tokens,before);
+test('Ludo: split moves recalculate legality and no-legal-move dice pass automatically', () => {
+  let s=freshState('ludo',2);s.tokens[0]=[0,5,10,15];s=roll(s,[2,4]);s=token(s,0,0);s=token(s,1,1);assert.equal(s.tokens[0][0],2);assert.equal(s.tokens[0][1],9);assert.equal(s.turn,1);
+  s=freshState('ludo',2);s.tokens[0][0]=55;s=roll(s,[1,2]);assert.deepEqual(s.ludoSpent,[false,false]);s=token(s,0,0);s=JSON.parse(JSON.stringify(s));assert.deepEqual(s.ludoSpent,[true,true]);assert.equal(s.tokens[0][0],56);assert.equal(s.turn,1);
+  s=roll(freshState('ludo',2),[1,2]);assert.equal(s.turn,1);assert.deepEqual(s.ludoSpent,[true,true]);
+});
+test('Ludo: one unused die and the active turn resume from serialized state', () => {
+  let s=freshState('ludo',2);s.tokens[0][0]=4;s=roll(s,[2,5]);s=token(s,0,1);s=JSON.parse(JSON.stringify(s));assert.deepEqual(s.ludoDice,[2,5]);assert.deepEqual(s.ludoSpent,[false,true]);assert.equal(s.turn,0);s=token(s,0,0);assert.equal(s.tokens[0][0],11);assert.equal(s.turn,1);
+});
+test('Ludo: doubles grant one extra roll after resolution', () => {
+  let s=freshState('ludo',2);s.tokens[0][0]=0;s=roll(s,[1,1]);assert.equal(s.turn,0);s=token(s,0,0);assert.equal(s.turn,0);s=token(s,0,1);assert.equal(s.turn,0);assert.equal(s.ludoBonusRoll,false);s=roll(s,[2,3]);s=token(s,0,0);s=token(s,0,1);assert.equal(s.turn,1);
 });
 test('Ludo: capture, safe squares and private home lane', () => {
-  let s=freshState('ludo',2);s.tokens[0][0]=4;s.tokens[1][0]=44;assert.equal(ludoSquare(1,44),5);s=token(roll(s,1),0);assert.equal(s.tokens[1][0],-1);
-  s=freshState('ludo',2);s.tokens[0][0]=7;s.tokens[1][0]=47;s=token(roll(s,1),0);assert.equal(s.tokens[1][0],47);
-  s=freshState('ludo',2);s.tokens[0][0]=51;s.tokens[1][0]=39;s=token(roll(s,1),0);assert.equal(s.tokens[1][0],39);assert.equal(s.tokens[0][0],52);
+  let s=freshState('ludo',2);s.tokens[0][0]=4;s.tokens[1][0]=44;assert.equal(ludoSquare(1,44),5);s=token(roll(s,[1,2]),0);assert.equal(s.tokens[1][0],-1);
+  s=freshState('ludo',2);s.tokens[0][0]=7;s.tokens[1][0]=47;s=token(roll(s,[1,2]),0);assert.equal(s.tokens[1][0],47);
+  s=freshState('ludo',2);s.tokens[0][0]=51;s.tokens[1][0]=39;s=token(roll(s,[1,2]),0);assert.equal(s.tokens[1][0],39);assert.equal(s.tokens[0][0],52);
 });
 test('Ludo: exact finish, overshoot passes, all four home wins', () => {
-  let s=freshState('ludo',2);s.tokens[0]=[57,57,57,56];assert.equal(roll(s,2).turn,1);s=token(roll(s,1),3);assert.equal(s.result.winner,0);assert.equal(s.tokens[0][3],57);
+  let s=freshState('ludo',2);s.tokens[0]=[57,57,57,56];s=roll(s,[1,2]);assert.deepEqual(s.ludoSpent,[false,true]);s=token(s,3,0);assert.equal(s.result.winner,0);assert.deepEqual(s.result.scores,[4,0]);assert.equal(s.tokens[0][3],57);
+  s=freshState('ludo',2);s.tokens[0][0]=56;s=roll(s,[2,3]);assert.equal(s.turn,1);assert.deepEqual(s.ludoSpent,[true,true]);
 });
 const answers=triviaQuestions.map(q=>q.correct);
 test('Trivia: host-only start, immutable answers, strict deadline and server scoring', () => {
@@ -300,6 +310,17 @@ test('Chess: saved match projection is participant-only and the room API binds c
   assert.match(api,/body\.command === "control"[\s\S]*body\.action/);
   assert.match(api,/games_request_check/); assert.match(api,/games_commit[\s\S]*p_version: body\.version[\s\S]*p_request_payload: requestPayload/);
   assert.match(api,/requestPayload[\s\S]*action: body\.action[\s\S]*accept: body\.accept/);
+  assert.match(api,/\[randomInt\(1, 7\), randomInt\(1, 7\)\]/,"both dice are generated on the server");
+});
+
+test('Ludo tutorial and UI expose the same two-dice rules, safe/home guidance, and account-persisted completion', () => {
+  const catalog=read('src','app','dashboard','games','catalog.ts'), tutorial=read('src','app','dashboard','games','ludo-tutorial.tsx'), route=read('src','app','dashboard','games','tutorial','route.ts'), room=read('src','app','dashboard','games','room.tsx'), css=read('src','app','dashboard','games','games.css');
+  assert.match(catalog,/Roll two dice together[\s\S]*Doubles grant one extra roll/);
+  assert.match(tutorial,/Roll the practice 2 and 4[\s\S]*Starred squares/);
+  assert.match(tutorial,/Skip tutorial[\s\S]*Back[\s\S]*Next/);
+  assert.match(route,/trustedOrigin[\s\S]*ludo_tutorial_v1: true/);
+  assert.match(room,/Replay tutorial/);
+  assert.match(css,/ludo-dice-roll/); assert.match(css,/prefers-reduced-motion/);
 });
 
 test('Chess UI exposes accessible promotion choices, opponent controls, history, check and last-move markers', () => {

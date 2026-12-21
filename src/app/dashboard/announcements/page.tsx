@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireOverviewAccess } from "../access";
 import { DashboardShell } from "../dashboard-shell";
-import DashboardLoading from "./loading";
+import DashboardLoading from "../loading";
 import { AnnouncementManager, type AnnouncementRecord } from "./manager";
 import { AnnouncementHistoryList, type AnnouncementHistoryEntry } from "./history-list";
 
@@ -11,7 +11,7 @@ type Row = { id:string; author_id:string; status:"draft"|"published"|"archived";
 type Revision = { announcement_id:string; revision:number; title:string; body:string; audience_type:"company"|"departments"; departments:string[]; expires_at:string|null; published_at:string|null };
 type Audit = { announcement_id:string; action:string; actor_id:string; created_at:string; revision:number };
 
-export default function AnnouncementsPage(props:Props){return <Suspense fallback={<DashboardLoading/>}><ProtectedAnnouncements {...props}/></Suspense>;}
+export default function AnnouncementsPage(props:Props){return <Suspense fallback={<DashboardLoading contentArea/>}><ProtectedAnnouncements {...props}/></Suspense>;}
 
 async function ProtectedAnnouncements({searchParams}:Props){
   const {client,user,role}=await requireOverviewAccess();

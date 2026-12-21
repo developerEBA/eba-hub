@@ -4,6 +4,7 @@ import { clientDirectoryPath } from "../clients/directory";
 import { reminderLabel, type ReminderStage } from "../../../lib/calendar-reminders/model";
 import { validMeetUrl } from "../calendar/meet-model";
 import { notificationDestination } from "./destination-model";
+import { notificationRecordCategory, type NotificationCategory } from "./category-model";
 
 type InboxItem = {
   id: number; approval_id: string | null; conversation_id: string | null; created_at: string; read_at: string | null;
@@ -17,8 +18,10 @@ type InboxItem = {
   calendar_occurrences?: { id: string; title: string; starts_at: string; ends_at: string; status: "scheduled" | "cancelled"; join_url: string | null; joining_closed_at?: string | null } | null;
 };
 export type NotificationView = {
-  id: number; createdAt: string; readAt: string | null; title: string; href: string;
+  id: number; createdAt: string; readAt: string | null; title: string; href: string; category?: NotificationCategory;
   gameRoomId?: string;
+  workflowStatus?: string;
+  actionable?: boolean;
   meeting?: { id: string; starts_at: string; ends_at: string; status: "scheduled" | "cancelled"; joining_closed_at?: string | null };
 };
 export type NotificationRole = "CEO" | "Admin" | "HOD" | "Employee";
@@ -52,14 +55,17 @@ export async function loadNotificationRows(client: NotificationClient, userId: s
 export async function notificationViews(client: NotificationClient, role: NotificationRole, userId: string, rows: InboxItem[], now = Date.now()): Promise<NotificationView[]> {
   const conversationIds = [...new Set(rows.map((item) => item.conversation_id).filter((id): id is string => Boolean(id)))];
   const approvalIds = [...new Set(rows.map((item) => item.approval_id).filter((id): id is string => Boolean(id)))];
-  const [{ data: conversationRows }, { data: ownRequests }] = await Promise.all([
+  const gameRoomIds = [...new Set(rows.map((item) => item.game_room_id).filter((id): id is string => Boolean(id)))];
+  const [{ data: conversationRows }, { data: ownRequests }, { data: gameInvites }] = await Promise.all([
     conversationIds.length ? client.from("connect_conversations").select("id,room_type,department").in("id", conversationIds) : Promise.resolve({ data: [] }),
     approvalIds.length
       ? client.from("approval_requests").select("id,title,status,requester_id,assigned_reviewer_id").in("id", approvalIds)
       : Promise.resolve({ data: [] }),
+    gameRoomIds.length ? client.from("game_invites").select("room_id,status,expires_at,user_id").in("room_id", gameRoomIds).eq("user_id", userId) : Promise.resolve({ data: [] }),
   ]);
   const conversations = new Map((conversationRows ?? []).map((room) => [room.id, room]));
   const requests = new Map((ownRequests ?? []).map((request) => [request.id, request]));
+  const invites = new Map((gameInvites ?? []).map((invite) => [invite.room_id, invite]));
   const dateTime = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" });
   const dueDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "Africa/Lagos" });
   let completionTargets = new Map<number,{id:string;recordType:"employee_task"|"department_plan";href:string}>();
@@ -116,7 +122,11 @@ export async function notificationViews(client: NotificationClient, role: Notifi
         const destination=notificationDestination(item); title=destination.title; href=destination.href;
       }
     }
-    views.push({ id: item.id, createdAt: item.created_at, readAt: item.read_at, title, href, ...(meeting ? { meeting } : {}), ...(item.game_room_id ? { gameRoomId:item.game_room_id } : {}) });
+    if (title === "Hub update" && !item.workflow_event_id && !item.game_room_id && !item.calendar_occurrence_id && !item.task_reminder_id && !item.employee_task_completion_event_id && !item.department_task_completion_event_id && !item.approval_id && !item.client_message_id && !item.conversation_id) title = "EBA Hub update";
+    const invite = item.game_room_id ? invites.get(item.game_room_id) : null;
+    const expired = Boolean(invite?.expires_at && Date.parse(invite.expires_at) <= now);
+    const workflowStatus = invite ? (expired && invite.status === "pending" ? "expired" : invite.status) : undefined;
+    views.push({ id: item.id, createdAt: item.created_at, readAt: item.read_at, title, href, category: notificationRecordCategory(item, href), ...(meeting ? { meeting } : {}), ...(item.game_room_id ? { gameRoomId:item.game_room_id } : {}), ...(workflowStatus ? { workflowStatus, actionable: workflowStatus === "pending" && !expired } : {}) });
   }
   return views;
 }

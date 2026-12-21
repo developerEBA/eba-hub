@@ -10,7 +10,7 @@ import type { NotificationView } from "./data";
 import { syncNotificationBadge } from "./badge";
 import { notificationCategory } from "./category-model";
 import { NotificationCategoryIcon } from "./presentation";
-import { closesForKey, closesForOutsidePointer, mergeUnreadSnapshot, removeConfirmedUnread, requestNotificationRead } from "./inbox-model";
+import { closesForKey, closesForOutsidePointer, matchesNotificationFilter, mergeUnreadSnapshot, removeConfirmedUnread, requestNotificationRead, type NotificationFilter } from "./inbox-model";
 import { GameInvitationActions } from "./game-invitation-actions";
 
 export function NotificationBellClient({ userId, initialItems, initialCount, initialLatestId, initialUnreadNotifications, unreadCountError, loadError, unreadMessageCount }: {
@@ -19,6 +19,7 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false), [items, setItems] = useState(initialItems), [count, setCount] = useState(initialCount);
+  const [filter, setFilter] = useState<NotificationFilter>("all");
   const [listError, setListError] = useState(loadError ? "Notifications could not be loaded." : "");
   const [actionError, setActionError] = useState(""), [retryId, setRetryId] = useState<number | "all" | null>(null), [busy, setBusy] = useState(false);
   const root = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), panel = useRef<HTMLElement>(null);
@@ -70,6 +71,7 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
   }, [router, userId]);
   const retry = () => { if (retryId !== null) void mark(retryId); };
   const latestUnreadId = Math.max(initialLatestId, ...initialUnreadNotifications.map((item) => item.id), 0);
+  const visibleItems = items.filter((item) => matchesNotificationFilter(item, filter));
   return <div className="eba-notifications" ref={root}>
     {!unreadCountError && <NotificationUpdates userId={userId} latestUnreadId={latestUnreadId} unreadNotifications={initialUnreadNotifications} unreadMessageCount={unreadMessageCount}/>}
     <button ref={button} type="button" className="eba-notifications__trigger" aria-label={unreadCountError ? "Notifications, count unavailable" : `Notifications, ${count} unread`} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((value) => !value)}>
@@ -84,19 +86,21 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
           <button type="button" onClick={() => { setOpen(false); router.push("/dashboard/notifications/history"); }}>History</button>
         </div>
       </header>
+      <nav className="eba-notifications__filters" aria-label="Filter notifications">{(["all", "needs-action", "message", "approval", "task", "meeting", "game"] as const).map((key) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{key === "all" ? "All" : key === "needs-action" ? "Needs action" : key === "message" ? "Messages" : key === "approval" ? "Approvals" : key === "task" ? "Tasks" : key === "meeting" ? "Meetings" : "Games"}</button>)}</nav>
       <div className="eba-notifications__body" aria-live="polite">
         {unreadCountError && <p className="eba-notifications__caught-up" role="status">Unread count is unavailable. Retry the page to check it again.</p>}
         {listError ? <div className="eba-notifications__state" role="alert">{listError}<button type="button" onClick={() => router.refresh()}>Retry</button></div>
           : <>
           {actionError && <div className="eba-notifications__state" role="alert">{actionError}<button type="button" onClick={retry} disabled={busy}>Retry</button></div>}
-          {items.length === 0 ? <p className="eba-notifications__caught-up" role="status">You’re all caught up</p>
-          : <ul>{items.map((item) => <li key={item.id} data-unread="true" data-category={notificationCategory(item.href)}>
-            <span className="eba-notification__category-icon" aria-hidden="true"><NotificationCategoryIcon category={notificationCategory(item.href)}/></span>
+          {visibleItems.length === 0 ? <p className="eba-notifications__caught-up" role="status">{filter === "needs-action" ? "No notifications need action" : items.length ? "No notifications in this category" : "You’re all caught up"}</p>
+          : <ul>{visibleItems.map((item) => <li key={item.id} data-unread="true" data-category={item.category ?? notificationCategory(item.href)}>
+            <span className="eba-notification__category-icon" aria-hidden="true"><NotificationCategoryIcon category={item.category ?? notificationCategory(item.href)}/></span>
             <Link href={item.href} prefetch={false} onClick={(event) => { event.preventDefault(); void mark(item.id, item.href); }}>
               <span className="eba-notifications__title">{item.title}</span><time dateTime={item.createdAt}>{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(item.createdAt))}</time>
             </Link>
             <span className="eba-notifications__unread-dot" aria-label="Unread" title="Unread"/>
-            {item.gameRoomId&&<GameInvitationActions roomId={item.gameRoomId}/>}
+            {item.gameRoomId&&item.actionable&&<GameInvitationActions roomId={item.gameRoomId}/>}
+            {item.workflowStatus&&item.workflowStatus!=="pending"&&<span className="eba-notifications__workflow-status" role="status">{item.workflowStatus === "accepted" ? "Accepted" : item.workflowStatus === "declined" ? "Declined" : item.workflowStatus === "expired" ? "Expired" : item.workflowStatus === "cancelled" ? "Cancelled" : item.workflowStatus === "completed" ? "Completed" : item.workflowStatus}</span>}
             {item.meeting && <NotificationJoin meeting={item.meeting}/>}
           </li>)}</ul>}
           </>}

@@ -185,8 +185,9 @@ test("Employee shell exposes account settings and logout without executive widge
   assert.match(read("src", "app", "dashboard", "logout-control.tsx"), /aria-label="Sign out"/);
   assert.match(shell, /sidebarAccount=\{<DashboardAccount role=\{role\} actor=/);
   assert.match(read("src", "app", "sign-in", "actions.ts"), /export async function signOutStaff\(\)[\s\S]*?clearStaffSession\(client\)[\s\S]*?redirect\("\/sign-in"\)/);
-  assert.match(settings, /if \(role === "Employee"\)/);
-  assert.match(settings, /<AccountProfileForm\/>/);
+  assert.match(settings, /const personalSections: SettingsSection\[\] = \["profile", "appearance", "security", "notifications"\]/);
+  assert.match(settings, /const sections = canManageWorkspace \? \[\.\.\.personalSections, "integrations", "staff"\] as SettingsSection\[\] : personalSections/);
+  assert.match(settings, /section === "profile" && <AccountProfileForm \/>/);
   const notificationAction = read("src", "app", "dashboard", "notifications", "actions.ts");
   assert.match(notificationAction, /requireOverviewAccess/);
   assert.match(notificationAction, /\.eq\("recipient_id", user\.id\)/);

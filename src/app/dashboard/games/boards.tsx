@@ -327,10 +327,28 @@ function tokenPosition(seat: number, token: number, progress: number): [number, 
   return [r + ((7 - r) / 6) * offset, c + ((7 - c) / 6) * offset];
 }
 export function LudoBoard({ view, disabled, send }: Props) {
+  const [selectedDie, setSelectedDie] = useState<number | null>(null), [settling, setSettling] = useState(false);
   const state = view.state!,
     me = view.players.find((p) => p.user_id === view.self)?.seat;
-  const mine = me === state.turn && !disabled && view.room.status === "active";
-  const legal = me !== undefined ? ludoMoves(state, me) : [];
+  const isMyTurn = me === state.turn && view.room.status === "active";
+  const mine = isMyTurn && !disabled;
+  const values: [number | null, number | null] | null = state.ludoDice ?? (state.dice !== null ? [state.dice, null] : null);
+  const spent: [boolean, boolean] | null = state.ludoSpent ?? (state.dice !== null ? [false, true] : null);
+  const available = values && spent ? ([0, 1] as const).filter((index) => !spent[index]) : [];
+  const activeDie = selectedDie !== null && available.includes(selectedDie as 0 | 1) ? selectedDie : available[0] ?? null;
+  const rollCount = state.ludoRollCount ?? 0;
+  const lastRoll = useRef(rollCount);
+  useEffect(() => {
+    const current = rollCount;
+    if (current > lastRoll.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setSettling(true);
+      const timer = window.setTimeout(() => setSettling(false), 680);
+      lastRoll.current = current;
+      return () => window.clearTimeout(timer);
+    }
+    lastRoll.current = current;
+  }, [rollCount]);
+  const legal = me !== undefined && activeDie !== null ? ludoMoves(state, me, activeDie) : [];
   const pips: Record<number, number[]> = {
     1: [4],
     2: [0, 8],
@@ -345,6 +363,20 @@ export function LudoBoard({ view, disabled, send }: Props) {
       return { seat, token, progress, row, col };
     }),
   );
+  const currentPlayer = view.players.find((player) => player.seat === state.turn)?.display_name ?? "Opponent";
+  const readyToRoll = !values || Boolean(spent?.every(Boolean));
+  const canRoll = mine && readyToRoll;
+  const legalLandingSquares = new Set(legal.map((token) => {
+    const progress = state.tokens[me!][token], die = activeDie === null ? 0 : values![activeDie] ?? 0;
+    const next = progress === -1 ? 0 : progress + die;
+    return next <= 51 ? ludoSquare(me!, next) : null;
+  }).filter((square): square is number => square !== null));
+  const legalHomeTargets = new Set(legal.map((token) => {
+    const progress = state.tokens[me!][token], die = activeDie === null ? 0 : values![activeDie] ?? 0;
+    const next = progress === -1 ? 0 : progress + die;
+    return next >= 52 && next <= 57 ? `${me}:${next}` : null;
+  }).filter((target): target is string => target !== null));
+  const homeCounts = state.tokens.map((tokens) => tokens.filter((progress) => progress === 57).length);
   return (
     <div className="lounge-ludo premium-game">
       <div className="premium-game__turn">
@@ -353,23 +385,19 @@ export function LudoBoard({ view, disabled, send }: Props) {
         </span>
         <div>
           <strong>
-            {view.room.status === "finished"
-              ? "A game well played"
-              : mine
-                ? "Your move"
-                : `${view.players.find((player) => player.seat === state.turn)?.display_name ?? "Opponent"}’s move`}
+            {view.room.status === "finished" ? "Ludo results" : isMyTurn ? readyToRoll ? "Your turn — roll both dice" : `Your turn — choose a pawn for your ${values?.[activeDie ?? 0] ?? "die"}` : `Waiting for ${currentPlayer}`}
           </strong>
-          <span>A little luck. A little strategy.</span>
+            <span>{view.room.status === "finished" ? "Bring every pawn home to win." : "Four pawns each · first to bring all four home wins."}</span>
         </div>
         <span className="premium-game__round">Round {view.room.round}</span>
       </div>
       <div className="premium-ludo-players">
         {view.players.map((player) => (
           <div key={player.user_id} data-turn={player.seat === state.turn} data-seat={player.seat}>
-            <i aria-hidden="true" />
+              <i aria-hidden="true" />
             <span>
               {player.user_id === view.self ? "You" : player.display_name}
-              <small>{colors[player.seat]}</small>
+              <small>{colors[player.seat]} · {homeCounts[player.seat]}/4 home</small>
             </span>
           </div>
         ))}
@@ -446,8 +474,10 @@ export function LudoBoard({ view, disabled, send }: Props) {
                   height="28"
                   rx="2"
                   fill={ludoSafe.includes(i) ? "#ecd391" : "url(#ludo-ivory)"}
-                  stroke="#cbbd9f"
-                  strokeWidth=".6"
+                  stroke={legalLandingSquares.has(i) ? "#087548" : "#cbbd9f"}
+                  strokeWidth={legalLandingSquares.has(i) ? "2.2" : ".6"}
+                  data-legal-landing={legalLandingSquares.has(i) || undefined}
+                  data-safe-square={ludoSafe.includes(i) || undefined}
                 />
                 {ludoSafe.includes(i) && (
                   <path
@@ -469,8 +499,10 @@ export function LudoBoard({ view, disabled, send }: Props) {
                   height="28"
                   rx="2"
                   className={`ludo-color-${seat}`}
-                  stroke="#f1d399"
-                  strokeWidth=".6"
+                  data-home-seat={seat}
+                  data-legal-landing={legalHomeTargets.has(`${seat}:${52 + i}`) || undefined}
+                  stroke={legalHomeTargets.has(`${seat}:${52 + i}`) ? "#087548" : "#f1d399"}
+                  strokeWidth={legalHomeTargets.has(`${seat}:${52 + i}`) ? "2.2" : ".6"}
                 />
               )),
             )}
@@ -512,7 +544,7 @@ export function LudoBoard({ view, disabled, send }: Props) {
                     left: `${((c + 0.5 + dx) / 15) * 100}%`,
                     top: `${((r + 0.5 + dy) / 15) * 100}%`,
                   }}
-                  onClick={() => send({ type: "token", token })}
+                  onClick={() => activeDie !== null && send({ type: "token", token, dieIndex: activeDie })}
                 >
                   <LudoPiece seat={seat} />
                   <small>{token + 1}</small>
@@ -522,48 +554,31 @@ export function LudoBoard({ view, disabled, send }: Props) {
           </div>
         </div>
       </div>
-      <div className="premium-dice-controls">
-        <div
-          className="premium-die"
-          aria-label={state.dice === null ? "Die not rolled" : `Die: ${state.dice}`}
-        >
-          {state.dice === null ? (
-            <span className="premium-die__idle">✦</span>
-          ) : (
-            Array.from({ length: 9 }, (_, index) => (
-              <i key={index} data-pip={pips[state.dice ?? 0]?.includes(index)} />
-            ))
-          )}
+      {view.room.status === "finished" ? <section className="premium-ludo-result" aria-live="polite" aria-label="Match results">
+        <strong>{view.players.find((player) => player.seat === state.result?.winner)?.display_name ?? "Match complete"} wins!</strong>
+        <span>{view.players.map((player) => `${player.display_name}: ${homeCounts[player.seat]} of 4 pawns home`).join(" · ")}</span>
+      </section> : <div className="premium-dice-controls">
+        <div className="premium-dice-pair" aria-label={values ? `Server roll: ${values[0]} and ${values[1]}` : "No dice rolled"}>
+          {[0, 1].map((index) => {
+            const value = values?.[index] ?? null, used = spent?.[index] ?? false;
+            const selectable = mine && value !== null && !used;
+            return <button key={index} type="button" className="premium-die" data-selected={activeDie === index} data-spent={used} data-rolling={settling && value !== null} disabled={!selectable} aria-pressed={activeDie === index} aria-label={value === null ? `Die ${index + 1}, ${values ? "not used in this saved roll" : "not rolled"}` : `Die ${index + 1}, ${value}${used ? ", spent" : activeDie === index ? ", selected" : ", available"}`} onClick={() => setSelectedDie(index)}>
+              {value === null ? <span className="premium-die__idle">{index + 1}</span> : Array.from({ length: 9 }, (_, pip) => <i key={pip} data-pip={pips[value]?.includes(pip)} />)}
+            </button>;
+          })}
         </div>
-        <div>
-          <strong aria-live="polite">
-            {state.dice === null ? "Ready to roll" : `Rolled ${state.dice}`}
-          </strong>
-          <span>
-            {state.dice === null
-              ? "Your next move starts here."
-              : legal.length
-                ? "Choose a highlighted pawn."
-                : "Waiting for the next turn."}
-          </span>
-        </div>
-        <button
-          type="button"
-          className="eba-games__primary"
-          disabled={!mine || state.dice !== null}
-          onClick={() => send({ type: "roll" })}
-        >
-          Roll dice
-        </button>
-      </div>
+        <div className="premium-dice-message"><strong aria-live="polite">{readyToRoll ? isMyTurn ? "Your turn — roll both dice" : `Waiting for ${currentPlayer}` : `Choose a pawn for your ${values?.[activeDie ?? 0] ?? "die"}`}</strong><span>{readyToRoll ? "Both dice roll together. Each die is one move." : legal.length ? `Use ${values?.[activeDie ?? 0]} for a highlighted pawn.` : "No legal move for the remaining die. Turn passes."}</span>{values?.[0] === values?.[1] && values && <small>Double! One extra roll after these moves.</small>}</div>
+        <button type="button" className="eba-games__primary" disabled={!canRoll} onClick={() => send({ type: "roll" })}>Roll both dice</button>
+      </div>}
       {me !== undefined && (
         <div className="lounge-tokens premium-token-tray">
           {state.tokens[me].map((p, i) => (
             <button
               type="button"
               key={i}
-              disabled={!mine || !legal.includes(i)}
-              onClick={() => send({ type: "token", token: i })}
+              disabled={!mine || !legal.includes(i) || activeDie === null}
+              aria-label={`Select pawn ${i + 1}, ${p === -1 ? "at base" : p === 57 ? "home" : `step ${p}`}${legal.includes(i) ? `, legal with die ${values?.[activeDie ?? 0]}` : ""}`}
+              onClick={() => activeDie !== null && send({ type: "token", token: i, dieIndex: activeDie })}
             >
               <span className="premium-token-preview">
                 <LudoPiece seat={me} />
@@ -577,8 +592,7 @@ export function LudoBoard({ view, disabled, send }: Props) {
         </div>
       )}
       <p className="lounge-board-caption">
-        {view.players.map((p) => `${p.display_name}: ${colors[p.seat]}`).join(" · ")} · ☆ Safe
-        squares
+        {view.players.map((p) => `${p.display_name}: ${colors[p.seat]}`).join(" · ")} · ☆ Safe squares · Exact count to reach home
       </p>
     </div>
   );

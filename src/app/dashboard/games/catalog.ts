@@ -13,13 +13,11 @@ export const gameCatalog = [
     kind: "Multiplayer",
     description: "Roll, race and bring your four tokens home.",
     rules: [
-      "EBA quick Ludo: 2–4 players, four tokens each. A six releases a token onto its start square. ",
-      "Move clockwise on a 52-square track, then along a six-square private home lane; exact rolls ",
-      "finish at step 57. Rolls come from the server. Six grants another turn, except a third ",
-      "consecutive six forfeits that roll. Landing on an opponent on an unsafe square sends it to ",
-      "base. All four start squares and the four marked stars are safe. Tokens may share squares; ",
-      "there are no blockades. Captures grant no extra turn. First to finish all four tokens wins. ",
-      "No legal move passes automatically.",
+      "One EBA Ludo format: 2–4 players and four pawns each. Roll two dice together; each die is a separate move. ",
+      "Choose which die to use first and use both on one pawn or split them between two. A six brings one pawn out of base and spends that die. ",
+      "After each move, legal moves are recalculated. If no remaining die can move a pawn, the turn ends. Doubles grant one extra roll after both dice are resolved. ",
+      "Move clockwise around the 52-square track and along your six-square home lane. An exact count is required to reach home. ",
+      "Capture sends an opponent on an unsafe square back to base; starred squares and start squares are safe. The first player to bring all four pawns home wins.",
     ].join(""),
   },
   {
@@ -116,6 +114,7 @@ export type Move = {
   from?: number;
   to?: number;
   token?: number;
+  dieIndex?: number;
   answer?: number;
   promotion?: string;
 };
@@ -126,6 +125,10 @@ export type MatchState = {
   tokens: number[][];
   dice: number | null;
   sixes: number;
+  ludoDice?: [number, number] | null;
+  ludoSpent?: [boolean, boolean] | null;
+  ludoBonusRoll?: boolean;
+  ludoRollCount?: number;
   forced: number | null;
   quiet: number;
   moves: string[];

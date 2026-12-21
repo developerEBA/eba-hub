@@ -304,7 +304,10 @@ test("Projects picker and save migration support authorized Employee, HOD peer, 
   assert.doesNotMatch(ui, /<summary>History<\/summary>/);
   assert.doesNotMatch(ui, /<summary>Completion evidence<\/summary>/);
   const rowStyles=read("src","app","dashboard","dashboard.css").slice(read("src","app","dashboard","dashboard.css").indexOf(".eba-employee-projects .eba-project-task-row {"),read("src","app","dashboard","dashboard.css").indexOf(".eba-project-dialog {",read("src","app","dashboard","dashboard.css").indexOf(".eba-employee-projects .eba-project-task-row {")));
-  assert.match(rowStyles,/grid-template-columns:minmax\(0,1fr\) auto[\s\S]*?min-height:4rem/);
+  assert.match(rowStyles,/grid-template-columns:minmax\(0,1fr\)[\s\S]*?padding:1\.25rem/);
+  assert.match(rowStyles,/\.eba-project-task-row__controls \{[^}]*gap:\.625rem/);
+  assert.match(rowStyles,/\.eba-project-task-row__controls select \{[^}]*min-height:2\.75rem/);
+  assert.match(rowStyles,/\.eba-project-task-row__edit-button[^}]*min-height:2\.75rem/);
   assert.match(rowStyles,/data-status="completed"/);
   assert.doesNotMatch(rowStyles,/\.eba-plans__card/);
 });
@@ -395,7 +398,7 @@ test("Employee Projects separates self-created tasks from received tasks",()=>{
   assert.deepEqual(projectTaskCounts(rows,employeeId),{myTasks:1,assignedToMe:2});
 });
 
-test("Editable task rows show one progress control with compact right-side controls",()=>{
+test("Editable task rows show one progress control with aligned touch-size controls",()=>{
   const React=require("react");
   const {renderToStaticMarkup}=require("react-dom/server");
   const {EmployeeProjects}=require(path.join(root,"src/app/dashboard/projects/employee-projects.tsx"));
