@@ -8,6 +8,7 @@ import { ApprovalDetail, formatTimestamp, type RequestDetail, type RequestSummar
 import { requireHodDashboardAccess, requireOverviewAccess } from "../access";
 import { RequestSubmitDialog } from "./request-submit-dialog";
 import { departmentNames } from "../connect/model";
+import { ApprovalMobileFilters } from "./mobile-filters";
 
 const route = "/dashboard/approvals";
 const listSize = 25;
@@ -119,8 +120,9 @@ async function ProtectedApprovals({ searchParams }: { searchParams: Promise<Quer
       <nav className="eba-approvals__tabs" aria-label="Approval workspace"><Link href={route} aria-current={!review ? "page" : undefined}>My requests</Link><Link href={{ pathname: route, query: { view: "review" } }} aria-current={review ? "page" : undefined}>Assigned to me</Link></nav>
       <header className="eba-approvals__queue-heading"><h2>{review ? "Assigned to me" : "My requests"}</h2></header>
       <RequestTabs counts={counts} tab={tab} search={search} type={type} />
+      <ApprovalMobileFilters search={search} type={type} tab={tab} review={review} types={approvalTypes}/>
       <form action={route} className="eba-approvals__filter"><input type="hidden" name="tab" value={tab} />{review && <input type="hidden" name="view" value="review" />}
-        <label htmlFor="approval-search-hod">Search title</label><input id="approval-search-hod" name="q" type="search" maxLength={100} defaultValue={search} placeholder="Find a request" />
+        <label className="sr-only" htmlFor="approval-search-hod">Search requests</label><input id="approval-search-hod" name="q" type="search" maxLength={100} defaultValue={search} placeholder="Find a request" />
         <label className="sr-only" htmlFor="approval-type-hod">Request type</label><select id="approval-type-hod" name="type" defaultValue={type}><option value="">All request types</option>{Object.entries(approvalTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><button type="submit">Apply filters</button>
       </form>
       <RequestList rows={own.data ?? []} selected={selected} href={href} role="HOD" showRequester={review} error={Boolean(own.error)} empty={review ? "No requests have been assigned to you." : "No requests match these filters."} />
@@ -149,7 +151,8 @@ async function ProtectedApprovals({ searchParams }: { searchParams: Promise<Quer
   return <DashboardShell role={role} section="approvals"><section className="eba-approvals" aria-labelledby="approvals-title">
     <header className="eba-approvals__heading"><div><h1 id="approvals-title">Approvals</h1></div></header>
     <RequestTabs counts={counts} tab={tab} search={search} type={type} />
-    <form action={route} className="eba-approvals__filter"><input type="hidden" name="tab" value={tab} /><label htmlFor="approval-search">Search title</label><input id="approval-search" name="q" type="search" maxLength={100} defaultValue={search} placeholder="Find a request" />
+    <ApprovalMobileFilters search={search} type={type} tab={tab} types={approvalTypes}/>
+    <form action={route} className="eba-approvals__filter"><input type="hidden" name="tab" value={tab} /><label className="sr-only" htmlFor="approval-search">Search requests</label><input id="approval-search" name="q" type="search" maxLength={100} defaultValue={search} placeholder="Find a request" />
       <label className="sr-only" htmlFor="approval-type">Request type</label><select id="approval-type" name="type" defaultValue={type}><option value="">All request types</option>{Object.entries(approvalTypes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><button type="submit">Apply filters</button>
     </form>
     <RequestList rows={result.data ?? []} selected={selected} href={href} role={role} error={Boolean(result.error)} empty="No requests match these filters." />

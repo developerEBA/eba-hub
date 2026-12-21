@@ -295,7 +295,7 @@ export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }
             width={352}
             height={352}
             unoptimized
-            priority
+            loading="eager"
           />
           <span className="eba-assistant-launcher__label" aria-hidden="true">
             EBA Assistant

@@ -223,6 +223,7 @@ export function CalendarClient({
         {canSchedule && <button type="button" className="cal-primary" disabled={!canAdd} onClick={() => {
           setNotice(""); setDialog("create");
         }}>＋ Add meeting</button>}
+        {(role === "Employee" || role === "HOD") && <PersonalCalendarEntries role={role} selectedDate={selectedDate} />}
       </header>
       <div className="cal-toolbar" aria-label="Calendar controls">
         <div className="cal-toolbar__period">
@@ -232,6 +233,7 @@ export function CalendarClient({
           <label className="cal-month-picker"><span className="cal-month-picker__label">Month</span><input aria-label="Choose calendar month" type="month" value={selectedDate.slice(0,7)} onChange={(event)=>{if(event.target.value)setSelectedDate(`${event.target.value}-01`);setRangeMode("month");setDisplayMode("month");}} /></label>
         </div>
         <div className="cal-toolbar__tools">
+          <label className="cal-view-menu">View<select aria-label="Calendar view" value={rangeMode === "upcoming" ? "upcoming" : displayMode} onChange={event=>{const value=event.target.value;if(value==="upcoming"){setRangeMode("upcoming");setDisplayMode("agenda");}else{setRangeMode(value==="week"?"week":"month");setDisplayMode(value as "month"|"week"|"agenda");}}}><option value="month">Month</option><option value="week">Week</option><option value="agenda">Agenda</option><option value="upcoming">Upcoming</option></select></label>
           <nav className="cal-layout-tabs" aria-label="Calendar layout">
             <button type="button" aria-pressed={displayMode === "month" && rangeMode !== "upcoming"} onClick={() => { setRangeMode("month"); setDisplayMode("month"); }}>Month</button>
             <button type="button" aria-pressed={displayMode === "week" && rangeMode === "week"} onClick={() => { setRangeMode("week"); setDisplayMode("week"); }}>Week</button>
@@ -260,7 +262,6 @@ export function CalendarClient({
           )}
         </div>
       )}
-      {(role === "Employee" || role === "HOD") && <PersonalCalendarEntries role={role} selectedDate={selectedDate} />}
       <div className="cal-week cal-month" data-active={displayMode === "month"}>
         {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(day => <div className="cal-weekday" key={day}><span className="cal-weekday-long">{day}</span><span className="cal-weekday-short">{day[0]}</span></div>)}
         {days.map((day) => day.slice(0, 7) !== selectedDate.slice(0, 7)

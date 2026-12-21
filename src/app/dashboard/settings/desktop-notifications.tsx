@@ -10,7 +10,7 @@ let activeReconciliation: Promise<void> | null = null;
 async function reconcileDeviceSubscription(userId:string,publicKey:string){
   if(activeReconciliation){await activeReconciliation;return;}
   activeReconciliation=(async()=>{
-    const registration=await navigator.serviceWorker.register("/sw.js",{scope:"/"});
+    const registration=await navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"});
     let owner="";try{owner=localStorage.getItem(accountKey)??"";}catch{}
     let subscription=await registration.pushManager.getSubscription();
     if(owner&&owner!==userId&&subscription){
@@ -49,7 +49,7 @@ export function BrowserAlertsPreference({userId,publicKey,setupAvailable}:{userI
       void Promise.resolve().then(()=>{if(!cancelled)setState(s=>({...s,permission:Notification.permission,setup:"pending"}));});
       return()=>{cancelled=true;};
     }
-    void navigator.serviceWorker.register("/sw.js",{scope:"/"}).then(async registration=>{
+    void navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).then(async registration=>{
       let previous="";try{previous=localStorage.getItem(accountKey)??"";}catch{}
       if(previous&&previous!==userId){
         const old=await registration.pushManager.getSubscription();
@@ -80,7 +80,7 @@ export function BrowserAlertsPreference({userId,publicKey,setupAvailable}:{userI
         setState(s=>({...s,permission,busy:false,setup:"ready"}));return;
       }
       if(!publicKey)throw Error("setup");
-      const registration=await navigator.serviceWorker.register("/sw.js",{scope:"/"});
+      const registration=await navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"});
       let subscription=await registration.pushManager.getSubscription();
       subscription??=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(publicKey.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0))});
       const response=await fetch("/api/web-push/subscriptions",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(subscription),credentials:"same-origin"});
@@ -112,11 +112,10 @@ export function PushAccountGuard({userId}:{userId:string}){
   useEffect(()=>{
     if(!("serviceWorker" in navigator))return;
     void navigator.serviceWorker.getRegistration("/").then(async registration=>{
-      registration??=await navigator.serviceWorker.register("/sw.js",{scope:"/"});
+      registration??=await navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"});
       let previous="";try{previous=localStorage.getItem(accountKey)??"";}catch{}
       const subscription=await registration.pushManager.getSubscription();
       if(previous&&previous!==userId&&subscription){await fetch("/api/web-push/subscriptions",{method:"DELETE",headers:{"content-type":"application/json"},body:JSON.stringify({endpoint:subscription.endpoint,ownerId:previous}),credentials:"same-origin"}).catch(()=>undefined);await subscription.unsubscribe().catch(()=>false);}
-      await clearNotificationBadge();
       if(previous!==userId)try{localStorage.removeItem(accountKey);}catch{}
     }).catch(()=>undefined);
   },[userId]);
@@ -131,7 +130,7 @@ export function AutomaticNotificationSetup({userId,publicKey,setupAvailable}:{us
     if(!("serviceWorker" in navigator)||!("PushManager" in window)||typeof Notification==="undefined")return;
     void (async()=>{
       try{
-        await navigator.serviceWorker.register("/sw.js",{scope:"/"});
+        await navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"});
         if(!setupAvailable)return;
         if(Notification.permission==="denied"){if(!cancelled)setBlocked(true);return;}
         if(Notification.permission!=="granted"){

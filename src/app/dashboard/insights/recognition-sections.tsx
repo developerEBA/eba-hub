@@ -14,17 +14,13 @@ export type PublicRecognitionResult = {
 };
 export type WinnerProfile = { user_id: string; display_name: string; avatar_path: string | null; departments: string[] };
 
-export function RecognitionPageHeader({ view, role }: { view: RecognitionTab; role: string }) {
-  const description = role === "CEO" || role === "Admin"
-    ? "Celebrate documented contributions and publish agreed monthly and quarterly awards."
-    : "Explore published awards and take part in monthly employee recognition.";
+export function RecognitionPageHeader({ view }: { view: RecognitionTab; role: string }) {
   const tabs: [RecognitionTab, string][] = [
-    ["month", "Employee of the Month"], ["department", "Best Department"], ["history", "Past Winners"],
+    ["month", "Employee"], ["department", "Department"], ["history", "Past Winners"],
   ];
   return <header className="recognition-page-heading">
     <div>
       <h1 id="recognition-title">Employee Recognition</h1>
-      <p className="recognition-subtitle">{description}</p>
       <nav className="recognition-nav" aria-label="Recognition awards">
         {tabs.map(([key, label]) => <Link key={key} href={{ pathname: recognitionPath, query: { view: key } }} aria-current={view === key ? "page" : undefined}>{label}</Link>)}
       </nav>

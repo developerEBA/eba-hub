@@ -43,7 +43,8 @@ export function EmployeeMonthVoteCard() {
 
   const candidates = payload?.candidates.filter((candidate) => candidate.display_name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())) ?? [];
   return <section className="eba-employee-month-vote" aria-labelledby="employee-month-vote-title">
-    <header><div><p className="recognition-kicker">Your monthly nomination</p><h2 id="employee-month-vote-title">Recognize a colleague</h2><p>Choose one eligible Employee for {payload?.period ?? "this month"}.</p></div></header>
+    <header><div><h2 id="employee-month-vote-title">Recognize a colleague</h2></div></header>
+    <p className="eba-employee-month-vote__instruction">Choose one eligible Employee for this month.</p>
     {error ? <p role="status">Nominations are temporarily unavailable. Try again later.</p>
       : !payload ? <p role="status">Loading eligible colleagues…</p>
         : payload.submitted ? <p className="eba-employee-month-vote__submitted" role="status">Your nomination for {payload.period} has been submitted.</p>

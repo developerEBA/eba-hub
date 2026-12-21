@@ -66,7 +66,7 @@ test('Management navigation and presentation keep active routes, author actions,
  const navigation=read('src/app/dashboard/navigation.tsx'),manager=read('src/app/dashboard/announcements/manager.tsx'),prompt=read('src/app/dashboard/announcements/prompt.tsx'),history=read('src/app/dashboard/announcements/history/page.tsx'),historyList=read('src/app/dashboard/announcements/history-list.tsx'),css=read('src/app/dashboard/dashboard.css');
  assert.match(navigation,/key: "overview",[\s\S]*?key: "announcements", label: "Announcements"[\s\S]*?M3 11/);
  assert.match(manager,/const own = item\.author_id === currentUserId/);assert.match(manager,/own && item\.status !== "archived"/);assert.match(manager,/own && item\.status === "draft"/);assert.match(manager,/own && item\.status === "published"/);
- assert.match(manager,/aria-current=\{view === key \? "page" : undefined\}/);assert.match(manager,/Search title/);assert.match(manager,/Audience\s*<select/);
+ assert.match(manager,/aria-current=\{view === key \? "page" : undefined\}/);assert.match(manager,/Search announcements/);assert.match(manager,/Audience\s*<select/);
  assert.match(manager,/eba-announcements__history-button[\s\S]*?href="\/dashboard\/announcements\/history"/);assert.match(manager,/canPublish = own && item\.status === "draft"/);assert.match(manager,/canArchive = own && item\.status === "published"/);
  assert.match(manager,/eba-announcements__row-title-group/);assert.match(historyList,/href="\/dashboard\/announcements" aria-label="Back to Announcements" title="Back to Announcements"/);assert.match(history,/showBack/);
  assert.match(manager,/You have unsaved changes/);assert.match(manager,/dialog\s+ref=\{panel\}/);assert.match(manager,/Confirm publish/);

@@ -80,6 +80,7 @@ export function AnnouncementManager({
   const [form, setForm] = useState<AnnouncementPayload>(emptyPayload);
   const [search, setSearch] = useState("");
   const [audienceFilter, setAudienceFilter] = useState("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [actionError, setActionError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, startTransition] = useTransition();
@@ -213,9 +214,9 @@ export function AnnouncementManager({
           </Link>
         ))}
       </nav>
-      <div className="eba-announcements__toolbar">
-        <label>
-          Search title
+      <div className="eba-announcements__toolbar" data-filter-open={filtersOpen}>
+        <label className="eba-announcements__search">
+          <span className="sr-only">Search announcements</span>
           <input
             type="search"
             value={search}
@@ -223,7 +224,8 @@ export function AnnouncementManager({
             placeholder="Search announcements"
           />
         </label>
-        <label>
+        <button className="eba-announcements__filter-toggle" type="button" aria-label="Toggle announcement filters" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><path d="M3 5h14M5 10h10M7 15h6"/></svg></button>
+        <label className="eba-announcements__audience">
           Audience
           <select
             value={audienceFilter}
@@ -246,7 +248,6 @@ export function AnnouncementManager({
       ) : filtered.length === 0 ? (
         <div className="eba-announcements__empty">
           <strong>{records.length ? "No announcements match these filters." : empty[view]}</strong>
-          {view === "drafts" && !records.length && <p>Drafts are visible only to their author.</p>}
         </div>
       ) : (
         <>

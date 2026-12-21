@@ -1,6 +1,18 @@
 import { requireOverviewAccess } from "../../access";
 
 const headers = { "Cache-Control": "private, no-store" };
+export async function GET() {
+  try {
+    const { client, user } = await requireOverviewAccess();
+    const unread = await client.from("hub_notifications").select("id", { count: "exact", head: true })
+      .eq("recipient_id", user.id).is("read_at", null);
+    if (unread.error) return Response.json({ error: "Unread count is unavailable." }, { status: 503, headers });
+    return Response.json({ unreadCount: unread.count ?? 0 }, { headers });
+  } catch {
+    return Response.json({ error: "Sign in again." }, { status: 401, headers });
+  }
+}
+
 export async function POST(request: Request) {
   if (request.headers.get("origin") !== new URL(request.url).origin)
     return Response.json({ error: "Request origin rejected." }, { status: 403, headers });

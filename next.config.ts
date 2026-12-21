@@ -9,6 +9,19 @@ const nextConfig: NextConfig = {
 
   logging: { incomingRequests: { ignore: [/\/api\/google\/callback(?:\?|$)/] } },
   serverExternalPackages: ["chess.js", "google-auth-library"],
+  async headers() {
+    return [
+      {
+        source: "/manifest.webmanifest",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+    ];
+  },
   outputFileTracingIncludes: {
     "/api/calendar/sync": ["./node_modules/google-auth-library/**/*"],
     "/dashboard/calendar/api/**": ["./node_modules/google-auth-library/**/*"],

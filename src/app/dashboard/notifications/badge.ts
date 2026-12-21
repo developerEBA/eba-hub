@@ -60,6 +60,17 @@ export function clearNotificationBadge() {
   });
 }
 
+export function prepareNotificationBadgeAccount(userId: string) {
+  if (typeof navigator === "undefined" || !userId) return Promise.resolve();
+  return enqueueBadgeOperation(async (sequence) => {
+    let previous = "";
+    try { previous = localStorage.getItem(accountStorageKey) ?? ""; } catch { /* Continue with platform clear. */ }
+    if (previous && previous !== userId) await clearBadge();
+    if (sequence !== latestBadgeOperation) return;
+    try { localStorage.setItem(accountStorageKey, userId); } catch { /* The next server count still applies. */ }
+  });
+}
+
 export function syncNotificationBadge(userId: string, unreadCount: number) {
   if (typeof navigator === "undefined" || !Number.isSafeInteger(unreadCount) || unreadCount < 0) return Promise.resolve();
   return enqueueBadgeOperation(async (sequence) => {

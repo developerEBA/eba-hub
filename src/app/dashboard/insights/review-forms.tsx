@@ -21,7 +21,7 @@ export function ReviewForm({ week, nominations, ownReview }: {
         <label className="recognition-choices__no-award"><input type="radio" name="nominee" value="no-award" required defaultChecked={Boolean(ownReview && ownReview.nominee_id === null)} /><span aria-hidden="true">⊘</span><span>No award this week</span></label>
       </fieldset>
       <fieldset className="recognition-assessments"><legend>Assessment</legend>{reviewCriteria.map(([key, label]) => (
-        <label key={key}>{label}<textarea name={key} rows={2} required maxLength={500} placeholder="Describe your assessment…" defaultValue={ownReview?.[key]} /></label>
+        <label key={key}>{label}<textarea name={key} rows={2} required maxLength={500} defaultValue={ownReview?.[key]} /></label>
       ))}</fieldset>
       <div><button type="submit" disabled={pending}>{pending ? "Saving…" : "Submit review"}</button></div>
       {error && <p role="alert">{error}</p>}

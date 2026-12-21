@@ -7,14 +7,22 @@ self.addEventListener("push",event=>{
   const safePath=typeof data.path==="string"&&data.path.startsWith("/dashboard/")&&!data.path.startsWith("//")?data.path:"/dashboard";
   const body=typeof data.body==="string"?data.body.slice(0,140):"You have a new Hub notification";
   const unreadMessages=Math.max(0,Number(data.unreadMessages)||0);
-  const hasUnreadNotificationCount=data.kind!=="good_vibes"&&Number.isSafeInteger(data.unreadNotifications)&&data.unreadNotifications>=0;
   event.waitUntil((async()=>{
     const clients=await self.clients.matchAll({type:"window",includeUncontrolled:true});
     const foreground=clients.find(client=>client.visibilityState==="visible"&&"focus" in client);
-    for(const client of clients)client.postMessage({type:"eba-push-refresh",unreadMessages,unreadNotifications:hasUnreadNotificationCount?data.unreadNotifications:undefined});
-    if(hasUnreadNotificationCount){
-      if(data.unreadNotifications>0&&self.registration.setAppBadge)await self.registration.setAppBadge(data.unreadNotifications).catch(()=>{});
-      else if(data.unreadNotifications===0&&self.registration.clearAppBadge)await self.registration.clearAppBadge().catch(()=>{});
+    for(const client of clients)client.postMessage({type:"eba-push-refresh",unreadMessages});
+    if(data.kind!=="good_vibes"){
+      try {
+        const response=await fetch("/dashboard/notifications/api",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+        if(response.status===401&&self.registration.clearAppBadge)await self.registration.clearAppBadge().catch(()=>{});
+        else if(response.ok){
+          const result=await response.json();
+          if(Number.isSafeInteger(result.unreadCount)&&result.unreadCount>=0){
+            if(result.unreadCount>0&&self.registration.setAppBadge)await self.registration.setAppBadge(result.unreadCount).catch(()=>{});
+            else if(result.unreadCount===0&&self.registration.clearAppBadge)await self.registration.clearAppBadge().catch(()=>{});
+          }
+        }
+      } catch { /* Keep the last confirmed badge while offline; a later push or app open will resync it. */ }
     }
     if(data.kind==="badge")return;
     if(foreground&&data.kind!=="good_vibes")return;
@@ -23,7 +31,7 @@ self.addEventListener("push",event=>{
     const tag=`eba-hub-${category}-${eventId}`;
     const existing=await self.registration.getNotifications({tag});if(existing.length)return;
     const title=data.kind==="good_vibes"?"EBA Good Vibes":"EBA Hub";
-    await self.registration.showNotification(title,{body,tag,renotify:false,icon:"/eba-hub-icon-192-20261219.png",badge:"/eba-hub-icon-192-20261219.png",data:{path:safePath,unreadMessages,unreadNotifications:hasUnreadNotificationCount?data.unreadNotifications:undefined}});
+    await self.registration.showNotification(title,{body,tag,renotify:false,icon:"/eba-hub-icon-192-20261219.png",badge:"/eba-hub-icon-192-20261219.png",data:{path:safePath,unreadMessages}});
   })());
 });
 self.addEventListener("notificationclick",event=>{

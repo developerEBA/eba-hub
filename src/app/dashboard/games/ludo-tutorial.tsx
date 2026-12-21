@@ -89,7 +89,7 @@ export function LudoTutorial({ onComplete }: { onComplete: () => void }) {
           <LudoBoard key={practiceKey} view={view} disabled={step !== 1 && step !== 2} send={practiceMove} />
         </div>
         <aside className="ludo-tutorial__guide" aria-live="polite">
-          <div className="ludo-tutorial__mascot"><Image src="/images/eba-assistant-robot.webp" alt="EBA Hub robot mascot" width={150} height={150} priority /></div>
+          <div className="ludo-tutorial__mascot"><Image src="/images/eba-assistant-robot.webp" alt="EBA Hub robot mascot" width={150} height={150} loading="eager" /></div>
           <div className="ludo-tutorial__speech"><strong>{lesson.title}</strong><p>{lesson.text}</p>{step === 1 && <small>{moved.length < 2 ? "Practice: use both dice on one pawn." : practiced ? "Nice! You used both dice on one pawn." : "Choose the same pawn for both moves."}</small>}{step === 2 && <small>{moved.length < 2 ? "Practice: split the dice between two pawns." : practiced ? "Nice! You split the moves." : "Choose two different pawns."}</small>}</div>
           {error && <p role="alert">{error}</p>}
           <div className="ludo-tutorial__actions"><button type="button" disabled={step === 0 || saving} onClick={() => goToStep(Math.max(0, step - 1))}>Back</button>{step < lessons.length - 1 ? <button type="button" className="eba-games__primary" disabled={saving || !practiced} onClick={() => goToStep(Math.min(lessons.length - 1, step + 1))}>Next</button> : <button type="button" className="eba-games__primary" disabled={saving} onClick={() => void finish()}>{saving ? "Saving…" : "Finish tutorial"}</button>}</div>

@@ -49,7 +49,7 @@ function ProjectsFrame({ tab, query, children, counts }: { tab: ProjectTab; quer
     return `/dashboard/projects${search ? `?${search}` : ""}`;
   };
   return <div className="eba-projects-page">
-    <header className="eba-projects-heading"><h1>Projects</h1></header>
+    <header className="eba-projects-heading"><h1>Projects</h1><div id="eba-projects-heading-actions" /></header>
     <nav className="eba-projects-tabs" aria-label="Projects sections">
       {tabs.map((item) => <Link key={item.id} href={hrefFor(item.id)} aria-current={tab === item.id ? "page" : undefined}>{item.label}{counts && item.id === "my-tasks" && counts.myTasks !== undefined ? <span className="eba-projects-tabs__count" aria-label={`${counts.myTasks} tasks`}>{counts.myTasks}</span> : null}{counts && item.id === "assigned-to-me" && counts.assignedToMe !== undefined ? <span className="eba-projects-tabs__count" aria-label={`${counts.assignedToMe} tasks`}>{counts.assignedToMe}</span> : null}</Link>)}
     </nav>

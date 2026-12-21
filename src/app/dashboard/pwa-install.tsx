@@ -23,7 +23,7 @@ export function PwaInstallExperience({ userId }: { userId: string }) {
 
   useEffect(() => {
     if (!("serviceWorker" in navigator) || (location.protocol !== "https:" && location.hostname !== "localhost")) return;
-    void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
+    void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);
 
     const tryShow = () => {
       if (isInstalled()) { setVisible(false); return; }

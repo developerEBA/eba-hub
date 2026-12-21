@@ -1002,4 +1002,11 @@
 .cal-event-badge--private { background:color-mix(in srgb,var(--eba-theme-accent,#c49a44) 22%,transparent); color:inherit; }
 .cal-month-picker { display:flex; align-items:center; gap:.35rem; }
 .cal-month-picker input { max-width:10rem; min-height:2.3rem; padding:.25rem .4rem; border:1px solid var(--cal-line); border-radius:.45rem; background:var(--cal-paper); color:inherit; font:inherit; font-size:.82rem; }
+.cal-view-menu { display:none; align-items:center; gap:.35rem; color:var(--cal-muted); font-size:.72rem; font-weight:700; }
+.cal-view-menu select { min-height:2.1rem; padding:.25rem .5rem; border:1px solid var(--cal-line); border-radius:.5rem; background:var(--cal-paper); color:var(--cal-ink); font:inherit; }
+.cal-personal { display:flex; align-items:center; margin:0; padding:0; border:0; background:transparent; }
+.cal-personal > header { margin:0; padding:0; border:0; background:transparent; }
+.cal-personal > header > div,.cal-personal > p,.cal-personal > ul { display:none!important; }
+.cal-personal > header > button { min-height:2.2rem; padding:.35rem .6rem; font-size:.75rem; }
 @media(max-width:40rem){.cal-private-event{grid-template-columns:minmax(0,1fr);gap:.25rem}.cal-month-picker__label{display:none}.cal-month-picker input{max-width:8rem}}
+@media(max-width:48rem){.cal-view-menu{display:inline-flex}.cal-layout-tabs{display:none!important}.cal-personal{display:flex;flex:none}.cal-personal > header > button{white-space:nowrap}}

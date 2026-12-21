@@ -21,14 +21,20 @@ const files=Object.fromEntries(await Promise.all([
   ["workerRoute","src/app/api/calendar/sync/route.ts"],
   ["chime","src/app/dashboard/notifications/notification-chime.tsx"],
   ["frame","src/app/dashboard/dashboard-frame.tsx"],
+  ["assistant","src/app/dashboard/assistant/assistant.tsx"],
+  ["loading","src/app/dashboard/loading.tsx"],
+  ["tutorial","src/app/dashboard/games/ludo-tutorial.tsx"],
   ["badge","src/app/dashboard/notifications/badge.ts"],
   ["manifest","src/app/manifest.ts"],
+  ["nextConfig","next.config.ts"],
   ["layout","src/app/layout.tsx"],
   ["install","src/app/dashboard/pwa-install.tsx"],
   ["shell","src/app/dashboard/dashboard-shell.tsx"],
   ["logout","src/app/dashboard/logout-control.tsx"],
   ["notificationBell","src/app/dashboard/notifications/bell.tsx"],
   ["notificationBellClient","src/app/dashboard/notifications/bell-client.tsx"],
+  ["notificationApi","src/app/dashboard/notifications/api/route.ts"],
+  ["pushAccountGuard","src/app/dashboard/settings/desktop-notifications.tsx"],
   ["notificationData","src/app/dashboard/notifications/data.ts"],
 ].map(async([key,path])=>[key,await readFile(path,"utf8")])));
 
@@ -169,6 +175,13 @@ test("message badges are scoped and sound deduplicates across tabs",()=>{
   assert.match(files.badgeMigration,/n\.read_at is null/);
   assert.match(files.badgeMigration,/connect_is_active\(p_person\)/);
   assert.match(files.notificationBellClient,/setCount\(result\.unreadCount\);\s*void syncNotificationBadge\(userId, result\.unreadCount\);/);
+  assert.match(files.notificationBellClient,/setCount\(initialCount\)/);
+  assert.doesNotMatch(files.notificationBellClient,/countDelta|lastCountProp/);
+  assert.match(files.notificationApi,/export async function GET\(\)/);
+  assert.match(files.notificationApi,/select\("id", \{ count: "exact", head: true \}\)/);
+  assert.match(files.notificationApi,/Cache-Control": "private, no-store/);
+  const pushAccountGuard=files.pushAccountGuard.slice(files.pushAccountGuard.indexOf("export function PushAccountGuard"),files.pushAccountGuard.indexOf("export function AutomaticNotificationSetup"));
+  assert.doesNotMatch(pushAccountGuard,/clearNotificationBadge\(\)/);
   assert.match(files.settings,/await clearNotificationBadge\(\)/);
   assert.match(files.chime,/localStorage\.getItem\(key\)/);
   assert.match(files.chime,/eba-hub-notification-sound/);
@@ -212,41 +225,61 @@ test("badge updates serialize so delayed unread counts cannot override a later r
 test("cache-versioned manifest, metadata, install and worker keep one PWA identity and icon family",()=>{
   assert.match(files.manifest,/id:\s*"\/dashboard"/);
   assert.match(files.manifest,/start_url:\s*"\/dashboard"/);
+  assert.match(files.manifest,/scope:\s*"\/"/);
+  assert.match(files.manifest,/display:\s*"standalone"/);
   assert.match(files.manifest,/eba-hub-icon-192-20261219\.png/);
   assert.match(files.manifest,/eba-hub-icon-512-20261219\.png/);
+  assert.match(files.nextConfig,/source:\s*"\/manifest\.webmanifest"/);
+  assert.match(files.nextConfig,/public, max-age=300, s-maxage=86400, stale-while-revalidate=604800/);
+  assert.doesNotMatch(files.worker,/addEventListener\("fetch"/);
+  assert.match(files.frame,/fetchPriority="high"/);
+  assert.doesNotMatch(files.assistant,/\bpriority\s*\/?\s*>/);
+  assert.doesNotMatch(files.loading,/\bpriority\s*\/?\s*>/);
+  assert.doesNotMatch(files.tutorial,/\bpriority\s*\/?\s*>/);
   assert.match(files.layout,/eba-hub-icon-16-20261219\.png/);
   assert.match(files.layout,/eba-hub-icon-32-20261219\.png/);
   assert.match(files.layout,/eba-hub-icon-48-20261219\.png/);
   assert.match(files.layout,/eba-hub-apple-touch-20261219\.png/);
   assert.match(files.install,/register\("\/sw\.js",\s*\{\s*scope:\s*"\/"/);
+  assert.match(files.install,/updateViaCache:\s*"none"/);
+  assert.match(files.settings,/updateViaCache:\s*"none"/);
   assert.match(files.install,/eba-hub-icon-192-20261219\.png/);
   assert.match(files.worker,/eba-hub-icon-192-20261219\.png/);
 });
 
 test("real service-worker handler suppresses foreground duplicates, badges silently, and focuses authorized pages",async()=>{
-  const handlers={},shown=[],badges=[],messages=[],navigated=[];
+  const handlers={},shown=[],badges=[],messages=[],navigated=[],badgeFetches=[];let authoritativeCount=4;
   const activeTags=new Set();
   const registration={skipWaiting:async()=>{},showNotification:async(title,opts)=>{shown.push({title,...opts});activeTags.add(opts.tag);},getNotifications:async({tag}={})=>activeTags.has(tag)?[{tag}]:[],setAppBadge:async(n)=>badges.push(n),clearAppBadge:async()=>badges.push(0)};
   let clients=[];
   const self={location:{origin:"https://hub.example"},registration,addEventListener:(name,fn)=>handlers[name]=fn,
     clients:{matchAll:async()=>clients,openWindow:async(url)=>navigated.push(url)}};
-  vm.runInNewContext(files.worker,{self,URL,Promise,Number,String,Math});
+  const fetch=async(url,options)=>{badgeFetches.push({url,options});return {ok:true,status:200,json:async()=>({unreadCount:authoritativeCount})};};
+  vm.runInNewContext(files.worker,{self,URL,Promise,Number,String,Math,fetch});
   const push=async(data)=>{let pending;handlers.push({data:{json:()=>data},waitUntil:p=>pending=p});await pending;};
   clients=[{visibilityState:"visible",focus:async()=>{},postMessage:message=>messages.push(message)}];
   await push({id:1,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:200,unreadNotifications:3});
   assert.equal(shown.length,0,"focused Hub receives the realtime update without a second system alert");
   assert.equal(messages[0].unreadMessages,200);
-  assert.equal(badges.at(-1),3,"badge uses unread notifications rather than unread chat messages");
+  assert.equal(badges.at(-1),4,"background sync uses the authenticated current count, not a stale push payload or message count");
+  assert.equal(badgeFetches[0].url,"/dashboard/notifications/api");
+  assert.equal(badgeFetches[0].options.credentials,"same-origin");
+  assert.equal(badgeFetches[0].options.cache,"no-store");
   clients=[];
+  authoritativeCount=0;
   await push({id:2,kind:"badge",body:"badge only",path:"/dashboard",unreadMessages:0,unreadNotifications:0});
   assert.equal(shown.length,0,"read-count changes do not become desktop alerts");
   assert.equal(badges.at(-1),0,"zero clears the installed-app badge");
   clients=[{visibilityState:"hidden",postMessage:message=>messages.push(message)}];
+  const fetchCountBeforeGoodVibes=badgeFetches.length;
+  authoritativeCount=6;
   await push({id:3,kind:"good_vibes",body:"Optional: Smile",path:"/dashboard",unreadMessages:0,unreadNotifications:99});
   assert.equal(badges.at(-1),0,"Good Vibes do not change the important-alert badge");
+  assert.equal(badgeFetches.length,fetchCountBeforeGoodVibes,"Good Vibes do not reconcile the notification badge");
   assert.equal(messages.at(-1).unreadNotifications,undefined,"Good Vibes badge values are ignored in foreground messages too");
   assert.equal(shown.at(-1).title,"EBA Good Vibes");
   clients=[];
+  authoritativeCount=5;
   await push({id:4,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:3,unreadNotifications:5});
   assert.equal(shown.length,2);
   assert.equal(shown[1].body,"You have a new message");
@@ -257,6 +290,7 @@ test("real service-worker handler suppresses foreground duplicates, badges silen
   await push({id:5,kind:"approval",body:"A different event",path:"/dashboard/approvals",unreadMessages:3,unreadNotifications:6});
   assert.equal(shown.length,3,"a different work event remains individually visible");
   assert.equal(shown[2].tag,"eba-hub-approval-5");
+  assert.equal(badges.at(-1),5,"a delayed push cannot replace the live badge with its older payload count");
   assert.notEqual(shown[1].tag,shown[2].tag,"distinct work events never share an overwrite tag");
   let focused=0;
   clients=[{url:"https://hub.example/dashboard",navigate:async url=>navigated.push(url),focus:async()=>focused++}];

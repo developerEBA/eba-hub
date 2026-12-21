@@ -7,7 +7,7 @@ import { DashboardIcon } from "../navigation";
 import { NotificationJoin } from "../calendar/notification-join";
 import { NotificationUpdates } from "./controls";
 import type { NotificationView } from "./data";
-import { syncNotificationBadge } from "./badge";
+import { clearNotificationBadge, prepareNotificationBadgeAccount, syncNotificationBadge } from "./badge";
 import { notificationCategory } from "./category-model";
 import { NotificationCategoryIcon } from "./presentation";
 import { closesForKey, closesForOutsidePointer, matchesNotificationFilter, mergeUnreadSnapshot, removeConfirmedUnread, requestNotificationRead, type NotificationFilter } from "./inbox-model";
@@ -23,16 +23,18 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
   const [listError, setListError] = useState(loadError ? "Notifications could not be loaded." : "");
   const [actionError, setActionError] = useState(""), [retryId, setRetryId] = useState<number | "all" | null>(null), [busy, setBusy] = useState(false);
   const root = useRef<HTMLDivElement>(null), button = useRef<HTMLButtonElement>(null), panel = useRef<HTMLElement>(null);
-  const locallyRead = useRef(new Set<number>()), busyRef = useRef(false), lastCountProp = useRef(initialCount);
+  const locallyRead = useRef(new Set<number>()), busyRef = useRef(false);
   useEffect(() => {
     setItems((current) => mergeUnreadSnapshot(current, initialItems, locallyRead.current, initialLatestId));
-    const countDelta = initialCount - lastCountProp.current;
-    lastCountProp.current = initialCount;
-    if (countDelta) setCount((current) => Math.max(0, current + countDelta));
+    setCount(initialCount);
     if (!loadError) setListError("");
   }, [initialItems, initialCount, initialLatestId, loadError]);
   useEffect(() => {
-    if (!unreadCountError) void syncNotificationBadge(userId, count);
+    void prepareNotificationBadgeAccount(userId);
+  }, [userId]);
+  useEffect(() => {
+    if (unreadCountError) void clearNotificationBadge();
+    else void syncNotificationBadge(userId, count);
   }, [userId, count, unreadCountError]);
   useEffect(() => {
     if (open) panel.current?.querySelector<HTMLElement>("button:not(:disabled), a")?.focus();

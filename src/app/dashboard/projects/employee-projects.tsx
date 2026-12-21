@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { announceTodayFocusTaskChange } from "../today-focus-refresh";
 import { taskDueDateError, taskTitleError, parseBulkTaskLines } from "./bulk-task-input";
 import { taskDateLabel, taskIsOverdue, taskStatusLabel } from "../task-status";
@@ -31,6 +32,10 @@ export type EmployeeProjectPerson = { user_id: string; display_name: string };
 type DialogMode = "self" | "multiple" | "employee" | null;
 type BulkDraft = { id: string; requestId: string; title: string; dueDate: string; savedTaskId: string | null; saveError: string };
 const statuses = ["not_started", "in_progress", "blocked", "completed"] as const;
+
+function ProjectTaskActions({ role, assignees, openDialog }: { role: "CEO" | "Admin" | "HOD" | "Employee"; assignees: EmployeeProjectPerson[]; openDialog: (mode: Exclude<DialogMode, null>) => void }) {
+  return <div className="eba-project-actions" aria-label="Project task actions"><button type="button" className="eba-project-actions__primary" onClick={() => openDialog("self")}>＋ Add task</button><details className="eba-project-actions__menu"><summary aria-label="More task creation options">More</summary><div><button type="button" onClick={() => openDialog("multiple")}>Add multiple tasks</button>{role !== "Employee" && <button type="button" onClick={() => openDialog("employee")} disabled={!assignees.length}>Assign task</button>}</div></details></div>;
+}
 
 export function EmployeeProjects({
   initialTasks,
@@ -66,6 +71,13 @@ export function EmployeeProjects({
   const [bulkDrafts, setBulkDrafts] = useState<BulkDraft[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [managedAssignmentsOpen,setManagedAssignmentsOpen]=useState(false);
+  const [headingActions,setHeadingActions]=useState<HTMLElement|null>(null);
+  useEffect(()=>{
+    const target=document.getElementById("eba-projects-heading-actions");
+    if(!target)return;
+    const frame=requestAnimationFrame(()=>setHeadingActions(target));
+    return()=>cancelAnimationFrame(frame);
+  },[]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -276,7 +288,7 @@ export function EmployeeProjects({
             <h3>{task.title}</h3>
             <div className="eba-project-task-row__meta">
               <span className={taskIsOverdue(task.due_date,task.status) ? "eba-task-overdue" : undefined}>{taskIsOverdue(task.due_date,task.status) ? "Overdue · " : "Due · "}{taskDateLabel(task.due_date)}</span>
-              {task.assigned_by_user_id !== userId && (task.assigned_by_name ? <span>Assigned by {task.assigned_by_name}</span> : task.assigned_by_user_id ? <span>Assigner unknown</span> : null)}
+              {task.assigned_by_user_id !== userId && <span>{task.assigned_by_user_id && task.assigned_by_name ? `Assigned by ${task.assigned_by_name}` : "Assigner unknown"}</span>}
           {task.hod_completed_at && <span>Plan-author-reported completion evidence {new Date(task.hod_completed_at).toLocaleDateString()}{task.hod_completed_by ? ` by ${task.hod_completed_by}` : ""}. Not independently verified.</span>}
           {task.employee_reported_at && <span>Employee-reported completion {new Date(task.employee_reported_at).toLocaleDateString()}.</span>}
               {task.is_assigner && !task.is_assignee && <span>Assigned to {task.assignee_name}{task.record_type === "employee_task" && !task.assignee_available ? " · Unavailable; edit to reassign to an eligible colleague" : ""}</span>}
@@ -287,7 +299,7 @@ export function EmployeeProjects({
           {task.can_update
             ? <label className="eba-project-task-row__progress"><span className="eba-project-task-row__sr-only">Progress</span><select aria-label={`Progress for ${task.title}`} value={task.status} disabled={busy === task.task_id} onChange={(event) => void updateStatus(task, event.target.value)}>{statuses.map((status) => <option key={status} value={status}>{taskStatusLabel(status)}</option>)}</select></label>
             : <span className="eba-project-task-row__status" data-status={task.status}>{taskStatusLabel(task.status)}</span>}
-          {task.can_edit && task.record_type === "employee_task" && <button className="eba-project-task-row__edit-button" type="button" aria-label={`Edit task: ${task.title}`} disabled={busy === task.task_id} onClick={() => setEditing(task.task_id)}>Edit</button>}
+          {task.can_edit && task.record_type === "employee_task" && <button className="eba-project-task-row__edit-button" type="button" aria-label={`Edit task: ${task.title}`} title="Edit task" disabled={busy === task.task_id} onClick={() => setEditing(task.task_id)}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12.8 3.2 4 4M3.5 16.5l1-4L13.8 3.2a1.8 1.8 0 0 1 2.5 0l.5.5a1.8 1.8 0 0 1 0 2.5L7.5 15.5zM3.5 16.5h4"/></svg></button>}
         </div>
       </>}
     </article>;
@@ -300,16 +312,15 @@ export function EmployeeProjects({
     {error && <p role="alert">{error} <button type="button" onClick={() => void refresh()}>Retry</button></p>}
     {notice && <p role="status">{notice}</p>}
 
+    {activeView === "my-tasks" && (headingActions ? createPortal(<ProjectTaskActions role={role} assignees={assignees} openDialog={openDialog} />,headingActions) : <div className="eba-project-actions-slot"><ProjectTaskActions role={role} assignees={assignees} openDialog={openDialog} /></div>)}
     {activeView === "my-tasks" && <section className="eba-project-group" aria-labelledby="my-tasks-heading">
-      <header className="eba-project-group__header"><h2 id="my-tasks-heading">My Tasks</h2><div className="eba-project-actions" aria-label="Project task actions"><button type="button" onClick={() => openDialog("self")}>Add task</button><button type="button" onClick={() => openDialog("multiple")}>Add multiple tasks</button>{role !== "Employee" && <button type="button" onClick={() => openDialog("employee")} disabled={!assignees.length}>Assign task</button>}</div></header>
-      <p className="eba-project-scope-hint">Tasks you created and assigned to yourself.</p>
+      <header className="eba-project-group__header"><h2 id="my-tasks-heading" className="sr-only">My Tasks</h2></header>
       <TodayTaskSelector userId={userId} tasks={myTasks} />
       {!myTasks.length && !error ? <p>No tasks you created are assigned to you yet.</p> : myTasks.map(renderTask)}
       {role !== "Employee" && <details className="eba-project-managed-tasks" open={managedAssignmentsOpen} onToggle={(event)=>setManagedAssignmentsOpen(event.currentTarget.open)}><summary>Assignments you manage ({assignmentsManaged.length})</summary>{!assignmentsManaged.length && !error ? <p>You have not assigned tasks to colleagues.</p> : assignmentsManaged.map(renderTask)}</details>}
     </section>}
     {activeView === "assigned-to-me" && <section className="eba-project-group" aria-labelledby="assigned-to-me-heading">
       <header className="eba-project-group__header"><h2 id="assigned-to-me-heading">Assigned to Me</h2></header>
-      <p className="eba-project-scope-hint">Tasks assigned to you by another person.</p>
       <TodayTaskSelector userId={userId} tasks={assignedToMe} />
       {!assignedToMe.length && !error ? <p>No tasks have been assigned to you by someone else.</p> : assignedToMe.map(renderTask)}
     </section>}

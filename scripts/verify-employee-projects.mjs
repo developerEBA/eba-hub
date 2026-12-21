@@ -329,7 +329,7 @@ test("An active assigner still sees a task's current Employee report and unavail
   assert.match(html, /Employee-reported completion/);
   assert.match(html, /Unavailable; edit to reassign to an eligible colleague/);
   assert.match(html, /aria-label="Edit task: Review campaign"/);
-  assert.match(html, />Edit</);
+  assert.match(html, /class="eba-project-task-row__edit-button"[^>]*aria-label="Edit task: Review campaign"[^>]*title="Edit task"[^>]*><svg/);
   assert.doesNotMatch(html, /<summary>History<\/summary>/);
   assert.doesNotMatch(html, /Standalone task/);
   assert.match(html, /Add multiple tasks/);
