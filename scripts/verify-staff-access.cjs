@@ -461,6 +461,20 @@ test("Delete confirmation keeps server failures visible inside the open modal", 
   assert.match(ui, /catch \(e\) \{[\s\S]*?setError\([\s\S]*?e instanceof Error \? e\.message/);
 });
 
+test("Staff Management surfaces use shared theme tokens and retain distinct status and destructive states", () => {
+  const css = fs.readFileSync(root + "/src/app/dashboard/settings/staff-access.css", "utf8");
+  const settings = fs.readFileSync(root + "/src/app/dashboard/settings/settings.css", "utf8");
+  const ui = fs.readFileSync(root + "/src/app/dashboard/settings/staff-access-card.tsx", "utf8");
+  assert.match(css, /\.staff-access\s*\{[\s\S]*?background:\s*var\(--staff-surface\)[\s\S]*?color:\s*var\(--staff-ink\)/);
+  assert.match(css, /\.staff-confirm\s*\{[\s\S]*?background:\s*var\(--staff-surface/);
+  assert.match(settings, /data-status="pending"[\s\S]*?var\(--eba-theme-accent\)/);
+  assert.match(settings, /data-status="accepted"[\s\S]*?var\(--eba-theme-primary\)/);
+  assert.match(settings, /staff-delete-trigger[\s\S]*?color-mix/);
+  assert.match(ui, /className="staff-pill" data-status=\{i\.status\}/);
+  assert.match(ui, /data-active=\{p\.hub_access\} data-status=\{p\.status\}/);
+  assert.match(settings, /staff-table-wrap[\s\S]*?border-radius:\s*12px/);
+});
+
 test("Staff access keeps pending invites visible and collapses old invitation history", () => {
   const ui = fs.readFileSync(root + "/src/app/dashboard/settings/staff-access-card.tsx", "utf8");
   assert.match(ui, /const pendingInvites = invites\.filter\(\(invite\) => invite\.status === "pending"\)/);

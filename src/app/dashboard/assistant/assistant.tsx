@@ -71,23 +71,57 @@ export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }
   const closeButton = useRef<HTMLButtonElement>(null);
   const generation = useRef(0);
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
-  const drag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
+  const drag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean; next?: { x: number; y: number }; frame?: number } | null>(null);
   const dragged = useRef(false);
-  const positionKey = `eba-assistant-position:${userId ?? `role-${role}`}`;
+  const positionKey = userId ? `eba-assistant-position:${userId}` : null;
 
   const clampPosition = useCallback((x: number, y: number) => {
     const node = launcher.current;
     const width = node?.offsetWidth ?? 104;
     const height = node?.offsetHeight ?? 104;
     const viewport = window.visualViewport;
-    const maxX = Math.max(0, (viewport?.width ?? window.innerWidth) - width);
-    const maxY = Math.max(0, (viewport?.height ?? window.innerHeight) - height);
-    return { x: Math.min(maxX, Math.max(0, x)), y: Math.min(maxY, Math.max(0, y)) };
+    const viewportWidth = Math.min(window.innerWidth, viewport?.width ?? window.innerWidth);
+    const viewportHeight = Math.min(window.innerHeight, viewport?.height ?? window.innerHeight);
+    const maxX = Math.max(0, viewportWidth - width);
+    const maxY = Math.max(0, viewportHeight - height);
+    const minY = Math.min(5, maxY);
+    const safe = { x: Math.min(maxX, Math.max(0, x)), y: Math.min(maxY, Math.max(minY, y)) };
+    const blockers = [...document.querySelectorAll<HTMLElement>(
+      "[data-section=connect] .eba-connect__compose-box, input:not([type=hidden]), textarea, select, [contenteditable=true], button:focus, a:focus, [tabindex]:focus",
+    )].filter((element) => {
+      if (element === node || !element.isConnected) return false;
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
+    }).map((element) => element.getBoundingClientRect());
+    if (!blockers.length) return safe;
+    const gap = 8;
+    const overlaps = (point: { x: number; y: number }, rect: DOMRect) =>
+      point.x < rect.right + gap && point.x + width > rect.left - gap &&
+      point.y < rect.bottom + gap && point.y + height > rect.top - gap;
+    if (!blockers.some((rect) => overlaps(safe, rect))) return safe;
+    const clamp = (point: { x: number; y: number }) => ({
+      x: Math.min(maxX, Math.max(0, point.x)),
+      y: Math.min(maxY, Math.max(minY, point.y)),
+    });
+    const candidates = blockers.flatMap((rect) => [
+      clamp({ x: safe.x, y: rect.top - height - gap }),
+      clamp({ x: rect.left - width - gap, y: safe.y }),
+      clamp({ x: rect.right + gap, y: safe.y }),
+      clamp({ x: safe.x, y: rect.bottom + gap }),
+    ]);
+    const overlapCount = (point: { x: number; y: number }) => blockers.filter((rect) => overlaps(point, rect)).length;
+    return candidates.sort((a, b) =>
+      overlapCount(a) - overlapCount(b) ||
+      Math.hypot(a.x - safe.x, a.y - safe.y) - Math.hypot(b.x - safe.x, b.y - safe.y),
+    )[0] ?? safe;
   }, []);
   const savePosition = useCallback((next: { x: number; y: number }) => {
     const safe = clampPosition(next.x, next.y);
     setPosition(safe);
-    try { localStorage.setItem(positionKey, JSON.stringify(safe)); } catch { /* Storage may be disabled. */ }
+    if (positionKey) {
+      try { localStorage.setItem(positionKey, JSON.stringify(safe)); } catch { /* Storage may be disabled. */ }
+    }
   }, [clampPosition, positionKey]);
   const resetPosition = useCallback(() => {
     const node = launcher.current;
@@ -102,7 +136,7 @@ export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }
     if (!node) return;
     let stored: { x: number; y: number } | null = null;
     try {
-      const raw = localStorage.getItem(positionKey);
+      const raw = positionKey ? localStorage.getItem(positionKey) : null;
       if (raw) {
         const value: unknown = JSON.parse(raw);
         if (typeof value === "object" && value !== null && "x" in value && "y" in value && typeof value.x === "number" && typeof value.y === "number") stored = { x: value.x, y: value.y };
@@ -112,23 +146,35 @@ export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }
     const safe = clampPosition(stored?.x ?? rect.left, stored?.y ?? rect.top);
     setPosition(safe);
     if (stored) {
-      try { localStorage.setItem(positionKey, JSON.stringify(safe)); } catch { /* Storage may be disabled. */ }
+      if (positionKey) {
+        try { localStorage.setItem(positionKey, JSON.stringify(safe)); } catch { /* Storage may be disabled. */ }
+      }
     }
-    const resize = () => {
+    const reconcile = () => {
       setPosition((current) => {
-        if (!current) return current;
-        const next = clampPosition(current.x, current.y);
-        try { localStorage.setItem(positionKey, JSON.stringify(next)); } catch { /* Storage may be disabled. */ }
+        const rect = node.getBoundingClientRect();
+        const base = current ?? { x: rect.left, y: rect.top };
+        const next = clampPosition(base.x, base.y);
+        if (Math.abs(next.x - base.x) < 0.5 && Math.abs(next.y - base.y) < 0.5) return current;
+        if (positionKey) {
+          try { localStorage.setItem(positionKey, JSON.stringify(next)); } catch { /* Storage may be disabled. */ }
+        }
         return next;
       });
     };
-    window.addEventListener("resize", resize);
-    window.addEventListener("orientationchange", resize);
-    window.visualViewport?.addEventListener("resize", resize);
+    const content = document.querySelector<HTMLElement>(".eba-dashboard__main");
+    const observer = content ? new MutationObserver(reconcile) : null;
+    if (observer && content) observer.observe(content, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", "style"] });
+    window.addEventListener("resize", reconcile);
+    window.addEventListener("orientationchange", reconcile);
+    document.addEventListener("focusin", reconcile);
+    window.visualViewport?.addEventListener("resize", reconcile);
     return () => {
-      window.removeEventListener("resize", resize);
-      window.removeEventListener("orientationchange", resize);
-      window.visualViewport?.removeEventListener("resize", resize);
+      observer?.disconnect();
+      window.removeEventListener("resize", reconcile);
+      window.removeEventListener("orientationchange", reconcile);
+      document.removeEventListener("focusin", reconcile);
+      window.visualViewport?.removeEventListener("resize", reconcile);
     };
   }, [clampPosition, positionKey]);
 
@@ -263,7 +309,14 @@ export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }
           style={position ? { left: position.x, top: position.y, right: "auto", bottom: "auto", touchAction: "none" } : undefined}
           onPointerDown={(event) => {
             if (event.button !== 0) return;
+            const element = event.currentTarget;
             const rect = event.currentTarget.getBoundingClientRect();
+            element.dataset.dragging = "true";
+            element.style.left = `${rect.left}px`;
+            element.style.top = `${rect.top}px`;
+            element.style.right = "auto";
+            element.style.bottom = "auto";
+            setPosition({ x: rect.left, y: rect.top });
             drag.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: rect.left, originY: rect.top, moved: false };
             event.currentTarget.setPointerCapture(event.pointerId);
           }}
@@ -275,12 +328,34 @@ export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }
             if (!current.moved && Math.hypot(dx, dy) < 6) return;
             current.moved = true;
             dragged.current = true;
-            savePosition({ x: current.originX + dx, y: current.originY + dy });
+            current.next = clampPosition(current.originX + dx, current.originY + dy);
+            if (current.frame === undefined) {
+              current.frame = window.requestAnimationFrame(() => {
+                const active = drag.current;
+                if (!active || active.pointerId !== event.pointerId || !active.next) return;
+                active.frame = undefined;
+                setPosition(active.next);
+              });
+            }
           }}
           onPointerUp={(event) => {
-            if (drag.current?.pointerId === event.pointerId) drag.current = null;
+            const current = drag.current;
+            if (current?.pointerId !== event.pointerId) return;
+            if (current.frame !== undefined) window.cancelAnimationFrame(current.frame);
+            if (current.moved && current.next) savePosition(current.next);
+            event.currentTarget.removeAttribute("data-dragging");
+            if (current.moved) window.requestAnimationFrame(() => { dragged.current = false; });
+            drag.current = null;
           }}
-          onPointerCancel={() => { drag.current = null; }}
+          onPointerCancel={(event) => {
+            const current = drag.current;
+            if (current?.pointerId !== event.pointerId) return;
+            if (current.frame !== undefined) window.cancelAnimationFrame(current.frame);
+            if (current.moved && current.next) savePosition(current.next);
+            event.currentTarget.removeAttribute("data-dragging");
+            dragged.current = false;
+            drag.current = null;
+          }}
           onKeyDown={moveByKeyboard}
           onClick={(event) => {
             if (dragged.current) { event.preventDefault(); event.stopPropagation(); dragged.current = false; return; }

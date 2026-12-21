@@ -31,6 +31,21 @@ test('Production Tailwind reset is emitted as valid CSS and sign-in controls kee
   assert.match(css,/\.eba-access__panel a:visited\s*\{\s*color:\s*var\(--eba-ivory\)/s,'Visited sign-in links must retain the EBA color');
 });
 
+test('Native scrollbar chrome is hidden globally while dashboard scroll regions remain scrollable',()=>{
+  const globalCss=fs.readFileSync(path.join(root,'src/app/globals.css'),'utf8');
+  const dashboardCss=fs.readFileSync(path.join(root,'src/app/dashboard/dashboard.css'),'utf8');
+  const settingsCss=fs.readFileSync(path.join(root,'src/app/dashboard/settings/settings.css'),'utf8');
+  assert.match(globalCss,/scrollbar-width:\s*none/,'Firefox must hide native scrollbar tracks');
+  assert.match(globalCss,/-ms-overflow-style:\s*none/,'legacy Edge must hide native scrollbar chrome');
+  assert.match(globalCss,/\*::-webkit-scrollbar[\s\S]*?display:\s*none[\s\S]*?width:\s*0[\s\S]*?height:\s*0/,'Chrome, Edge and Safari must hide scrollbar tracks and arrows');
+  assert.match(dashboardCss,/\.eba-dashboard__main\s*\{[^}]*overflow-y:\s*auto/s,'Dashboard content retains vertical scrolling');
+  assert.match(dashboardCss,/\.eba-connect__history\s*\{[^}]*overflow-y:\s*auto/s,'Conversation history retains independent scrolling');
+  assert.match(dashboardCss,/\.eba-notifications__body\s*\{[^}]*overflow-y:\s*auto/s,'Notification lists retain independent scrolling');
+  assert.match(dashboardCss,/\.eba-submitted-plan__table-wrap\s*\{\s*overflow-x:\s*auto/s,'Wide tables retain horizontal touch and trackpad scrolling');
+  assert.match(settingsCss,/\.eba-settings__nav\s*\{[^}]*overflow-x:\s*auto/s,'Settings tabs retain horizontal scrolling');
+  assert.doesNotMatch(settingsCss,/scrollbar-width:\s*thin/,'No settings override can restore a visible scrollbar');
+});
+
 function notificationHarness(){
   const filename=path.join(root,'src/app/dashboard/notifications/controls.tsx');
   const compiled=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;

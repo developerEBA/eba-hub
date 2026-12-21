@@ -322,7 +322,7 @@ export function StaffAccessCard({ role }: { role: "CEO" | "Admin" }) {
               }).format(new Date(i.expires_at))}{" "}· Lagos
             </small>
           </div>
-          <span className="staff-pill">{i.status}</span>
+          <span className="staff-pill" data-status={i.status}>{i.status}</span>
           {admin && i.status === "pending" && (
             <button
               type="button"
@@ -351,7 +351,7 @@ export function StaffAccessCard({ role }: { role: "CEO" | "Admin" }) {
       </p>
       {loading && <p role="status">Loading staff…</p>}
       {error && (
-        <div className="staff-notice">
+        <div className="staff-notice staff-notice--error">
           <p role="alert">{error}</p>
           <button type="button" disabled={busy || loading} onClick={retry}>
             Retry
@@ -359,7 +359,7 @@ export function StaffAccessCard({ role }: { role: "CEO" | "Admin" }) {
         </div>
       )}
       {notice && (
-        <p role="status" className="staff-notice">
+        <p role="status" className="staff-notice staff-notice--success">
           {notice}
         </p>
       )}
@@ -481,7 +481,7 @@ export function StaffAccessCard({ role }: { role: "CEO" | "Admin" }) {
                       <small>Membership {p.status}</small>
                     </td>
                     <td>
-                      <span className="staff-pill" data-active={p.hub_access}>
+                      <span className="staff-pill" data-active={p.hub_access} data-status={p.status}>
                         {p.hub_access
                           ? "Active"
                           : p.role === "staff"

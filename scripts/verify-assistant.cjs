@@ -23,9 +23,19 @@ test("same floating read-only helper is mounted in the shared shell for every ro
   assert.match(ui, /eba-assistant-robot\.webp/);
   assert.match(ui, /eba-assistant-position:\$\{userId/);
   assert.match(ui, /setPointerCapture/);
+  assert.match(ui, /requestAnimationFrame/);
+  assert.match(ui, /data-dragging/);
+  assert.match(ui, /positionKey = userId \? `eba-assistant-position:\$\{userId\}` : null/);
+  assert.match(ui, /new MutationObserver\(reconcile\)/);
+  assert.match(ui, /document\.addEventListener\("focusin", reconcile\)/);
+  assert.match(ui, /dragged\.current = false/);
+  assert.match(ui, /onPointerMove=/);
   assert.match(ui, /aria-keyshortcuts=/);
   assert.match(ui, /Alt\+ArrowLeft/);
   assert.match(ui, /Reset position/);
+  const styles = read("src", "app", "dashboard", "dashboard.css");
+  assert.match(styles, /\.eba-assistant-launcher\s*\{[^}]*touch-action:\s*none/s);
+  assert.match(styles, /\.eba-assistant-launcher\[data-dragging="true"\]\s*\{\s*animation:\s*none/s);
 });
 
 test("data endpoint checks active dashboard access and returns minimal uncached results", () => {

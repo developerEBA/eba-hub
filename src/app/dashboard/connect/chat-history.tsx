@@ -281,7 +281,7 @@ export function ChatHistory({
           </button>
         )}
         {!history.messages.length ? (
-          <p>No messages yet</p>
+          <p className="eba-connect__empty">No messages yet</p>
         ) : (
           <ol className="eba-connect__messages">
             {history.messages.map((message, index) => {
