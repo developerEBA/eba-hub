@@ -13,11 +13,15 @@ export function GoodVibesDashboardEntry({ userId }: { userId: string }) {
   useEffect(() => {
     let cancelled = false;
     const date = lagosDate(), key = `eba-good-vibes-daily:${userId}:${date}`;
-    try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, "claimed"); }
+    try { if (localStorage.getItem(key)) return; }
     catch { /* The database still guarantees one message per user and Lagos date. */ }
     void fetch("/api/good-vibes/entry", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" })
       .then(async response => response.ok ? await response.json() as DailyVibe : null)
-      .then(result => { if (!cancelled && result?.show && result.message && result.date === date) setVibe(result.message); })
+      .then(result => {
+        if (cancelled || !result?.show || !result.message || result.date !== date) return;
+        try { localStorage.setItem(key, "shown"); } catch { /* Server RPC remains the cross-device guard. */ }
+        setVibe(result.message);
+      })
       .catch(() => undefined);
     return () => { cancelled = true; };
   }, [userId]);
@@ -51,8 +55,11 @@ export function GoodVibesPreference() {
     finally { setBusy(false); }
   }
   return <section className="eba-good-vibes-preference" aria-labelledby="good-vibes-preference-title">
-    <div><h2 id="good-vibes-preference-title">Good Vibes notifications</h2><p>Optional encouragement and playful challenges, separate from work alerts.</p>{error && <p role="status">{error}</p>}</div>
-    <button type="button" role="switch" aria-checked={muted === false} disabled={busy || muted === null} onClick={() => void update(!muted)}>{muted === null ? "Loading…" : muted ? "Muted" : "On"}</button>
+    <div><h2 id="good-vibes-preference-title">Good Vibes notifications</h2>{error && <p role="status">{error}</p>}</div>
+    <button className="eba-good-vibes-switch" type="button" role="switch" aria-label="Good Vibes notifications" aria-checked={muted === false} aria-busy={busy || muted === null} disabled={busy || muted === null} onClick={() => void update(!muted)}>
+      <span className="eba-good-vibes-switch__track" aria-hidden="true"><span /></span>
+      <span>{muted === null ? "Loading…" : muted ? "Off" : "On"}</span>
+    </button>
   </section>;
 }
 
@@ -72,9 +79,8 @@ export function GoodVibesTimingSettings() {
     } catch { setNotice("Could not save the timing settings."); }
     finally { setBusy(false); }
   }
-  return <section className="eba-good-vibes-preference" aria-labelledby="good-vibes-timing-title">
-    <form className="eba-good-vibes-timing" onSubmit={event => void save(event)}>
-      <div><h2 id="good-vibes-timing-title">Good Vibes timing</h2><p>Automated schedule in Africa/Lagos time.</p></div>
+  return <form className="eba-good-vibes-timing" aria-labelledby="good-vibes-timing-title" onSubmit={event => void save(event)}>
+      <header><div><h2 id="good-vibes-timing-title">Notification Schedule</h2><p>Africa/Lagos time</p></div></header>
       {timing ? <div className="eba-good-vibes-timing__fields">
         <label>First notification (minutes)<input type="number" min={1} max={240} value={timing.firstDelay} onChange={event => change("firstDelay", Number(event.target.value))}/></label>
         <label>Second notification after first (minutes)<input type="number" min={10} max={360} value={timing.secondDelay} onChange={event => change("secondDelay", Number(event.target.value))}/></label>
@@ -85,6 +91,5 @@ export function GoodVibesTimingSettings() {
       </div> : <p>{notice || "Loading timing settings…"}</p>}
       {notice && timing && <p role="status">{notice}</p>}
       <button type="submit" disabled={!timing || busy}>{busy ? "Saving…" : "Save timings"}</button>
-    </form>
-  </section>;
+  </form>;
 }

@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   if (!auth) return Response.json({ error: "Sign in with an active, verified company account." }, { status: 401, headers: calendarHeaders });
   const view = new URL(request.url).searchParams.get("view");
   const date = new URL(request.url).searchParams.get("date") ?? undefined;
-  const result = await loadMeetings(auth.client, auth.user.id, (["week","next","upcoming","today"].includes(view ?? "") ? view : "week") as CalendarView,200,auth.role,date);
+  const result = await loadMeetings(auth.client, auth.user.id, (["month","week","next","upcoming","today"].includes(view ?? "") ? view : "week") as CalendarView,200,auth.role,date);
   if(result.ready&&["today","upcoming"].includes(view ?? "")&&new URL(request.url).searchParams.get("people")==="1"){
     const people=await loadMeetingPeople(auth.client,result.meetings);
     const today=view==="upcoming"?await countMeetingsToday(auth.client,auth.user.id,auth.role):null;

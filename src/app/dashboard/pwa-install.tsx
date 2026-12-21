@@ -9,9 +9,9 @@ const sessionKey = (userId: string) => `eba-pwa-session:${userId}`;
 const installedKey = "eba-pwa-installed";
 
 function isInstalled() {
-  return window.matchMedia("(display-mode: standalone)").matches
-    || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone))
-    || localStorage.getItem(installedKey) === "true";
+  if(window.matchMedia("(display-mode: standalone)").matches
+    || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone)))return true;
+  try{return localStorage.getItem(installedKey)==="true";}catch{return false;}
 }
 
 export function PwaInstallExperience({ userId }: { userId: string }) {
@@ -25,14 +25,12 @@ export function PwaInstallExperience({ userId }: { userId: string }) {
     if (!("serviceWorker" in navigator) || (location.protocol !== "https:" && location.hostname !== "localhost")) return;
     void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => undefined);
 
-    const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-
     const tryShow = () => {
       if (isInstalled()) { setVisible(false); return; }
       try {
         if (sessionStorage.getItem(sessionKey(userId))) return;
         const count = Number(localStorage.getItem(reminderKey(userId)) || 0);
-        if (count >= 3) return;
+      if (count >= 3) return;
         sessionStorage.setItem(sessionKey(userId), "shown");
         localStorage.setItem(reminderKey(userId), String(count + 1));
         setVisible(true);
@@ -52,8 +50,8 @@ export function PwaInstallExperience({ userId }: { userId: string }) {
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     window.addEventListener("appinstalled", onAppInstalled);
     window.matchMedia("(display-mode: standalone)").addEventListener("change", onDisplayMode);
-    // Safari on iOS has no beforeinstallprompt event; its manual Add to Home Screen path is shown after dashboard entry.
-    if (isAppleMobile && ios) tryShow();
+    // Browsers that do not expose beforeinstallprompt still get clear manual steps.
+    tryShow();
     return () => {
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
       window.removeEventListener("appinstalled", onAppInstalled);

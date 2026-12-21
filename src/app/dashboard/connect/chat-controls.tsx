@@ -190,14 +190,13 @@ export function ConnectComposer({
   return (
     <form className="eba-connect__composer" action={action}>
       <input type="hidden" name="conversation" value={conversation} />
-      <label htmlFor="connect-message" className="sr-only">
-        Message
-      </label>
+      <label htmlFor="connect-message" className="sr-only">Type a message…</label>
       <div>
         <textarea
           id="connect-message"
           name="body"
           rows={1}
+          placeholder="Type a message…"
           required
           maxLength={4000}
           onKeyDown={(event) => {

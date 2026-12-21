@@ -45,6 +45,7 @@ function load(file, mocks = {}) {
 test("dashboard settings use role-scoped sections and shared theme tokens", () => {
   const page = source("src/app/dashboard/settings/page.tsx");
   const css = source("src/app/dashboard/settings/settings.css");
+  const google = source("src/app/dashboard/settings/google-connection-card.tsx");
   assert.match(page, /requireOverviewAccess/);
   assert.match(page, /personalSections/);
   assert.match(page, /canManageWorkspace \? \[\.\.\.personalSections, "integrations", "staff"\]/);
@@ -52,7 +53,19 @@ test("dashboard settings use role-scoped sections and shared theme tokens", () =
   assert.match(page, /section === "integrations" && canManageWorkspace/);
   assert.match(page, /section === "staff" && canManageWorkspace/);
   assert.match(page, /section === "notifications"/);
+  assert.match(google, /Google Calendar &amp; Meet/);
+  assert.match(google, /data-state=\{checking \? "checking" : status\?\.state/);
+  assert.match(google, /timeStyle: "short", timeZone: "Africa\/Lagos"/);
+  assert.match(google, /<summary>Recording requirements<\/summary>/);
+  assert.match(google, /<summary>Required participants<\/summary>/);
+  assert.match(google, /Disconnect the Google organizer account\?/);
+  assert.match(google, />Refresh status<\/button>/);
+  assert.doesNotMatch(google, /status\.diagnosticCode|missingVariables/);
   assert.match(css, /--settings-surface: var\(--eba-theme-panel\)/);
+  assert.match(css, /\.eba-settings \.account-profile \{ background:var\(--settings-surface\); border-color:var\(--settings-border\); color:var\(--settings-text\); \}/);
+  assert.match(css, /\.eba-settings \.account-profile :is\(input,select,textarea\) \{ background:var\(--eba-theme-input\)/);
+  assert.match(css, /\[data-theme="dark"\] \.eba-settings \.account-profile__error \{ background:#512b27/);
+  assert.match(page, /settings-group--notification-schedule/);
   assert.match(css, /\.eba-settings__nav \{[^}]*background: transparent;[^}]*border: 0/);
   assert.match(css, /\.eba-settings__nav a\[aria-current="page"\][^}]*color: #000/);
   assert.doesNotMatch(source("src/app/dashboard/dashboard.css").match(/\[data-theme="dark"\] \.eba-dashboard__main :is\(([^\n]+)/)?.[0] ?? "", /\.eba-settings/);

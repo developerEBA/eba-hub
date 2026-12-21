@@ -1278,3 +1278,23 @@
 @media (prefers-reduced-motion: reduce) {
   .eba-dashboard[data-section="insights"] .recognition-nav a { transition: none; }
 }
+
+/* Compact period navigation with transparent gold arrow controls. */
+.eba-dashboard[data-section="insights"] .recognition-period-control > :is(a,span) { background:transparent!important; border:0!important; box-shadow:none!important; color:var(--recognition-accent,#e9c574); }
+.eba-dashboard[data-section="insights"] .recognition-period-control > a:hover { background:transparent!important; color:var(--eba-theme-accent,#e9c574); }
+.eba-dashboard[data-section="insights"] .recognition-period-control > a:focus-visible { outline:2px solid var(--eba-theme-accent,#e9c574); outline-offset:2px; }
+.eba-dashboard[data-section="insights"] .recognition-period-control > span { color:var(--recognition-muted); opacity:.45; }
+.eba-dashboard[data-section="insights"] .recognition-month-selector select { max-width:10.5rem; border:0; outline-offset:3px; background:transparent!important; box-shadow:none!important; color:var(--recognition-heading); text-align:center; }
+.eba-dashboard[data-section="insights"] .best-department__period-filter { display:flex; align-items:center; justify-content:center; gap:.4rem; }
+.eba-dashboard[data-section="insights"] .best-department__period-select select { min-width:7rem; border:0; background:transparent!important; box-shadow:none!important; color:var(--recognition-heading); text-align:center; }
+.eba-dashboard[data-section="insights"] .recognition-period-arrow,.eba-dashboard[data-section="insights"] .recognition-current-period { display:grid; min-width:2rem; min-height:2rem; place-items:center; padding:.2rem .4rem; border:0; border-radius:.45rem; background:transparent!important; box-shadow:none!important; color:var(--eba-theme-accent,#e9c574); font-size:1.3rem; cursor:pointer; }
+.eba-dashboard[data-section="insights"] .recognition-period-arrow:hover:not(:disabled),.eba-dashboard[data-section="insights"] .recognition-current-period:hover { background:color-mix(in srgb,var(--eba-theme-accent,#e9c574) 12%,transparent)!important; }
+.eba-dashboard[data-section="insights"] .recognition-period-arrow:focus-visible,.eba-dashboard[data-section="insights"] .recognition-current-period:focus-visible,.eba-dashboard[data-section="insights"] .best-department__period-select select:focus-visible { outline:2px solid var(--eba-theme-accent,#e9c574); outline-offset:2px; }
+.eba-dashboard[data-section="insights"] .recognition-period-arrow:disabled { opacity:.35; cursor:default; }
+.eba-dashboard[data-section="insights"] .recognition-current-period { font-size:.72rem; }
+.eba-dashboard[data-section="insights"] .period-recognition__criteria-draft { padding:.65rem 0; border:0; border-top:1px solid var(--recognition-rule); border-radius:0; background:transparent!important; }
+.eba-dashboard[data-section="insights"] .period-recognition__criteria-draft summary { display:flex; align-items:center; gap:.55rem; color:var(--recognition-heading); cursor:pointer; list-style:none; font-size:.88rem; font-weight:650; }
+.eba-dashboard[data-section="insights"] .period-recognition__criteria-draft summary::-webkit-details-marker { display:none; }
+.eba-dashboard[data-section="insights"] .period-recognition__criteria-draft summary::before { content:"›"; display:inline-block; color:var(--eba-theme-accent,#e9c574); font-size:1.2rem; transition:transform .16s ease; }
+.eba-dashboard[data-section="insights"] .period-recognition__criteria-draft[open] summary::before { transform:rotate(90deg); }
+.eba-dashboard[data-section="insights"] .period-recognition__criteria-status { padding:.15rem .4rem; border:1px solid var(--recognition-rule); border-radius:999px; color:var(--recognition-muted); font-size:.62rem; font-weight:650; }

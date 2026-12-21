@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { announceTodayFocusTaskChange } from "../today-focus-refresh";
 import { taskDueDateError, taskTitleError, parseBulkTaskLines } from "./bulk-task-input";
-import { taskStatusLabel } from "../task-status";
+import { taskDateLabel, taskIsOverdue, taskStatusLabel } from "../task-status";
 import { TodayTaskSelector } from "./today-task-selector";
 import { projectTaskScopes } from "./task-scope-model";
 
@@ -257,7 +257,7 @@ export function EmployeeProjects({
   function renderTask(task: EmployeeProjectTask) {
     const personalManagerTask = task.assignee_user_id === userId && task.assigned_by_user_id === userId;
     const missingCurrentRecipient = !assignees.some((person) => person.user_id === task.assignee_user_id) && !personalManagerTask;
-    return <article id={`task-${task.task_id}`} className="eba-project-task-row" data-status={task.status} key={`${task.record_type}:${task.task_id}`}>
+    return <article id={`task-${task.task_id}`} className="eba-project-task-row" data-status={task.status} data-overdue={taskIsOverdue(task.due_date,task.status)} key={`${task.record_type}:${task.task_id}`}>
       {editing === task.task_id && task.can_edit && task.record_type === "employee_task" ? (
         <form id={`employee-project-${task.task_id}`} className="eba-project-task-row__edit" onSubmit={(event) => { event.preventDefault(); void saveExistingTask(task, event.currentTarget); }}>
           <label>Task title<input name="title" required maxLength={160} defaultValue={task.title} /></label>
@@ -275,8 +275,8 @@ export function EmployeeProjects({
           <div className="eba-project-task-row__title">
             <h3>{task.title}</h3>
             <div className="eba-project-task-row__meta">
-              <span>{task.assigned_by_user_id === userId ? "Assigned by you" : task.assigned_by_user_id && task.assigned_by_name ? `Assigned by ${task.assigned_by_name}` : "Assigner unknown"}</span>
-              {task.due_date ? <span>Due {task.due_date}</span> : <span>No due date</span>}
+              <span className={taskIsOverdue(task.due_date,task.status) ? "eba-task-overdue" : undefined}>{taskIsOverdue(task.due_date,task.status) ? "Overdue · " : "Due · "}{taskDateLabel(task.due_date)}</span>
+              {task.assigned_by_user_id !== userId && (task.assigned_by_name ? <span>Assigned by {task.assigned_by_name}</span> : task.assigned_by_user_id ? <span>Assigner unknown</span> : null)}
           {task.hod_completed_at && <span>Plan-author-reported completion evidence {new Date(task.hod_completed_at).toLocaleDateString()}{task.hod_completed_by ? ` by ${task.hod_completed_by}` : ""}. Not independently verified.</span>}
           {task.employee_reported_at && <span>Employee-reported completion {new Date(task.employee_reported_at).toLocaleDateString()}.</span>}
               {task.is_assigner && !task.is_assignee && <span>Assigned to {task.assignee_name}{task.record_type === "employee_task" && !task.assignee_available ? " · Unavailable; edit to reassign to an eligible colleague" : ""}</span>}

@@ -28,27 +28,28 @@ export function GoogleConnectionCard({ role, message }: { role: "CEO" | "Admin";
     return () => controller.abort();
   }, []);
   const connected = status?.state === "connected";
-  const organizerAccount = status?.email ?? (checking ? "Checking…" : status?.state === "disconnected" ? "No connected account" : status?.state === "setup_required" ? "Not checked until server setup is complete" : status?.state === "unavailable" ? `Lookup failed${status.diagnosticCode ? ` (${status.diagnosticCode})` : ""}` : "Account details unavailable");
+  const organizerAccount = status?.email ?? (checking ? "Checking account…" : status?.state === "disconnected" ? "No account connected" : status?.state === "setup_required" ? "Workspace setup required" : "Account unavailable");
+  const verifiedAt = status?.verifiedAt
+    ? new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(status.verifiedAt))
+    : "Not yet verified";
   return <article className="eba-google" aria-labelledby="google-title">
-    <header><span className="eba-google__icon" aria-hidden="true">31</span><div><p className="eba-settings__eyebrow">Workspace integration</p><h2 id="google-title">Google Calendar &amp; Meet</h2></div>
-      <span className="eba-google__status" data-connected={connected && !checking}>{checking ? "Checking connection…" : status ? labels[status.state] : "Status unavailable"}</span>
+    <header><span className="eba-google__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h3v3H8z"/></svg></span><div><h2 id="google-title">Google Calendar &amp; Meet</h2><p>{organizerAccount}</p></div>
+      <span className="eba-google__status" data-state={checking ? "checking" : status?.state ?? "unavailable"} data-connected={connected && !checking} role="status">{checking ? "Checking" : status ? labels[status.state] : "Status unavailable"}</span>
     </header>
-    <p>One organizer account for your team’s Calendar and Meet connection.</p>
     {message && <p className="eba-google__notice" role="status">{message}</p>}
-    <dl><div><dt>Organizer account</dt><dd>{organizerAccount}</dd></div>
-      <div><dt>Meet conferencing</dt><dd>{checking ? "Checking…" : connected ? status.meetSupported ? "Supported on the primary calendar" : "Not available on the primary calendar" : "Not verified"}</dd></div>
-      <div><dt>Last verified</dt><dd>{status?.verifiedAt ? new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(status.verifiedAt)) + " (Lagos)" : "Not yet verified"}</dd></div></dl>
-    {status?.state === "setup_required" && <div><p>Server setup is incomplete. The stored connection was not checked.</p>{status.missingVariables?.length ? <p>Missing server configuration: {status.missingVariables.join(", ")}.</p> : status.diagnosticCode && <p>Setup check: {status.diagnosticCode}.</p>}</div>}
-    {status?.state === "unavailable" && <p role="status">Connection lookup is unavailable{status.diagnosticCode ? ` (${status.diagnosticCode})` : ""}. No account state was inferred from this failure.</p>}
-    {status?.state === "verification_failed" && <p>Credentials were saved, but current Google access could not be confirmed. Retry the check or reconnect.</p>}
-    {status?.state === "revoked" && <p>Google offline access is no longer valid. An Admin must reconnect the organizer.</p>}
-    {status?.revocationFailed && <p role="status">Local access is disabled. Google revocation was not confirmed; remove EBA Hub from the organizer’s Google account permissions.</p>}
-    <aside className="eba-google__readiness"><strong>Recording readiness</strong><p>Business Standard and recording permission are enabled for your organization. Automatic recording still requires an eligible host or co-host to join on the web. Authorization does not guarantee a recording.</p><p>This setup only checks the connection. Meetings and recordings are not created here.</p></aside>
-    <aside className="eba-google__readiness"><strong>Required meeting participants</strong><p>Events organized by this connected account can be updated to invite active verified CEOs, Admins and the currently assigned Communications HOD. External-organizer events are not imported or changed. Ask their organizer to invite the required EBA participants; an invitation does not guarantee admission if that organizer restricts access.</p></aside>
+    <dl><div><dt>Meet conferencing</dt><dd>{checking ? "Checking…" : connected ? status.meetSupported ? "Available" : "Unavailable on this calendar" : "Not verified"}</dd></div>
+      <div><dt>Last verified</dt><dd>{verifiedAt}</dd></div></dl>
+    {status?.state === "setup_required" && <p className="eba-google__message" role="status">Google Calendar is not ready to connect. Workspace setup needs attention.</p>}
+    {status?.state === "unavailable" && <p className="eba-google__message" role="status">Connection status is temporarily unavailable. Refresh status to try again.</p>}
+    {status?.state === "verification_failed" && <p className="eba-google__message" role="status">Google access could not be verified. Reconnect to restore meeting features.</p>}
+    {status?.state === "revoked" && <p className="eba-google__message" role="status">Google access has expired or was revoked. Reconnect the organizer account.</p>}
+    {status?.revocationFailed && <p className="eba-google__message" role="status">EBA Hub stopped using this connection, but Google did not confirm removal. Remove EBA Hub from the Google account’s connected apps to revoke it fully.</p>}
+    <details className="eba-google__details"><summary>Recording requirements</summary><p>Recording requires an eligible host or co-host to join from the web. Availability depends on the organizer’s settings; authorization alone does not guarantee a recording.</p></details>
+    <details className="eba-google__details"><summary>Required participants</summary><p>Meetings created by this organizer invite active verified CEOs, Admins, and the assigned Communications HOD. Events hosted elsewhere are not imported or changed; the external organizer must invite them.</p></details>
     <footer>
-      {role === "Admin" ? <><form action="/api/google/connect" method="post" onSubmit={() => setPending(true)}><button className="eba-google__primary" disabled={pending || checking || status?.state === "setup_required"}>{pending ? "Please wait…" : status?.email ? "Reconnect organizer" : "Connect organizer"}</button></form>
-        <form action="/api/google/disconnect" method="post" onSubmit={() => setPending(true)}><button disabled={pending || checking || (!status?.email && status?.state !== "setup_required")} type="submit">Disconnect</button></form></> : <p>Only active Admins can manage this connection.</p>}
-      <button type="button" disabled={checking || pending} onClick={() => { setChecking(true); void readStatus().then(setStatus).finally(() => setChecking(false)); }}>Reload status</button>
+      {role === "Admin" ? <><form action="/api/google/connect" method="post" onSubmit={() => setPending(true)}><button className="eba-google__primary" disabled={pending || checking || status?.state === "setup_required"}>{pending ? "Please wait…" : status?.email ? "Reconnect" : "Connect"}</button></form>
+        <form action="/api/google/disconnect" method="post" onSubmit={(event) => { if(!window.confirm("Disconnect the Google organizer account? Existing scheduled meetings remain, but Google Calendar and Meet syncing will stop.")){event.preventDefault();return;} setPending(true); }}><button disabled={pending || checking || (!status?.email && status?.state !== "setup_required")} type="submit">Disconnect</button></form></> : <p className="eba-google__management-note">Connection management is available to Admins.</p>}
+      <button type="button" disabled={checking || pending} onClick={() => { setChecking(true); void readStatus().then(setStatus).finally(() => setChecking(false)); }}>Refresh status</button>
     </footer>
   </article>;
 }

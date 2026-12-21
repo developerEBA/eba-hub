@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { departmentNames } from "../connect/model";
-import { taskStatusLabel } from "../task-status";
+import { taskDateLabel, taskStatusLabel } from "../task-status";
 
 type SubmittedPlan = {
   id: string;
@@ -38,7 +38,7 @@ export function SubmittedDepartmentPlans({ plans, submitters }: {
         <p className="eba-submitted-plan__meta"><span>{submitter?.display_name ?? "Team member"} · {submitter?.role ?? "role unavailable"}</span><span>{label}</span><span>{plan.period_kind} · {plan.period_start}</span></p>
         <div className="eba-submitted-plan__table-wrap">
           <table className="eba-submitted-plan__table"><thead><tr><th scope="col">Task</th><th scope="col">Assignee</th><th scope="col">Due date</th><th scope="col">Status</th></tr></thead>
-            <tbody>{plan.department_plan_items.length ? plan.department_plan_items.map((item) => <tr id={`task-${item.id}`} key={item.id}><td>{item.title}</td><td>{item.owner}</td><td>{item.due_date ?? "—"}</td><td><span className="eba-submitted-plan__badge">{taskStatusLabel(item.status)}</span></td></tr>) : <tr><td colSpan={4}>No tasks listed.</td></tr>}</tbody>
+            <tbody>{plan.department_plan_items.length ? plan.department_plan_items.map((item) => <tr id={`task-${item.id}`} key={item.id}><td>{item.title}</td><td>{item.owner}</td><td>{taskDateLabel(item.due_date)}</td><td><span className="eba-submitted-plan__badge">{taskStatusLabel(item.status)}</span></td></tr>) : <tr><td colSpan={4}>No tasks listed.</td></tr>}</tbody>
           </table>
         </div>
         {(plan.summary || plan.department_plan_attachments.length > 0) && <details className="eba-submitted-plan__details">

@@ -72,6 +72,7 @@ export function ChatHistory({
   const [readIds,setReadIds]=useState<number[]>(latest.readIds??[]);
   const viewport = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
+  const receiptRequest = useRef<AbortController | null>(null);
   const anchor = useRef<{ element: HTMLElement; top: number } | null>(null);
   const newest = history.messages.at(-1)?.id;
 
@@ -107,7 +108,7 @@ export function ChatHistory({
       }
       if (!response.ok) return;
       const batch: Batch = await response.json();
-      setReadIds(batch.readIds??[]);
+      if (Array.isArray(batch.readIds)) setReadIds(batch.readIds);
       setHistory((current) => ({
         ...current,
         messages: mergeMessages(current.messages, batch.messages),
@@ -117,6 +118,40 @@ export function ChatHistory({
       return;
     }
   }, [conversation, router]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const refreshReceipts = async () => {
+      if (!visible || document.hidden) return;
+      const ids = history.messages
+        .filter((message) => message.sender_id === userId && !message.deleted_at)
+        .map((message) => message.id)
+        .slice(-200);
+      if (!ids.length) return;
+      receiptRequest.current?.abort();
+      const controller = new AbortController();
+      receiptRequest.current = controller;
+      const url = "/dashboard/connect/history?" + new URLSearchParams({ chat: conversation, receipts: "1", ids: ids.join(",") });
+      try {
+        const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
+        if (!response.ok || response.redirected) return;
+        const batch: { readIds?: number[] } = await response.json();
+        if (!cancelled && Array.isArray(batch.readIds)) setReadIds(batch.readIds);
+      } catch {
+        return;
+      }
+    };
+    void refreshReceipts();
+    const timer = window.setInterval(() => { void refreshReceipts(); }, 4000);
+    const onVisible = () => { if (!document.hidden) void refreshReceipts(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+      receiptRequest.current?.abort();
+    };
+  }, [conversation, history.messages, userId, visible]);
 
   useEffect(() => {
     const source = new EventSource(
@@ -256,6 +291,8 @@ export function ChatHistory({
               const separator = !previous || dayKey.format(new Date(previous.sent_at)) !== day;
               const own = message.sender_id === userId;
               const incomingGroup = general && !own;
+              const read = readIds.includes(message.id);
+              const receiptLabel = read ? general ? "Read by all conversation members" : "Read" : "Saved";
               const showSender =
                 incomingGroup && (separator || previous?.sender_id !== message.sender_id);
               const sender = profiles.get(message.sender_id);
@@ -324,7 +361,7 @@ export function ChatHistory({
                           {message.edited_at && !message.deleted_at ? " · Edited" : ""}
                         </time>
                         {own && !message.deleted_at && (
-                          <span className="eba-connect__receipt" aria-label={readIds.includes(message.id)?"Read":"Sent"} title={readIds.includes(message.id)?"Read":"Saved"}>{readIds.includes(message.id)?"✓✓":"✓"}</span>
+                          <span className="eba-connect__receipt" data-read={read} aria-label={receiptLabel} title={receiptLabel}>{read ? "✓✓" : "✓"}</span>
                         )}
                         {own && !message.deleted_at && (
                           <MessageActions

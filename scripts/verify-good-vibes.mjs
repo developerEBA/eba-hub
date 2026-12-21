@@ -46,11 +46,34 @@ test("push is muted independently, active membership is checked, and delivery is
 test("dashboard popup is dismissible, ten seconds long, and not repeated across tabs", () => {
   assert.match(read("src", "app", "dashboard", "dashboard.css"), /eba-good-vibes-life 10s/);
   assert.match(read("src", "app", "dashboard", "good-vibes.tsx"), /Dismiss message of the day/);
-  assert.match(read("src", "app", "dashboard", "good-vibes.tsx"), /sessionStorage/);
+  assert.match(read("src", "app", "dashboard", "good-vibes.tsx"), /localStorage/);
+  assert.match(read("src", "app", "dashboard", "good-vibes.tsx"), /result\?\.show[\s\S]*?localStorage\.setItem/);
   assert.match(migration, /'show',first_entry/);
   const shell = read("src", "app", "dashboard", "dashboard-shell.tsx");
   assert.match(shell, /GoodVibesDashboardEntry/);
   for (const role of ["CEO", "Admin", "HOD", "Employee"]) assert.ok(shell.includes(`"${role}"`));
+});
+
+test("Good Vibes settings use a compact accessible switch and preserve the saved schedule controls", () => {
+  const component = read("src", "app", "dashboard", "good-vibes.tsx");
+  const page = read("src", "app", "dashboard", "settings", "page.tsx");
+  const css = read("src", "app", "dashboard", "dashboard.css");
+  assert.match(component, /role="switch" aria-label="Good Vibes notifications" aria-checked=\{muted === false\}/);
+  assert.match(component, /muted \? "Off" : "On"/);
+  assert.match(component, /Notification Schedule/);
+  assert.match(component, /value=\{timing\.workStart\}/);
+  assert.match(component, /value=\{timing\.workEnd\}/);
+  assert.match(component, /JSON\.stringify\(timing\)/);
+  assert.match(page, /canManageWorkspace \? <GoodVibesTimingSettings \/>/);
+  assert.match(page, /Notification Schedule/);
+  assert.doesNotMatch(page, /Games notifications|Automated reminders|Notification timings and working hours/);
+  assert.match(css, /--eba-theme-panel:\s*#203B32;/);
+  assert.match(css, /--eba-theme-input:\s*#061E17;/);
+  assert.match(css, /--eba-theme-text:\s*#F5F7F5;/);
+  assert.match(css, /--eba-theme-secondary:\s*#C1D2CA;/);
+  assert.match(css, /\.eba-good-vibes-switch__track/);
+  assert.match(css, /var\(--eba-theme-input\)/);
+  assert.match(css, /\[data-theme="dark"\] \.eba-dashboard \.eba-good-vibes-timing__fields input \{ color-scheme:dark; \}/);
 });
 
 test("scheduling requires an active subscription before consuming sequence, quota, or rotation", () => {

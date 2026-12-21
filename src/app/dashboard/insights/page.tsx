@@ -168,7 +168,7 @@ async function Recognition({ searchParams }: { searchParams: Promise<Query> }) {
 }
 
 function AwardCriteriaDraft() {
-  return <details className="period-recognition__criteria-draft"><summary>Scoring information · draft proposal</summary>
+  return <details className="period-recognition__criteria-draft"><summary><span>Award criteria</span><span className="period-recognition__criteria-status">Pending Approval</span></summary>
     <p>This proposal is pending EBA approval and is not active award policy. Reviewers use documented evidence; missing evidence is recorded as unavailable.</p>
     <ul><li>Punctuality · 20%: scheduled attendance and on-time arrival records.</li><li>Task completion · 30%: assigned work completed, with reopened work shown separately.</li><li>Timely delivery · 25%: due-date performance for work with documented deadlines.</li><li>Quality of work · 25%: documented review, corrections and accepted deliverables.</li></ul>
   </details>;

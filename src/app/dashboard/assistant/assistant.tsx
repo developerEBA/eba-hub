@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { navigationForRole, type DashboardSection } from "../navigation";
 
 type Kind = "welcome" | "approvals" | "meetings" | "projects" | "requests" | "pages" | "help";
@@ -54,7 +54,7 @@ const employeeNavigationHelp: Partial<Record<DashboardSection, string>> = {
   settings: "Manage your own profile and account details.",
 };
 
-export function EbaAssistant({ role, employeeCalendarAvailable = false }: { role: "CEO" | "Admin" | "HOD" | "Employee"; employeeCalendarAvailable?: boolean }) {
+export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }: { role: "CEO" | "Admin" | "HOD" | "Employee"; userId?: string; employeeCalendarAvailable?: boolean }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<Kind>("welcome");
   const [loading, setLoading] = useState(false);
@@ -70,6 +70,80 @@ export function EbaAssistant({ role, employeeCalendarAvailable = false }: { role
   const launcher = useRef<HTMLButtonElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const generation = useRef(0);
+  const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean } | null>(null);
+  const dragged = useRef(false);
+  const positionKey = `eba-assistant-position:${userId ?? `role-${role}`}`;
+
+  const clampPosition = useCallback((x: number, y: number) => {
+    const node = launcher.current;
+    const width = node?.offsetWidth ?? 104;
+    const height = node?.offsetHeight ?? 104;
+    const viewport = window.visualViewport;
+    const maxX = Math.max(0, (viewport?.width ?? window.innerWidth) - width);
+    const maxY = Math.max(0, (viewport?.height ?? window.innerHeight) - height);
+    return { x: Math.min(maxX, Math.max(0, x)), y: Math.min(maxY, Math.max(0, y)) };
+  }, []);
+  const savePosition = useCallback((next: { x: number; y: number }) => {
+    const safe = clampPosition(next.x, next.y);
+    setPosition(safe);
+    try { localStorage.setItem(positionKey, JSON.stringify(safe)); } catch { /* Storage may be disabled. */ }
+  }, [clampPosition, positionKey]);
+  const resetPosition = useCallback(() => {
+    const node = launcher.current;
+    const width = node?.offsetWidth ?? 104;
+    const height = node?.offsetHeight ?? 104;
+    const viewport = window.visualViewport;
+    savePosition({ x: Math.max(0, (viewport?.width ?? window.innerWidth) - width - 18), y: Math.max(0, (viewport?.height ?? window.innerHeight) - height - 18) });
+  }, [savePosition]);
+
+  useEffect(() => {
+    const node = launcher.current;
+    if (!node) return;
+    let stored: { x: number; y: number } | null = null;
+    try {
+      const raw = localStorage.getItem(positionKey);
+      if (raw) {
+        const value: unknown = JSON.parse(raw);
+        if (typeof value === "object" && value !== null && "x" in value && "y" in value && typeof value.x === "number" && typeof value.y === "number") stored = { x: value.x, y: value.y };
+      }
+    } catch { /* Start at the CSS default if storage is unavailable. */ }
+    const rect = node.getBoundingClientRect();
+    const safe = clampPosition(stored?.x ?? rect.left, stored?.y ?? rect.top);
+    setPosition(safe);
+    if (stored) {
+      try { localStorage.setItem(positionKey, JSON.stringify(safe)); } catch { /* Storage may be disabled. */ }
+    }
+    const resize = () => {
+      setPosition((current) => {
+        if (!current) return current;
+        const next = clampPosition(current.x, current.y);
+        try { localStorage.setItem(positionKey, JSON.stringify(next)); } catch { /* Storage may be disabled. */ }
+        return next;
+      });
+    };
+    window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", resize);
+    window.visualViewport?.addEventListener("resize", resize);
+    return () => {
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("orientationchange", resize);
+      window.visualViewport?.removeEventListener("resize", resize);
+    };
+  }, [clampPosition, positionKey]);
+
+  const moveByKeyboard = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const direction: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (event.altKey && direction[event.key]) {
+      event.preventDefault();
+      const [dx, dy] = direction[event.key];
+      const rect = launcher.current?.getBoundingClientRect();
+      if (rect) savePosition({ x: (position?.x ?? rect.left) + dx * (event.shiftKey ? 5 : 20), y: (position?.y ?? rect.top) + dy * (event.shiftKey ? 5 : 20) });
+    } else if (event.key === "Home" && event.altKey) {
+      event.preventDefault();
+      resetPosition();
+    }
+  };
 
   useEffect(() => {
     const check = () =>
@@ -184,7 +258,34 @@ export function EbaAssistant({ role, employeeCalendarAvailable = false }: { role
           type="button"
           className="eba-assistant-launcher"
           aria-label="EBA Assistant"
-          onClick={openPanel}
+          aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+Home"
+          title="Drag to move · Alt + arrow keys to reposition · Alt + Home to reset"
+          style={position ? { left: position.x, top: position.y, right: "auto", bottom: "auto", touchAction: "none" } : undefined}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            const rect = event.currentTarget.getBoundingClientRect();
+            drag.current = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: rect.left, originY: rect.top, moved: false };
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const current = drag.current;
+            if (!current || current.pointerId !== event.pointerId) return;
+            const dx = event.clientX - current.startX;
+            const dy = event.clientY - current.startY;
+            if (!current.moved && Math.hypot(dx, dy) < 6) return;
+            current.moved = true;
+            dragged.current = true;
+            savePosition({ x: current.originX + dx, y: current.originY + dy });
+          }}
+          onPointerUp={(event) => {
+            if (drag.current?.pointerId === event.pointerId) drag.current = null;
+          }}
+          onPointerCancel={() => { drag.current = null; }}
+          onKeyDown={moveByKeyboard}
+          onClick={(event) => {
+            if (dragged.current) { event.preventDefault(); event.stopPropagation(); dragged.current = false; return; }
+            openPanel();
+          }}
         >
           <Image
             className="eba-assistant-launcher__robot"
@@ -219,9 +320,10 @@ export function EbaAssistant({ role, employeeCalendarAvailable = false }: { role
             <span className="eba-assistant__eyebrow">EBA HUB · GUIDED HELP</span>
             <h2 id="eba-assistant-title">EBA Assistant</h2>
           </div>
-          <button ref={closeButton} type="button" aria-label="Close EBA Assistant" onClick={close}>
-            ×
-          </button>
+          <div className="eba-assistant__header-actions">
+            <button type="button" className="eba-assistant__reset-position" onClick={resetPosition}>Reset position</button>
+            <button ref={closeButton} type="button" aria-label="Close EBA Assistant" onClick={close}>×</button>
+          </div>
         </header>
         <div className="eba-assistant__body" aria-live="polite" aria-busy={loading}>
           {view !== "welcome" && (

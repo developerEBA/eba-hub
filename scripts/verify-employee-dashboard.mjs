@@ -180,7 +180,7 @@ test("Employee shell exposes account settings and logout without executive widge
   assert.match(notificationData, /approval_id/);
   assert.match(notificationData, /decisionLabel/);
   assert.match(shell, /<AnnouncementPrompt\s*\/>/);
-  assert.match(shell, /<EbaAssistant role=\{role\} employeeCalendarAvailable=\{employeeCalendarAvailable\}\/>/);
+  assert.match(shell, /<EbaAssistant role=\{role\} userId=\{userId\} employeeCalendarAvailable=\{employeeCalendarAvailable\}\/>/);
   assert.match(shell, /className="eba-dashboard__logout-form"><LogoutControl\s*\/>/);
   assert.match(read("src", "app", "dashboard", "logout-control.tsx"), /aria-label="Sign out"/);
   assert.match(shell, /sidebarAccount=\{<DashboardAccount role=\{role\} actor=/);

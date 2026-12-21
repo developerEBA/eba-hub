@@ -269,7 +269,7 @@ test('active awards are Employee of the Month and Best Department with published
   assert.doesNotMatch(migration,/delete from public\.period_recognition_/i);
   assert.match(page,/PeriodAward type="employee_month"/);
   assert.match(page,/view === "department"/);
-  assert.match(page,/Scoring information · draft proposal/);
+  assert.match(page,/Award criteria/); assert.match(page,/Pending Approval/);
   assert.match(workflow,/pending EBA approval/);
   assert.match(workflow,/do not calculate or select a winner/);
   assert.match(workflow,/Published results and previous winners/);

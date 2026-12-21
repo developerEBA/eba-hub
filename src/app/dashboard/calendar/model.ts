@@ -1,6 +1,6 @@
 export const calendarTimeZone = "Africa/Lagos";
 export const uuidPattern = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
-export type CalendarView = "week" | "next" | "upcoming" | "today";
+export type CalendarView = "month" | "week" | "next" | "upcoming" | "today";
 export type MeetingPerson = {user_id:string;display_name:string;avatar_url:string|null};
 export type Meeting = {
   joining_closed_at?:string|null;
@@ -57,8 +57,12 @@ export function viewRange(view: CalendarView, now = new Date(), requestedWeekSta
     && Number.isFinite(Date.parse(requestedWeekStart + "T12:00:00Z"))
     && new Date(requestedWeekStart + "T12:00:00Z").toISOString().slice(0, 10) === requestedWeekStart;
   const monday = validWeekStart ? requestedWeekStart : currentMonday;
-  const start = view === "upcoming" || view === "today" ? today : addDays(monday, view === "next" ? 7 : 0);
-  const end = view === "upcoming" ? addDays(today, 366) : addDays(start, view === "today" ? 1 : 7);
+  const month = view === "month" && validWeekStart ? requestedWeekStart.slice(0, 7) : today.slice(0, 7);
+  const monthStart = `${month}-01`;
+  const monthEndDate = new Date(`${monthStart}T12:00:00Z`);
+  monthEndDate.setUTCMonth(monthEndDate.getUTCMonth() + 1);
+  const start = view === "upcoming" || view === "today" ? today : view === "month" ? monthStart : addDays(monday, view === "next" ? 7 : 0);
+  const end = view === "upcoming" ? addDays(today, 366) : view === "month" ? monthEndDate.toISOString().slice(0, 10) : addDays(start, view === "today" ? 1 : 7);
   return { start, end, from: view === "upcoming" ? now.toISOString() : lagosToISO(start + "T00:00"), to: lagosToISO(end + "T00:00") };
 }
 export function isUnendedMeetingToday(meeting:Pick<Meeting,"status"|"starts_at"|"ends_at">,now=new Date()) {

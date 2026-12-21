@@ -111,7 +111,12 @@ export function BestDepartmentWorkflow({ role, userId, data }: { role: Role; use
     </details>
     {data.error && <p role="status">Some recognition data is unavailable. Refresh to retry.</p>}
     {!management && currentQuarter && <NominationForm quarter={data.quarter} departments={data.departments} />}
-    <div className="best-department__period-filter"><label>Quarter<select value={quarter} onChange={(event) => setQuarter(event.target.value)}>{data.quarters.map((value) => <option key={value} value={value}>{quarterLabel(value)}</option>)}</select></label></div>
+    <div className="best-department__period-filter" aria-label="Quarterly award period">
+      <button type="button" className="recognition-period-arrow" aria-label="Previous quarter" disabled={data.quarters.indexOf(quarter) >= data.quarters.length - 1} onClick={() => setQuarter(data.quarters[Math.min(data.quarters.length - 1,data.quarters.indexOf(quarter)+1)])}>‹</button>
+      <label className="best-department__period-select"><span className="sr-only">Choose quarter</span><select aria-label="Choose quarter" value={quarter} onChange={(event) => setQuarter(event.target.value)}>{data.quarters.map((value) => <option key={value} value={value}>{quarterLabel(value)}</option>)}</select></label>
+      <button type="button" className="recognition-period-arrow" aria-label="Next quarter" disabled={data.quarters.indexOf(quarter) <= 0} onClick={() => setQuarter(data.quarters[Math.max(0,data.quarters.indexOf(quarter)-1)])}>›</button>
+      {!currentQuarter && <button type="button" className="recognition-current-period" onClick={() => setQuarter(data.quarter)}>Current quarter</button>}
+    </div>
     <section className="best-department__spotlight" aria-label={`Published Best Department result for ${quarterLabel(quarter)}`}>
       <p className="recognition-kicker">Quarterly award · {quarterLabel(quarter)}</p>
       {data.resultsUnavailable ? <><h3>Published result unavailable</h3><p>Quarterly award details could not be loaded.</p></>

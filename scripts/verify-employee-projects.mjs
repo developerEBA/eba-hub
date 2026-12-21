@@ -300,7 +300,7 @@ test("Projects picker and save migration support authorized Employee, HOD peer, 
   assert.match(ui, /not an eligible active recipient/);
   assert.match(ui, /Unavailable; edit to reassign to an eligible colleague/);
   assert.doesNotMatch(ui, /Standalone task/);
-  assert.match(ui, /task\.assigned_by_user_id && task\.assigned_by_name[\s\S]*?Assigner unknown/);
+  assert.match(ui, /task\.assigned_by_user_id !== userId[\s\S]*?Assigner unknown/);
   assert.doesNotMatch(ui, /<summary>History<\/summary>/);
   assert.doesNotMatch(ui, /<summary>Completion evidence<\/summary>/);
   const rowStyles=read("src","app","dashboard","dashboard.css").slice(read("src","app","dashboard","dashboard.css").indexOf(".eba-employee-projects .eba-project-task-row {"),read("src","app","dashboard","dashboard.css").indexOf(".eba-project-dialog {",read("src","app","dashboard","dashboard.css").indexOf(".eba-employee-projects .eba-project-task-row {")));
@@ -371,8 +371,8 @@ test("Employee Projects separates self-created tasks from received tasks",()=>{
   const receivedView=render([task,own,historical],"assigned-to-me");
   assert.match(receivedView,/Assigned to Me/);
   assert.match(receivedView,/Assigned brief/);
-  assert.match(receivedView,/>No due date</);
-  assert.doesNotMatch(receivedView,/Due No due date/);
+  assert.match(receivedView,/Due · No due date/);
+  assert.doesNotMatch(receivedView,/2026-\d{2}-\d{2}/);
   assert.match(receivedView,/Historical assignment/);
   assert.match(receivedView,/Assigner unknown/);
   assert.doesNotMatch(receivedView,/Stale name must not be shown/);
@@ -412,8 +412,8 @@ test("Editable task rows show one progress control with aligned touch-size contr
   assert.match(html,/aria-label="Progress for Prepare launch"/);
   assert.match(html,/aria-label="Edit task: Prepare launch"/);
   assert.doesNotMatch(html,/class="eba-project-task-row__status"/,"the progress select is the only visible status presentation when updates are allowed");
-  assert.match(html,/Assigned by you/);
-  assert.match(html,/Due 2030-11-22/);
+  assert.doesNotMatch(html,/Assigned by you/);
+  assert.match(html,/Due · 22 Nov 2030/);
 });
 
 test("Employee Projects keeps navigation and Overview on the scoped shared route", () => {

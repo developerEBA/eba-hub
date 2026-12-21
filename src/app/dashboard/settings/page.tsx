@@ -51,11 +51,12 @@ async function SettingsContent({ searchParams }: { searchParams: Promise<{ googl
         {section === "appearance" && <ThemeSettings />}
         {section === "security" && <AccountPasswordForm />}
         {section === "notifications" && <>
-          <section className="settings-group"><h2>Browser alerts</h2><p>Choose whether this browser can show EBA Hub alerts.</p>{notificationControl}</section>
+          <section className="settings-group settings-group--browser-alerts">{notificationControl}</section>
           <section className="settings-group"><h2>Work notifications</h2><p>Task, project, approval and message updates continue to follow your existing workspace and account permissions.</p></section>
-          <section className="settings-group"><h2>Games notifications</h2><p>Optional encouragement and playful challenges.</p><GoodVibesPreference /></section>
-          {canManageWorkspace && <section className="settings-group"><h2>Automated reminders</h2><p>Configure the existing Good Vibes notification schedule and working hours.</p><GoodVibesTimingSettings /></section>}
-          <section className="settings-group"><h2>Notification timings and working hours</h2><p>{canManageWorkspace ? "The schedule controls above apply in Africa/Lagos time." : "Reminder timing is managed by workspace administrators."}</p></section>
+          <GoodVibesPreference />
+          <section className="settings-group settings-group--notification-schedule">
+            {canManageWorkspace ? <GoodVibesTimingSettings /> : <><h2>Notification Schedule</h2><p>Managed by workspace administrators.</p></>}
+          </section>
         </>}
         {section === "integrations" && canManageWorkspace && <GoogleConnectionCard role={role as "CEO" | "Admin"} message={message} />}
         {section === "staff" && canManageWorkspace && <StaffAccessCard role={role as "CEO" | "Admin"} />}

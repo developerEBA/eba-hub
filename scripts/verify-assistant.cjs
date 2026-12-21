@@ -10,7 +10,7 @@ const read = (...parts) => fs.readFileSync(path.join(root, ...parts), "utf8");
 test("same floating read-only helper is mounted in the shared shell for every role", () => {
   const shell = read("src", "app", "dashboard", "dashboard-shell.tsx");
   const ui = read("src", "app", "dashboard", "assistant", "assistant.tsx");
-  assert.match(shell, /<EbaAssistant role=\{role\} employeeCalendarAvailable=\{employeeCalendarAvailable\}\/\>/);
+  assert.match(shell, /<EbaAssistant role=\{role\} userId=\{userId\} employeeCalendarAvailable=\{employeeCalendarAvailable\}\/\>/);
   assert.match(shell, /<AnnouncementPrompt\s*\/>/);
   assert.match(ui, /aria-label="EBA Assistant"/);
   assert.match(ui, /data-announcement-block/);
@@ -21,6 +21,11 @@ test("same floating read-only helper is mounted in the shared shell for every ro
   assert.match(ui, /role: "CEO" \| "Admin" \| "HOD" \| "Employee"/);
   assert.match(ui, /className="eba-assistant-launcher"/);
   assert.match(ui, /eba-assistant-robot\.webp/);
+  assert.match(ui, /eba-assistant-position:\$\{userId/);
+  assert.match(ui, /setPointerCapture/);
+  assert.match(ui, /aria-keyshortcuts=/);
+  assert.match(ui, /Alt\+ArrowLeft/);
+  assert.match(ui, /Reset position/);
 });
 
 test("data endpoint checks active dashboard access and returns minimal uncached results", () => {

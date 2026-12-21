@@ -84,9 +84,11 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
         <div>
           <button type="button" onClick={() => void mark("all")} disabled={busy || count === 0 && items.length === 0}>Mark all as read</button>
           <button type="button" onClick={() => { setOpen(false); router.push("/dashboard/notifications/history"); }}>History</button>
+          <button type="button" className="eba-notifications__close" aria-label="Close notifications" onClick={() => { setOpen(false); button.current?.focus(); }}>Close</button>
         </div>
       </header>
       <nav className="eba-notifications__filters" aria-label="Filter notifications">{(["all", "needs-action", "message", "approval", "task", "meeting", "game"] as const).map((key) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{key === "all" ? "All" : key === "needs-action" ? "Needs action" : key === "message" ? "Messages" : key === "approval" ? "Approvals" : key === "task" ? "Tasks" : key === "meeting" ? "Meetings" : "Games"}</button>)}</nav>
+      <label className="eba-notifications__category-select">Categories<select aria-label="Notification category" value={filter} onChange={event => setFilter(event.target.value as NotificationFilter)}>{(["all", "needs-action", "message", "approval", "task", "meeting", "game"] as const).map(key=><option key={key} value={key}>{key === "all" ? "All" : key === "needs-action" ? "Needs action" : key === "message" ? "Messages" : key === "approval" ? "Approvals" : key === "task" ? "Tasks" : key === "meeting" ? "Meetings" : "Games"}</option>)}</select></label>
       <div className="eba-notifications__body" aria-live="polite">
         {unreadCountError && <p className="eba-notifications__caught-up" role="status">Unread count is unavailable. Retry the page to check it again.</p>}
         {listError ? <div className="eba-notifications__state" role="alert">{listError}<button type="button" onClick={() => router.refresh()}>Retry</button></div>

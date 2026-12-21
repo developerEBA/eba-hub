@@ -259,19 +259,10 @@ async function ProtectedConnect({
                       <div className="eba-connect__header-info">
                         {selected.room_type === "dm" ? <ConversationLive room={roomId} profile={partner}/> : <><h2>{roomTitle}</h2>
                         {department && (
-                          <p className="eba-connect__private-indicator">
-                            Private department room · active assigned members
-                            and CEO/Admin oversight
-                          </p>
+                          <p className="eba-connect__private-indicator">Department conversation</p>
                         )}
                         {archived && (
-                          <p className="eba-connect__private-indicator">
-                            Archived shared history · read-only · original
-                            eligible readers only
-                          </p>
-                        )}
-                        {!general && !department && !archived && (
-                          <p>Private conversation</p>
+                          <p className="eba-connect__private-indicator">Archived · read-only</p>
                         )}
                         </>}
                       </div>
@@ -291,7 +282,7 @@ async function ProtectedConnect({
                             members={departmentMembers}
                             userId={user.id}
                             title={`${department} members`}
-                            description="Private to active department assignments and CEO/Admin oversight."
+                            description="People in this conversation."
                             allowDirectMessage={false}
                           />
                         ))}

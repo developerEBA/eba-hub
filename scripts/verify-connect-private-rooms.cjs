@@ -136,8 +136,9 @@ test('Department UI uses authorized database rooms and labels private/archive st
   const navigation = read('src/app/dashboard/navigation.tsx');
   assert.match(page, /room_type,department,archived_at/);
   assert.match(page, /room_type === "department"/);
-  assert.match(page, /Private department room/);
-  assert.doesNotMatch(page, /<small>Private department room<\/small>/);
+  assert.match(page, /Department conversation/);
+  assert.match(page, /Archived · read-only/);
+  assert.doesNotMatch(page, /active assigned members|CEO\/Admin oversight/);
   assert.doesNotMatch(page, /Shared and assigned department rooms|Conversations and teammates/);
   assert.match(page, /Archived shared history/);
   assert.match(page, /<h1 id="connect-title">Messages<\/h1>/);
@@ -148,6 +149,24 @@ test('Department UI uses authorized database rooms and labels private/archive st
   assert.match(navigation, /key: "connect", label: "Messages", href: "\/dashboard\/connect"/);
   assert.match(page, /connect_department_members/);
   assert.match(page, /canSend=\{!archived/);
+});
+
+test('Outgoing group receipts need every authorized recipient; presence is not a read receipt', () => {
+  const { messagesReadByEveryRecipient } = require(path.join(root, 'src/app/dashboard/connect/read-receipts.ts'));
+  assert.deepEqual(messagesReadByEveryRecipient(
+    [10, 11],
+    ['reader-a', 'reader-b'],
+    [{ message_id: 10, reader_id: 'reader-a' }, { message_id: 10, reader_id: 'reader-b' }, { message_id: 11, reader_id: 'reader-a' }],
+  ), [10]);
+  assert.deepEqual(messagesReadByEveryRecipient([10], ['reader-a'], [{ message_id: 10, reader_id: 'reader-a' }]), [10]);
+  assert.deepEqual(messagesReadByEveryRecipient([10], [], [{ message_id: 10, reader_id: 'reader-a' }]), []);
+  const route = read('src/app/dashboard/connect/history/route.ts');
+  const history = read('src/app/dashboard/connect/chat-history.tsx');
+  assert.match(route, /rpc\("connect_outgoing_read_receipts"/);
+  assert.match(route, /messagesReadByEveryRecipient/);
+  assert.doesNotMatch(route, /connect_conversation_presence/);
+  assert.match(history, /setInterval\(\(\) => \{ void refreshReceipts\(\); \}, 4000\)/);
+  assert.match(history, /Read by all conversation members/);
 });
 
 test('Actual history and protected media handlers deny an outsider who knows the room/message ID', async () => {
