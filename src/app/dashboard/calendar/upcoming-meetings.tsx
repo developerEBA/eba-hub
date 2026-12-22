@@ -120,7 +120,7 @@ export function UpcomingMeetings({
       ) : !data.meetings.length ? (
         <p className="overview-meetings__empty">
           {view === "upcoming"
-            ? "No upcoming meetings are currently visible to your account."
+            ? "No upcoming meetings."
             : "No meetings today. Your next plan starts here."}
         </p>
       ) : (

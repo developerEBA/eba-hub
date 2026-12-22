@@ -113,7 +113,7 @@ test("Settings keeps browser alerts as an inline control without the desktop-not
   assert.match(files.settings,/localStorage\.getItem\(accountKey\)/);
   assert.match(files.shell,/PushAccountGuard userId=\{userId\}/);
   assert.match(files.shell,/PwaInstallExperience userId=\{userId\}/);
-  assert.match(files.shell,/GoodVibesDashboardEntry userId=\{userId\}/);
+  assert.match(files.shell,/MessageOfTheDayEntry userId=\{userId\}/);
   assert.match(files.settings,/previous===userId&&Notification\.permission==="granted"/);
   assert.match(files.settings,/pushManager\.getSubscription\(\)/);
   assert.match(files.api,/sender configuration incomplete/);
@@ -247,6 +247,23 @@ test("cache-versioned manifest, metadata, install and worker keep one PWA identi
   assert.match(files.worker,/eba-hub-icon-192-20261219\.png/);
 });
 
+test("PWA install onboarding survives browser storage, captures the native event before hydration, and offers manual install instructions",()=>{
+  assert.match(files.layout,/beforeinstallprompt[\s\S]*?__ebaHubInstallPrompt[\s\S]*?eba-hub-install-prompt/);
+  assert.match(files.install,/__ebaHubInstallPrompt/);
+  assert.match(files.install,/eba-pwa-install-snoozed-until/);
+  assert.match(files.install,/eba-pwa-install-snoozed-session/);
+  assert.match(files.install,/14\s*\*\s*24\s*\*\s*60\s*\*\s*60\s*\*\s*1000/);
+  assert.doesNotMatch(files.install,/eba-pwa-installed|count\s*>=\s*3/);
+  assert.match(files.install,/display-mode:\s*standalone/);
+  assert.match(files.install,/settings\s*\?/);
+  assert.match(files.install,/Install EBA Hub/);
+  assert.match(files.install,/Maybe later/);
+  assert.match(files.install,/Tap Share, then choose Add to Home Screen/);
+  assert.match(files.install,/Android/i);
+  assert.match(files.install,/Choose Install EBA Hub from the address bar or the Edge menu/);
+  assert.match(files.shell,/settings=\{section===\"settings\"\}/);
+});
+
 test("real service-worker handler suppresses foreground duplicates, badges silently, and focuses authorized pages",async()=>{
   const handlers={},shown=[],badges=[],messages=[],navigated=[],badgeFetches=[];let authoritativeCount=4;
   const activeTags=new Set();
@@ -273,7 +290,7 @@ test("real service-worker handler suppresses foreground duplicates, badges silen
   clients=[{visibilityState:"hidden",postMessage:message=>messages.push(message)}];
   const fetchCountBeforeGoodVibes=badgeFetches.length;
   authoritativeCount=6;
-  await push({id:3,kind:"good_vibes",body:"Optional: Smile",path:"/dashboard",unreadMessages:0,unreadNotifications:99});
+  await push({id:3,kind:"good_vibes",body:"Smile",path:"/dashboard",unreadMessages:0,unreadNotifications:99});
   assert.equal(badges.at(-1),0,"Good Vibes do not change the important-alert badge");
   assert.equal(badgeFetches.length,fetchCountBeforeGoodVibes,"Good Vibes do not reconcile the notification badge");
   assert.equal(messages.at(-1).unreadNotifications,undefined,"Good Vibes badge values are ignored in foreground messages too");

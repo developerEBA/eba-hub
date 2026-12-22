@@ -324,7 +324,7 @@ test("An active assigner still sees a task's current Employee report and unavail
       is_assigner: true, can_update: false, can_edit: true, employee_reported_at: "2030-11-20T10:00:00Z",
       hod_completed_at: null, hod_completed_by: null,
     }],
-    people: [{ user_id: targetId, display_name: "Another Employee" }], userId: targetId, loadError: false, role: "HOD", activeView: "my-tasks",
+    people: [{ user_id: targetId, display_name: "Another Employee" }], userId: targetId, loadError: false, role: "HOD", activeView: "archive",
   }));
   assert.match(html, /Employee-reported completion/);
   assert.match(html, /Unavailable; edit to reassign to an eligible colleague/);
@@ -332,11 +332,13 @@ test("An active assigner still sees a task's current Employee report and unavail
   assert.match(html, /class="eba-project-task-row__edit-button"[^>]*aria-label="Edit task: Review campaign"[^>]*title="Edit task"[^>]*><svg/);
   assert.doesNotMatch(html, /<summary>History<\/summary>/);
   assert.doesNotMatch(html, /Standalone task/);
-  assert.match(html, /Add multiple tasks/);
-  assert.match(html, /Assign task/);
+  assert.match(html, /aria-label="Progress for Review campaign"/);
+  assert.doesNotMatch(html, /Add multiple tasks/);
   assert.match(html, /<dialog/);
   assert.doesNotMatch(html, /Assign a task/);
-  assert.match(html, /Assignments you manage/i);
+  assert.match(html, /Completed tasks/);
+  assert.match(html, /Search archive/);
+  assert.match(html, /assigned-by-me/);
 });
 
 test("CEO/Admin Department Plans loads and renders multiple submitted authors for one department and period", () => {
@@ -382,6 +384,7 @@ test("Employee Projects separates self-created tasks from received tasks",()=>{
   assert.match(render([],"my-tasks"),/No tasks yet/);
   assert.doesNotMatch(render([],"my-tasks"),/you created|assigned to you/);
   const projects=read("src","app","dashboard","projects","page.tsx");
+  assert.match(projects, /id: "archive", label: "Archive"/);
   assert.match(projects,/\{ id: "assigned-to-me", label: "Assigned to Me" \}/);
   assert.doesNotMatch(projects,/role === "Employee" \? \[\] : \[\{ id: "assigned-by-me"/);
   const actions=read("src","app","dashboard","projects","employee-projects.tsx");
@@ -433,4 +436,15 @@ test("Employee Projects keeps navigation and Overview on the scoped shared route
   assert.match(overview, /href: "\/dashboard\/projects"/);
   assert.match(projects, /requireOverviewAccess/);
   assert.match(legacy, /redirect\("\/dashboard\/projects"\)/);
+});
+
+test("Projects active lists exclude completed work and Archive filters authorized completed records", () => {
+  const source = read("src", "app", "dashboard", "projects", "employee-projects.tsx");
+  const page = read("src", "app", "dashboard", "projects", "page.tsx");
+  assert.match(source, /const activeTasks = tasks\.filter\(\(task\) => task\.status !== "completed"\)/);
+  assert.match(source, /const archivedTasks = tasks\.filter\(\(task\) => task\.status === "completed"\)/);
+  assert.match(source, /employee_reported_at/);
+  assert.match(source, /hod_completed_at/);
+  assert.match(source, /status: result\.status/);
+  assert.match(page, /value === "archive"/);
 });

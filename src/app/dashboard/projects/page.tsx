@@ -24,11 +24,11 @@ const departments = [
 const periods = ["week", "month", "year"] as const;
 type Period = (typeof periods)[number];
 type Query = Record<string, string | string[] | undefined>;
-type ProjectTab = "my-tasks" | "assigned-to-me" | "department-plans";
+type ProjectTab = "my-tasks" | "assigned-to-me" | "department-plans" | "archive";
 type ProjectCounts = { myTasks?: number; assignedToMe?: number };
 
 function activeTab(value: Query["tab"]): ProjectTab {
-  return value === "assigned-by-me" || value === "assigned-to-me" ? "assigned-to-me" : value === "department-plans" ? value : "my-tasks";
+  return value === "assigned-by-me" || value === "assigned-to-me" ? "assigned-to-me" : value === "department-plans" || value === "archive" ? value : "my-tasks";
 }
 
 
@@ -37,6 +37,7 @@ function ProjectsFrame({ tab, query, children, counts }: { tab: ProjectTab; quer
     { id: "my-tasks", label: "My Tasks" },
     { id: "assigned-to-me", label: "Assigned to Me" },
     { id: "department-plans", label: "Department Plans" },
+    { id: "archive", label: "Archive" },
   ];
   const hrefFor = (id: ProjectTab) => {
     const params = new URLSearchParams();
@@ -199,7 +200,7 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
         userId={overview.user.id}
         loadError={!!taskResult.error || !!peopleResult.error}
         role="Employee"
-        activeView={tab === "assigned-to-me" ? "assigned-to-me" : "my-tasks"}
+        activeView={tab === "assigned-to-me" ? "assigned-to-me" : tab === "archive" ? "archive" : "my-tasks"}
       /></ProjectsFrame>
     </DashboardShell>;
   }
@@ -221,7 +222,7 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
     userId={user.id}
     loadError={!!assignmentTasks.error || !!assignmentPeople.error}
     role={role}
-    activeView={tab === "assigned-to-me" ? "assigned-to-me" : "my-tasks"}
+    activeView={tab === "assigned-to-me" ? "assigned-to-me" : tab === "archive" ? "archive" : "my-tasks"}
   />;
 
   if (role === "HOD") {
@@ -251,7 +252,7 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
       initialTasks={taskRows}
       people={(assignmentPeople.data ?? []) as EmployeeProjectPerson[]}
       userId={user.id} loadError={!!assignmentTasks.error || !!assignmentPeople.error} role="HOD"
-      activeView={tab === "assigned-to-me" ? "assigned-to-me" : "my-tasks"}
+      activeView={tab === "assigned-to-me" ? "assigned-to-me" : tab === "archive" ? "archive" : "my-tasks"}
     /></ProjectsFrame></DashboardShell>;
   }
   if (query.assigned === "active") {

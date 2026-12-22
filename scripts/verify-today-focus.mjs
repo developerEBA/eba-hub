@@ -48,7 +48,7 @@ test("management-only Needs Attention does not remove personal tasks from Today�
   const buckets = employeeOverview.employeeOverviewTaskBuckets(rows, [], employeeId, "2026-12-17");
   assert.deepEqual(buckets.myTasks.map(row => row.task_id), ["personal"]);
   assert.deepEqual(buckets.needsAttention, []);
-  assert.deepEqual(focus.tasksForTodayFocus(buckets.assignedToEmployee, [], "2026-12-17").map(row => row.task_id), ["personal", "received"]);
+  assert.deepEqual(focus.tasksForTodayFocus(buckets.assignedToEmployee, "2026-12-17").map(row => row.task_id), ["personal", "received"]);
 });
 
 test("Admin self-assigned project and plan tasks stay visible in Today’s Focus across all dashboard roles", () => {
@@ -69,8 +69,8 @@ test("Admin self-assigned project and plan tasks stay visible in Today’s Focus
     Employee: employeeOverview.employeeOverviewTaskBuckets(duplicateRows, [], adminId, "2026-12-17").assignedToEmployee,
   };
   for (const [role, scoped] of Object.entries(roleTasks)) {
-    const visible = focus.tasksForTodayFocus(scoped, [], "2026-12-17");
-    assert.deepEqual(visible.map(row => row.task_id), ["admin-plan-self", "admin-self", "assigned-by-manager"], `${role} receives deduplicated assigned work`);
+    const visible = focus.tasksForTodayFocus(scoped, "2026-12-17");
+    assert.deepEqual(visible.map(row => row.task_id), ["admin-plan-self", "admin-self", "assigned-by-manager", "future"], `${role} receives all deduplicated unfinished assigned work`);
   }
 });
 
@@ -94,7 +94,7 @@ test("Priority Work combines and deduplicates all current assignee task types wi
   assert.deepEqual(hodPriority.map(row => row.task_id), priority.map(row => row.task_id));
 });
 
-test("Today Focus includes overdue and due-today work, supports extra tasks without changing due dates, and drops completed tasks", () => {
+test("Today Focus includes every unfinished task, orders overdue through undated, and drops completed tasks", () => {
   const rows = [
     task("later", { due_date: "2026-12-20" }),
     task("today", { due_date: "2026-12-17" }),
@@ -102,10 +102,9 @@ test("Today Focus includes overdue and due-today work, supports extra tasks with
     task("no-date"),
     task("done", { status: "completed", due_date: "2026-12-16" }),
   ];
-  const selected = ["employee_task:later", "employee_task:no-date"];
-  assert.deepEqual(focus.tasksForTodayFocus(rows, selected, "2026-12-17").map((row) => row.task_id), ["overdue", "today", "later", "no-date"]);
-  assert.deepEqual(focus.additionalFocusCandidates(rows, [], "2026-12-17").map((row) => row.task_id), ["later", "no-date"]);
-  assert.equal(rows[0].due_date, "2026-12-20", "focus selection leaves the task due date unchanged");
+  assert.deepEqual(focus.tasksForTodayFocus(rows, "2026-12-17").map((row) => row.task_id), ["overdue", "today", "later", "no-date"]);
+  assert.deepEqual(focus.tasksForTodayFocus(rows, "2026-12-17").slice(0, 2).map((row) => row.task_id), ["overdue", "today"]);
+  assert.equal(rows[0].due_date, "2026-12-20");
 });
 
 test("Overview uses the Projects assignee identity for self-assigned executive tasks", () => {
@@ -164,7 +163,7 @@ test("Employee Project presentation hides recipient assignment, keeps evidence c
   assert.match(ui, /Plan-author-reported completion evidence/);
   assert.match(ui, /Employee-reported completion/);
   assert.match(ui, /className="eba-project-task-row"/);
-  assert.match(ui, /task\.due_date \? <span>Due \{task\.due_date\}<\/span> : <span>No due date<\/span>/);
+  assert.match(ui, /taskDateLabel\(task\.due_date\)/);
   assert.match(css, /\.eba-employee-projects \.eba-project-group/);
   assert.match(css, /\.eba-project-task-row \{/);
   assert.doesNotMatch(css.slice(css.indexOf("Compact task rows")), /\.eba-plans__card\s*\{/);
@@ -223,7 +222,7 @@ test("shared Overview combines task panels into Priority Work without separate N
   assert.match(taskUi, /href="\/dashboard\/projects\?tab=assigned-to-me">View tasks/);
   assert.match(model, /priorityWorkTasks/);
   assert.doesNotMatch(taskUi, /overview-my-tasks__picker|useSyncExternalStore|taskSetProgress/);
-  assert.match(read("src", "app", "dashboard", "projects", "today-task-selector.tsx"), /Choose extra tasks for Today’s Focus/);
+  assert.doesNotMatch(projectTasks, /TodayTaskSelector|Choose extra tasks for Today’s Focus/);
   assert.match(css, /\.eba-today-focus \{ min-width:0; max-height:none; overflow:visible; \}/);
   assert.match(css, /\.overview-my-tasks__list > li/);
   assert.match(css, /@media \(max-width:48rem\)[\s\S]*?\.overview-my-tasks__list > li/);
@@ -235,10 +234,10 @@ test("shared Overview combines task panels into Priority Work without separate N
   assert.match(css, /\.eba-dashboard\[data-section="overview"\] \.eba-dashboard__overview-layout \{\s*width:100%;/);
   assert.match(css, /overview-side \{ align-self:start; justify-items:end; \}/);
   assert.match(css, /overview-side \.eba-overview__focus \{ width:100%; max-width:22rem; justify-self:end; \}/);
-  assert.match(page, /<div className="eba-overview__grid">\s*<OverviewPriorityWork/);
+  assert.match(page, /<section className="eba-overview__priority-grid"[\s\S]*?<OverviewPriorityWork/);
   assert.match(page, /label: "Open Tasks",[\s\S]*?priorityTasks\.filter\(\(task\) => task\.status !== "completed"\)\.length/);
   assert.doesNotMatch(page, /from\("department_plan_items"\)[\s\S]*?{ count: "exact", head: true }/);
-  assert.match(page, /title="Awaiting Review"/);
+  assert.match(page, /title="Approvals"/);
   assert.doesNotMatch(page, /title="Needs Attention"|title="Pending Approvals"/);
   assert.match(css, /--eba-brand-forest:\s*#061E17;[\s\S]*?--eba-brand-deep:\s*#203B32;[\s\S]*?--eba-brand-primary:\s*#146C43;[\s\S]*?--eba-brand-gold:\s*#E9C574;/);
   assert.match(css, /\.eba-dashboard :is\(\.eba-button--primary[\s\S]*?background:\s*#146C43;[\s\S]*?color:\s*#fff;/);
@@ -248,16 +247,19 @@ test("shared Overview combines task panels into Priority Work without separate N
   assert.match(css, /\.eba-dashboard:not\(\[data-section="connect"\]\) \.eba-dashboard__main \{\s*padding-bottom: max\(6rem, calc\(env\(safe-area-inset-bottom\) \+ 5\.5rem\)\)/);
   assert.match(css, /@media \(prefers-reduced-motion:no-preference\)[\s\S]*?transition:background-color 600ms ease/);
   assert.doesNotMatch(focusUi, /entry\.task\.due_date\}|taskStatusLabel|"Task"|Overdue/);
-  assert.match(focusUi, /entry\.task\.can_update === true[\s\S]*?type="checkbox"[\s\S]*?onChange=\{\(\) => void completeTask\(entry\.task\)\}/);
+  assert.match(focusUi, /tasksForTodayFocus\(tasks, today\)[\s\S]*?\.slice\(0, 2\)/);
+  assert.match(focusUi, /All caught up\./);
+  assert.match(focusUi, /setInterval\(\(\) => \{ if \(!document\.hidden\) router\.refresh\(\); \}, 60_000\)/);
+  assert.match(focusUi, /task\.can_update === true[\s\S]*?type="checkbox"[\s\S]*?onChange=\{\(\) => void completeTask\(task\)\}/);
   assert.match(focusUi, /fetch\("\/dashboard\/projects\/api"[\s\S]*?action: "update_status"[\s\S]*?status: "completed"/);
   assert.match(focusUi, /router\.refresh\(\)/);
   assert.match(focusRefresh, /localStorage\.setItem/);
   assert.match(focusRefresh, /storage/);
   assert.match(projectTasks, /announceTodayFocusTaskChange\(userId\)/);
   assert.match(planEditor, /announceTodayFocusTaskChange\(userId\)/);
-  assert.match(focusUi, /#task-\$\{entry\.task\.task_id\}/);
+  assert.match(focusUi, /#task-\$\{task\.task_id\}/);
   assert.match(focusUi, /setTaskErrors\([\s\S]*?role="status"/);
-  assert.match(focusUi, /entry\.task\.can_update === true[\s\S]*?: <span className="eba-today-focus__readonly"/);
+  assert.match(focusUi, /task\.can_update === true[\s\S]*?: <span className="eba-today-focus__readonly"/);
   assert.match(focusUi, /entry-copy"><Link[^>]*>\{meeting\.title\}<\/Link><span>\{clock\.format/);
   assert.doesNotMatch(focusUi, /meetingsUnavailableMessage|Calendar is not available for your account at this time/);
   assert.match(css, /\.eba-today-focus__entry \{[^}]*?grid-template-columns:auto minmax\(0,1fr\)[^}]*?\}/);
@@ -275,8 +277,8 @@ test("shared dark theme covers the reported module surfaces and keeps the reques
   assert.match(css, /\.eba-notifications__inbox[\s\S]*?\.eba-assistant/);
   assert.match(css, /\.eba-plans__filters button[\s\S]*?color: var\(--eba-brand-forest\) !important/);
   assert.match(css, /@media \(prefers-reduced-motion:no-preference\)[\s\S]*?transition:background-color 600ms ease/);
-  assert.match(dashboard, /title="Awaiting Review"/);
-  assert.match(read("src", "app", "dashboard", "projects", "employee-projects.tsx"), /No due date/);
+  assert.match(dashboard, /title="Approvals"/);
+  assert.match(read("src", "app", "dashboard", "projects", "employee-projects.tsx"), /taskDateLabel\(task\.due_date\)/);
 
   const luminance = (hex) => {
     const rgb = hex.match(/[0-9a-f]{2}/gi).map(value => parseInt(value, 16) / 255).map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);

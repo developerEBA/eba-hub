@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { announceTodayFocusTaskChange, subscribeTodayFocusTaskChanges } from "./today-focus-refresh";
 import { meetPresentation } from "./calendar/meet-model";
@@ -13,16 +13,6 @@ import {
 
 const clock = new Intl.DateTimeFormat("en-NG", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true });
 const dateLabel = (date: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${date}T12:00:00Z`));
-const focusStorageEvent = "eba-today-focus-storage";
-function subscribeFocusStorage(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  window.addEventListener(focusStorageEvent, onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener(focusStorageEvent, onChange);
-  };
-}
-
 export function TodayFocus({
   userId, tasks, taskError, meetings: initialMeetings, meetingsReady,
 }: {
@@ -37,24 +27,13 @@ export function TodayFocus({
   const [meetings, setMeetings] = useState(initialMeetings);
   const [meetingError, setMeetingError] = useState(!meetingsReady);
   const [pendingTasks, setPendingTasks] = useState<Set<string>>(() => new Set());
+  const [completedTasks, setCompletedTasks] = useState<Set<string>>(() => new Set());
   const [taskErrors, setTaskErrors] = useState<Record<string, string>>({});
   const today = lagosToday(new Date(now));
-  const storageKey = `eba-today-focus:v1:${userId}`;
-  const savedSelection = useSyncExternalStore(subscribeFocusStorage, () => {
-    try { return window.localStorage.getItem(storageKey) ?? ""; } catch { return ""; }
-  }, () => "");
-  const storedSelection = useMemo(() => {
-    try {
-      const saved = JSON.parse(savedSelection) as { date?: string; tasks?: unknown };
-      if (saved.date !== today || !Array.isArray(saved.tasks)) return [] as string[];
-      const valid = new Set(tasks.map(focusTaskKey));
-      return saved.tasks.filter((value): value is string => typeof value === "string" && valid.has(value));
-    } catch { return [] as string[]; }
-  }, [savedSelection, tasks, today]);
-  const visibleTasks = useMemo(() => tasksForTodayFocus(tasks, storedSelection, today), [tasks, storedSelection, today]);
+  const visibleTasks = useMemo(() => tasksForTodayFocus(tasks, today).filter((task) => !completedTasks.has(focusTaskKey(task))).slice(0, 2), [tasks, today, completedTasks]);
   const stillToday = useMemo(() => meetings.filter((meeting) => meeting.status === "scheduled"
     && Date.parse(meeting.ends_at) > now), [meetings, now]);
-  const entries = useMemo(() => prioritizeTodayEntries(stillToday, visibleTasks, new Date(now), today), [stillToday, visibleTasks, now, today]);
+  const entries = useMemo(() => prioritizeTodayEntries(stillToday, [], new Date(now), today), [stillToday, now, today]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
@@ -62,6 +41,16 @@ export function TodayFocus({
   }, []);
 
   useEffect(() => subscribeTodayFocusTaskChanges(userId, () => router.refresh()), [router, userId]);
+  useEffect(() => setCompletedTasks(new Set()), [userId]);
+  useEffect(() => setCompletedTasks((current) => new Set([...current].filter((key) => tasks.some((task) => focusTaskKey(task) === key && task.status === "completed")))), [tasks]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => { if (!document.hidden) router.refresh(); }, 60_000);
+    const resume = () => { if (!document.hidden) router.refresh(); };
+    window.addEventListener("focus", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", resume); document.removeEventListener("visibilitychange", resume); };
+  }, [router]);
 
   useEffect(() => {
     if (!meetingsReady) return;
@@ -103,6 +92,7 @@ export function TodayFocus({
       });
       const result = await response.json().catch(() => null) as { error?: unknown } | null;
       if (!response.ok) throw new Error(typeof result?.error === "string" ? result.error : "Task completion could not be saved. Retry shortly.");
+      setCompletedTasks((current) => new Set(current).add(key));
       announceTodayFocusTaskChange(userId);
     } catch (error) {
       setTaskErrors((current) => ({ ...current, [key]: error instanceof Error ? error.message : "Task completion could not be saved. Retry shortly." }));
@@ -113,19 +103,22 @@ export function TodayFocus({
 
   return <section className="eba-overview__focus eba-today-focus" aria-labelledby="todays-focus">
     <header className="eba-today-focus__header"><div><h2 id="todays-focus">Today’s Focus</h2><p>{dateLabel(today)} · Africa/Lagos</p></div><Link href="#overview-priority-work">View today’s work</Link></header>
-    {entries.length ? <ul className="eba-today-focus__entries">{entries.map((entry) => entry.kind === "meeting" ? (() => {
+    {entries.length || visibleTasks.length ? <ul className="eba-today-focus__entries">{entries.map((entry) => {
+      if (entry.kind !== "meeting") return null;
       const meeting = entry.meeting;
       const join = meetPresentation(meeting, now);
       return <li className="eba-today-focus__entry eba-today-focus__entry--meeting" key={`meeting:${meeting.id}`}>
         <div className="eba-today-focus__entry-copy"><Link href={`/dashboard/calendar?meeting=${meeting.id}`} prefetch={false}>{meeting.title}</Link><span>{clock.format(new Date(meeting.starts_at))}–{clock.format(new Date(meeting.ends_at))} WAT</span></div>
         {join.url ? <a className="eba-today-focus__join" href={`/dashboard/calendar/api/${meeting.id}/join`} target="_blank" rel="noopener noreferrer">Join</a> : <Link className="eba-today-focus__join" title={join.label} href={`/dashboard/calendar?meeting=${meeting.id}`} prefetch={false}>Details</Link>}
       </li>;
-    })() : <li className="eba-today-focus__entry" key={`task:${focusTaskKey(entry.task)}`}>
-      {entry.task.can_update === true
-        ? <input className="eba-today-focus__checkbox" type="checkbox" checked={false} disabled={pendingTasks.has(focusTaskKey(entry.task))} aria-label={`Mark ${entry.task.title} complete`} onChange={() => void completeTask(entry.task)} />
+    })}{visibleTasks.map((task) => <li className="eba-today-focus__entry" key={`task:${focusTaskKey(task)}`}>
+      {task.can_update === true
+        ? <input className="eba-today-focus__checkbox" type="checkbox" checked={false} disabled={pendingTasks.has(focusTaskKey(task))} aria-label={`Mark ${task.title} complete`} onChange={() => void completeTask(task)} />
         : <span className="eba-today-focus__readonly" aria-label="Read only" title="Read only">Read only</span>}
-      <div className="eba-today-focus__entry-copy"><Link href={`/dashboard/projects?tab=${entry.task.assigned_by_user_id === userId ? "my-tasks" : "assigned-to-me"}#task-${entry.task.task_id}`}>{entry.task.title}</Link>{taskErrors[focusTaskKey(entry.task)] && <span className="eba-today-focus__task-error" role="status">{taskErrors[focusTaskKey(entry.task)]}</span>}</div>
-    </li>)}</ul> : <p className="eba-today-focus__empty" role={taskError ? "status" : undefined}>{taskError ? "Today’s task list is unavailable right now." : "No urgent tasks or ongoing or imminent meetings."}</p>}
+      <div className="eba-today-focus__entry-copy"><Link href={`/dashboard/projects?tab=${task.assigned_by_user_id === userId ? "my-tasks" : "assigned-to-me"}#task-${task.task_id}`}>{task.title}</Link>{taskErrors[focusTaskKey(task)] && <span className="eba-today-focus__task-error" role="status">{taskErrors[focusTaskKey(task)]}</span>}</div>
+    </li>)}</ul> : null}
+    {!taskError && !visibleTasks.length && <p className="eba-today-focus__empty">All caught up.</p>}
+    {taskError && <p className="eba-today-focus__empty" role="status">Today’s task list is unavailable right now.</p>}
     {meetingError && !taskError && <p className="eba-today-focus__error" role="status">Today’s meetings are unavailable right now.</p>}
   </section>;
 }

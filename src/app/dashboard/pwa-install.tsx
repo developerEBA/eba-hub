@@ -4,80 +4,137 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
-const reminderKey = (userId: string) => `eba-pwa-reminders:${userId}`;
-const sessionKey = (userId: string) => `eba-pwa-session:${userId}`;
-const installedKey = "eba-pwa-installed";
+type PwaWindow = Window & { __ebaHubInstallPrompt?: InstallPromptEvent };
+const snoozeKey = "eba-pwa-install-snoozed-until";
+const sessionSnoozeKey = "eba-pwa-install-snoozed-session";
+const snoozeDuration = 14 * 24 * 60 * 60 * 1000;
 
 function isInstalled() {
-  if(window.matchMedia("(display-mode: standalone)").matches
-    || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone)))return true;
-  try{return localStorage.getItem(installedKey)==="true";}catch{return false;}
+  return (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches)
+    || ("standalone" in navigator && Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
 }
 
-export function PwaInstallExperience({ userId }: { userId: string }) {
+function platformInstructions() {
+  const agent = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(agent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ios) return "Tap Share, then choose Add to Home Screen. Confirm by tapping Add.";
+  if (/Android/i.test(agent)) return "Open the ⋮ menu in Chrome or Edge, then tap Install app or Add to Home screen.";
+  if (/Edg\//.test(agent)) return "Choose Install EBA Hub from the address bar or the Edge menu.";
+  if (/Chrome\//.test(agent)) return "Choose Install EBA Hub from the address bar or Chrome menu.";
+  return "Open your browser menu and choose Install this site as an app or Add to Home Screen.";
+}
+
+export function PwaInstallExperience({ userId, settings = false }: { userId: string; settings?: boolean }) {
   const [visible, setVisible] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [installed, setInstalled] = useState(false);
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
-  const ios = typeof navigator !== "undefined"
-    && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1))
-    && /Safari/.test(navigator.userAgent) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(navigator.userAgent);
+  const [showInstructions, setShowInstructions] = useState(false);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    if (!("serviceWorker" in navigator) || (location.protocol !== "https:" && location.hostname !== "localhost")) return;
-    void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);
+    let active = true;
+    const standalone = isInstalled();
+    if (standalone) {
+      queueMicrotask(() => { if (active) { setReady(true); setInstalled(true); setVisible(false); } });
+      return () => { active = false; };
+    }
+    queueMicrotask(() => { if (active) setReady(true); });
 
-    const tryShow = () => {
-      if (isInstalled()) { setVisible(false); return; }
-      try {
-        if (sessionStorage.getItem(sessionKey(userId))) return;
-        const count = Number(localStorage.getItem(reminderKey(userId)) || 0);
-      if (count >= 3) return;
-        sessionStorage.setItem(sessionKey(userId), "shown");
-        localStorage.setItem(reminderKey(userId), String(count + 1));
-        setVisible(true);
-      } catch { /* Storage restrictions disable automatic reminders. */ }
+    // Registration helps Chrome determine installability, but a transient
+    // registration failure must never suppress the manual install path.
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      void navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => undefined);
+    }
+
+    const canShowPrompt = () => {
+      if (!active || settings || isInstalled()) return;
+      let snoozedUntil = 0;
+      try { if (sessionStorage.getItem(sessionSnoozeKey) === "true") return; } catch { /* Session storage can be unavailable in private browsing. */ }
+      try { snoozedUntil = Number(localStorage.getItem(snoozeKey) ?? 0); } catch { /* Persistent storage can be unavailable in private browsing. */ }
+      if (snoozedUntil > Date.now()) return;
+      setVisible(true);
     };
-    const onBeforeInstall = (event: Event) => {
-      event.preventDefault();
-      setPromptEvent(event as InstallPromptEvent);
-      tryShow();
+    const onPromptReady = () => {
+      const deferred = (window as PwaWindow).__ebaHubInstallPrompt;
+      if (!deferred) return;
+      setPromptEvent(deferred);
+      canShowPrompt();
     };
     const onAppInstalled = () => {
-      try { localStorage.setItem(installedKey, "true"); } catch { /* standalone detection remains available */ }
+      setInstalled(true);
       setVisible(false);
       setPromptEvent(null);
+      setShowInstructions(false);
+      try { localStorage.removeItem(snoozeKey); } catch { /* Installation state still updates in memory. */ }
     };
-    const onDisplayMode = () => { if (isInstalled()) setVisible(false); };
-    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    const displayMode = window.matchMedia("(display-mode: standalone)");
+    const onDisplayMode = () => {
+      if (isInstalled()) { setInstalled(true); setVisible(false); }
+      else { setInstalled(false); canShowPrompt(); }
+    };
+
+    window.addEventListener("eba-hub-install-prompt", onPromptReady);
     window.addEventListener("appinstalled", onAppInstalled);
-    window.matchMedia("(display-mode: standalone)").addEventListener("change", onDisplayMode);
-    // Browsers that do not expose beforeinstallprompt still get clear manual steps.
-    tryShow();
+    displayMode.addEventListener("change", onDisplayMode);
+    queueMicrotask(() => { if (active) { onPromptReady(); canShowPrompt(); } });
     return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      active = false;
+      window.removeEventListener("eba-hub-install-prompt", onPromptReady);
       window.removeEventListener("appinstalled", onAppInstalled);
-      window.matchMedia("(display-mode: standalone)").removeEventListener("change", onDisplayMode);
+      displayMode.removeEventListener("change", onDisplayMode);
     };
-  }, [userId, ios]);
+  }, [userId, settings]);
 
   async function install() {
-    if (!promptEvent) return;
-    await promptEvent.prompt();
-    const choice = await promptEvent.userChoice;
-    if (choice.outcome === "dismissed") setVisible(false);
-    // The appinstalled event is the success signal; a prompt choice alone is not.
+    if (installed || isInstalled()) { setInstalled(true); setVisible(false); return; }
+    if (!promptEvent) { setShowInstructions(true); return; }
+    const event = promptEvent;
+    (window as PwaWindow).__ebaHubInstallPrompt = undefined;
     setPromptEvent(null);
+    try {
+      await event.prompt();
+      const choice = await event.userChoice;
+      if (choice.outcome === "accepted") {
+        setNotice("EBA Hub is installing. Open it from your apps when it is ready.");
+        setVisible(false);
+      } else {
+        setShowInstructions(true);
+      }
+    } catch {
+      setShowInstructions(true);
+    }
   }
 
-  if (!visible) return null;
+  function maybeLater() {
+    setVisible(false);
+    setShowInstructions(false);
+    try { sessionStorage.setItem(sessionSnoozeKey, "true"); } catch { /* The persistent snooze below is preferred. */ }
+    try { localStorage.setItem(snoozeKey, String(Date.now() + snoozeDuration)); } catch { /* Current session stays dismissed. */ }
+  }
+
+  if (!ready) return null;
+  if (installed) return settings ? <p className="eba-install-settings__installed" role="status">EBA Hub is installed on this device.</p> : null;
+
+  if (settings) return <section className="eba-install-settings" aria-labelledby="eba-install-settings-title">
+    <Image src="/eba-hub-icon-192-20261219.png" width={42} height={42} alt="" />
+    <div className="eba-install-settings__copy"><h2 id="eba-install-settings-title">Install EBA Hub</h2><p>Add your workspace to your home screen or desktop for quick access.</p>
+      {showInstructions && <p className="eba-install-settings__instructions" role="status">{platformInstructions()}</p>}
+    </div>
+    <button type="button" className="eba-install-settings__button" onClick={() => void install()}>{promptEvent ? "Install EBA Hub" : showInstructions ? "Show install option" : "Install EBA Hub"}</button>
+  </section>;
+
+  if (!visible) return notice ? <p className="eba-install__notice" role="status">{notice}</p> : null;
   return <aside className="eba-install" role="dialog" aria-labelledby="eba-install-title" aria-describedby="eba-install-description">
-    <button className="eba-install__close" type="button" aria-label="Close install prompt" onClick={() => setVisible(false)}>×</button>
-    <Image src="/eba-hub-icon-192-20261219.png" width={38} height={38} alt="" />
+    <button className="eba-install__close" type="button" aria-label="Maybe later" onClick={maybeLater}>×</button>
+    <Image src="/eba-hub-icon-192-20261219.png" width={42} height={42} alt="" />
     <div className="eba-install__copy"><h2 id="eba-install-title">Install EBA Hub</h2>
-      <p id="eba-install-description">{ios ? "Tap Share, then Add to Home Screen." : promptEvent ? "Keep your workspace one tap away." : "Choose Install App in your browser menu."}</p>
+      <p id="eba-install-description">Keep your workspace one tap away.</p>
+      {showInstructions && <p className="eba-install__instructions" role="status">{platformInstructions()}</p>}
     </div>
     <div className="eba-install__actions">
-      {ios || !promptEvent ? <button type="button" onClick={() => setVisible(false)}>Got it</button> : <button type="button" onClick={() => void install()}>Install</button>}
-      <button type="button" className="eba-install__later" onClick={() => setVisible(false)}>Maybe Later</button>
+      <button type="button" onClick={() => void install()}>Install EBA Hub</button>
+      <button type="button" className="eba-install__later" onClick={maybeLater}>Maybe later</button>
     </div>
   </aside>;
 }

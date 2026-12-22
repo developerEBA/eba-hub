@@ -33,6 +33,10 @@ const metricIcons = {
   approvals: "M7 3h10v7a5 5 0 0 1-10 0zM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v5m-4 1h8",
 };
 
+function OverviewApprovalStatus({ status }: { status: string }) {
+  return <span className="eba-overview__approval-status" data-status={status}>{approvalStatuses[status] ?? status}</span>;
+}
+
 export default function Dashboard() {
   return (
     <Suspense fallback={<DashboardLoading />}>
@@ -131,13 +135,13 @@ async function ProtectedOverview() {
         <OverviewCard
           title="Upcoming Meetings"
           className="overview-meetings-card"
-          action={<Link href="/dashboard/calendar" prefetch={false}>View All</Link>}
+          action={<Link href="/dashboard/calendar" prefetch={false}>View all</Link>}
         >
           <UpcomingMeetings initial={meetings} view="upcoming" />
         </OverviewCard>
       </section>
       <div className="eba-overview__grid">
-        <OverviewCard title="Awaiting Review" action={<Link href="/dashboard/approvals">Review requests</Link>}>{approvals.error ? <p>Requests could not be loaded.</p> : !approvals.data.length ? <p>No requests awaiting review.</p> : <ul className="eba-overview__records">{approvals.data.map((request) => <li key={request.id}><Link href={{pathname:"/dashboard/approvals",query:{request:request.id}}}>{request.title}<span>{request.department}</span></Link></li>)}</ul>}</OverviewCard>
+        <OverviewCard title="Approvals" action={<Link href="/dashboard/approvals">View all</Link>}>{approvals.error ? <p>Requests could not be loaded.</p> : !approvals.data.length ? <p>No requests awaiting review.</p> : <ul className="eba-overview__records">{approvals.data.map((request) => <li key={request.id}><Link href={{pathname:"/dashboard/approvals",query:{request:request.id}}}>{request.title}<span className="eba-overview__approval-meta"><OverviewApprovalStatus status="pending" />{request.department}</span></Link></li>)}</ul>}</OverviewCard>
         <OverviewCard
           title="Submitted department plans"
           action={<Link href="/dashboard/projects">View plans</Link>}
@@ -233,13 +237,13 @@ async function EmployeeOverview({
     <OverviewMetrics items={metrics} label="Your personal workspace" />
     <section className="eba-overview__priority-grid" aria-label="Priority work and upcoming meetings">
       <OverviewPriorityWork userId={user.id} tasks={priorityWork} today={lagosToday()} error={taskError} attributionUnavailable={Boolean(attentionResult.error)} showProgressCount={false} />
-      <OverviewCard title="Upcoming Meetings" className="overview-meetings-card" action={meetings && !meetings.error ? <Link href="/dashboard/calendar" prefetch={false}>View All</Link> : undefined}>
+      <OverviewCard title="Upcoming Meetings" className="overview-meetings-card" action={meetings && !meetings.error ? <Link href="/dashboard/calendar" prefetch={false}>View all</Link> : undefined}>
         {meetings ? <><UpcomingMeetings initial={meetings} view="upcoming" />{meetings.error && <p role="status">Upcoming meetings are unavailable right now.</p>}</> : <p role="status">Calendar is not available for your account at this time.</p>}
       </OverviewCard>
     </section>
     <div className="eba-overview__grid">
       <OverviewCard title="Approvals" action={<Link href="/dashboard/approvals">View all</Link>}>
-        {requestResult.error ? <p role="status">Your requests could not be loaded.</p> : !requestResult.data?.length ? <p>You have not submitted a request yet.</p> : <ul className="eba-overview__records">{requestResult.data.map((request) => <li key={request.id}><Link href={{ pathname: "/dashboard/approvals", query: { request: request.id } }} prefetch={false}>{request.title}<span>{approvalStatuses[request.status] ?? request.status} · {formatTimestamp(request.submitted_at)} WAT</span></Link></li>)}</ul>}
+        {requestResult.error ? <p role="status">Your requests could not be loaded.</p> : !requestResult.data?.length ? <p>You have not submitted a request yet.</p> : <ul className="eba-overview__records">{requestResult.data.map((request) => <li key={request.id}><Link href={{ pathname: "/dashboard/approvals", query: { request: request.id } }} prefetch={false}>{request.title}<span className="eba-overview__approval-meta"><OverviewApprovalStatus status={request.status} /><time dateTime={request.submitted_at}>{formatTimestamp(request.submitted_at)} WAT</time></span></Link></li>)}</ul>}
       </OverviewCard>
       <GamesOverview />
       <OverviewRecognition awards={recognition.awards} profiles={recognition.profiles} unavailable={recognition.unavailable} />
@@ -315,7 +319,7 @@ async function HodOverview({
           className="overview-meetings-card"
           action={
             <Link href="/dashboard/calendar" prefetch={false}>
-              View All
+              View all
             </Link>
           }
         >

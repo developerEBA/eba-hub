@@ -29,7 +29,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{__html:`(()=>{try{const t=localStorage.getItem('eba-theme')||'system';document.documentElement.dataset.theme=t==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t}catch{document.documentElement.dataset.theme='light'}})()`}} /></head>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `(()=>{try{const t=localStorage.getItem('eba-theme')||'system';document.documentElement.dataset.theme=t==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t}catch{document.documentElement.dataset.theme='light'}})();window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();window.__ebaHubInstallPrompt=event;window.dispatchEvent(new Event('eba-hub-install-prompt'))})` }} />
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

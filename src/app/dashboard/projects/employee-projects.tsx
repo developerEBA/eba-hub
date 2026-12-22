@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 import { announceTodayFocusTaskChange } from "../today-focus-refresh";
 import { taskDueDateError, taskTitleError, parseBulkTaskLines } from "./bulk-task-input";
 import { taskDateLabel, taskIsOverdue, taskStatusLabel } from "../task-status";
-import { TodayTaskSelector } from "./today-task-selector";
 import { projectTaskScopes } from "./task-scope-model";
 
 export type EmployeeProjectTask = {
@@ -50,7 +49,7 @@ export function EmployeeProjects({
   userId: string;
   loadError: boolean;
   role: "CEO" | "Admin" | "HOD" | "Employee";
-  activeView?: "my-tasks" | "assigned-to-me";
+  activeView?: "my-tasks" | "assigned-to-me" | "archive";
 }) {
   const [tasks, setTasks] = useState(initialTasks);
   const [assignees] = useState(people);
@@ -71,6 +70,8 @@ export function EmployeeProjects({
   const [bulkDrafts, setBulkDrafts] = useState<BulkDraft[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [managedAssignmentsOpen,setManagedAssignmentsOpen]=useState(false);
+  const [archiveSearch, setArchiveSearch] = useState("");
+  const [archiveFilter, setArchiveFilter] = useState("all");
   const [headingActions,setHeadingActions]=useState<HTMLElement|null>(null);
   useEffect(()=>{
     const target=document.getElementById("eba-projects-heading-actions");
@@ -263,11 +264,25 @@ export function EmployeeProjects({
     setBusy(null);
   }
 
-  const { myTasks, assignedToMe, assignmentsManaged } = projectTaskScopes(tasks, userId);
+  const activeTasks = tasks.filter((task) => task.status !== "completed");
+  const archivedTasks = tasks.filter((task) => task.status === "completed");
+  const { myTasks, assignedToMe, assignmentsManaged } = projectTaskScopes(activeTasks, userId);
+  const visibleArchive = archivedTasks.filter((task) => {
+    const query = archiveSearch.trim().toLocaleLowerCase();
+    const matchesText = !query || [task.title, task.assignee_name, task.assigned_by_name].some((value) => value?.toLocaleLowerCase().includes(query));
+    const matchesScope = archiveFilter === "all" || (archiveFilter === "personal" && task.assignee_user_id === userId && task.assigned_by_user_id === userId)
+      || (archiveFilter === "assigned-to-me" && task.is_assignee && task.assigned_by_user_id !== userId)
+      || (archiveFilter === "assigned-by-me" && task.is_assigner)
+      || (archiveFilter === "department-plans" && task.record_type === "department_plan");
+    return matchesText && matchesScope;
+  });
   useEffect(()=>{const timer=window.setTimeout(()=>{if(assignmentsManaged.some(task=>window.location.hash===`#task-${task.task_id}`))setManagedAssignmentsOpen(true)},0);return()=>window.clearTimeout(timer)},[assignmentsManaged]);
 
   function renderTask(task: EmployeeProjectTask) {
     const personalManagerTask = task.assignee_user_id === userId && task.assigned_by_user_id === userId;
+    const canReopenTask = activeView === "archive" && task.status === "completed" && task.is_assigner && role !== "Employee";
+    const canChangeStatus = task.can_update || canReopenTask;
+    const availableStatuses = canReopenTask ? ["completed", "not_started"] : statuses;
     const missingCurrentRecipient = !assignees.some((person) => person.user_id === task.assignee_user_id) && !personalManagerTask;
     return <article id={`task-${task.task_id}`} className="eba-project-task-row" data-status={task.status} data-overdue={taskIsOverdue(task.due_date,task.status)} key={`${task.record_type}:${task.task_id}`}>
       {editing === task.task_id && task.can_edit && task.record_type === "employee_task" ? (
@@ -289,15 +304,15 @@ export function EmployeeProjects({
             <div className="eba-project-task-row__meta">
               <span className={taskIsOverdue(task.due_date,task.status) ? "eba-task-overdue" : undefined}>{taskIsOverdue(task.due_date,task.status) ? "Overdue · " : "Due · "}{taskDateLabel(task.due_date)}</span>
               {task.assigned_by_user_id !== userId && <span>{task.assigned_by_user_id && task.assigned_by_name ? `Assigned by ${task.assigned_by_name}` : "Assigner unknown"}</span>}
-          {task.hod_completed_at && <span>Plan-author-reported completion evidence {new Date(task.hod_completed_at).toLocaleDateString()}{task.hod_completed_by ? ` by ${task.hod_completed_by}` : ""}. Not independently verified.</span>}
-          {task.employee_reported_at && <span>Employee-reported completion {new Date(task.employee_reported_at).toLocaleDateString()}.</span>}
+          {task.status === "completed" && task.hod_completed_at && <span>Plan-author-reported completion evidence {new Date(task.hod_completed_at).toLocaleDateString()}{task.hod_completed_by ? ` by ${task.hod_completed_by}` : ""}. Not independently verified.</span>}
+          {task.status === "completed" && task.employee_reported_at && <span>Employee-reported completion {new Date(task.employee_reported_at).toLocaleDateString()}.</span>}
               {task.is_assigner && !task.is_assignee && <span>Assigned to {task.assignee_name}{task.record_type === "employee_task" && !task.assignee_available ? " · Unavailable; edit to reassign to an eligible colleague" : ""}</span>}
             </div>
           </div>
         </div>
         <div className="eba-project-task-row__controls">
-          {task.can_update
-            ? <label className="eba-project-task-row__progress"><span className="eba-project-task-row__sr-only">Progress</span><select aria-label={`Progress for ${task.title}`} value={task.status} disabled={busy === task.task_id} onChange={(event) => void updateStatus(task, event.target.value)}>{statuses.map((status) => <option key={status} value={status}>{taskStatusLabel(status)}</option>)}</select></label>
+          {canChangeStatus
+            ? <label className="eba-project-task-row__progress"><span className="eba-project-task-row__sr-only">Progress</span><select aria-label={`Progress for ${task.title}`} value={task.status} disabled={busy === task.task_id} onChange={(event) => void updateStatus(task, event.target.value)}>{availableStatuses.map((status) => <option key={status} value={status}>{taskStatusLabel(status)}</option>)}</select></label>
             : <span className="eba-project-task-row__status" data-status={task.status}>{taskStatusLabel(task.status)}</span>}
           {task.can_edit && task.record_type === "employee_task" && <button className="eba-project-task-row__edit-button" type="button" aria-label={`Edit task: ${task.title}`} title="Edit task" disabled={busy === task.task_id} onClick={() => setEditing(task.task_id)}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12.8 3.2 4 4M3.5 16.5l1-4L13.8 3.2a1.8 1.8 0 0 1 2.5 0l.5.5a1.8 1.8 0 0 1 0 2.5L7.5 15.5zM3.5 16.5h4"/></svg></button>}
         </div>
@@ -315,14 +330,17 @@ export function EmployeeProjects({
     {activeView === "my-tasks" && (headingActions ? createPortal(<ProjectTaskActions role={role} assignees={assignees} openDialog={openDialog} />,headingActions) : <div className="eba-project-actions-slot"><ProjectTaskActions role={role} assignees={assignees} openDialog={openDialog} /></div>)}
     {activeView === "my-tasks" && <section className="eba-project-group" aria-labelledby="my-tasks-heading">
       <header className="eba-project-group__header"><h2 id="my-tasks-heading" className="sr-only">My Tasks</h2></header>
-      <TodayTaskSelector userId={userId} tasks={myTasks} />
       {!myTasks.length && !error ? <p>No tasks yet.</p> : myTasks.map(renderTask)}
       {role !== "Employee" && <details className="eba-project-managed-tasks" open={managedAssignmentsOpen} onToggle={(event)=>setManagedAssignmentsOpen(event.currentTarget.open)}><summary>Assignments you manage ({assignmentsManaged.length})</summary>{!assignmentsManaged.length && !error ? <p>You have not assigned tasks to colleagues.</p> : assignmentsManaged.map(renderTask)}</details>}
     </section>}
     {activeView === "assigned-to-me" && <section className="eba-project-group" aria-labelledby="assigned-to-me-heading">
       <header className="eba-project-group__header"><h2 id="assigned-to-me-heading">Assigned to Me</h2></header>
-      <TodayTaskSelector userId={userId} tasks={assignedToMe} />
       {!assignedToMe.length && !error ? <p>No assigned tasks yet.</p> : assignedToMe.map(renderTask)}
+    </section>}
+    {activeView === "archive" && <section className="eba-project-group eba-project-archive" aria-labelledby="project-archive-heading">
+      <header className="eba-project-group__header"><h2 id="project-archive-heading">Completed tasks</h2><span>{visibleArchive.length}</span></header>
+      <div className="eba-project-archive__filters"><label className="sr-only" htmlFor="project-archive-search">Search completed tasks</label><input id="project-archive-search" type="search" value={archiveSearch} onChange={(event) => setArchiveSearch(event.target.value)} placeholder="Search archive" /><label><span className="sr-only">Filter archived tasks</span><select value={archiveFilter} onChange={(event) => setArchiveFilter(event.target.value)}><option value="all">All completed</option><option value="personal">Personal</option><option value="assigned-to-me">Assigned to me</option><option value="assigned-by-me">Assigned by me</option><option value="department-plans">Department plans</option></select></label></div>
+      {!visibleArchive.length && !error ? <p>No completed tasks match this filter.</p> : visibleArchive.map(renderTask)}
     </section>}
 
     <dialog ref={dialogRef} className="eba-project-dialog" aria-labelledby="project-dialog-title" onClose={() => setDialogMode(null)} onCancel={(event) => { if (busy) event.preventDefault(); }}>

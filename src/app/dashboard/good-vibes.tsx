@@ -8,14 +8,14 @@ function lagosDate() {
   return `${parts.find(part => part.type === "year")?.value}-${parts.find(part => part.type === "month")?.value}-${parts.find(part => part.type === "day")?.value}`;
 }
 
-export function GoodVibesDashboardEntry({ userId }: { userId: string }) {
+export function MessageOfTheDayEntry({ userId }: { userId: string }) {
   const [vibe, setVibe] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
-    const date = lagosDate(), key = `eba-good-vibes-daily:${userId}:${date}`;
+    const date = lagosDate(), key = `eba-message-of-the-day:${userId}:${date}`;
     try { if (localStorage.getItem(key)) return; }
     catch { /* The database still guarantees one message per user and Lagos date. */ }
-    void fetch("/api/good-vibes/entry", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" })
+    void fetch("/api/message-of-the-day/entry", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: "{}" })
       .then(async response => response.ok ? await response.json() as DailyVibe : null)
       .then(result => {
         if (cancelled || !result?.show || !result.message || result.date !== date) return;

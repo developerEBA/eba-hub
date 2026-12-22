@@ -72,10 +72,9 @@ export function employeeNeedsAttention(tasks: FocusTask[], userId: string, today
     .sort((a, b) => sortFocus(a, b, today));
 }
 
-export function tasksForTodayFocus(tasks: FocusTask[], selected: readonly string[], today: string) {
-  const selectedKeys = new Set(selected);
+export function tasksForTodayFocus(tasks: FocusTask[], today: string) {
   return [...new Map(tasks
-    .filter((task) => open(task) && ((task.due_date !== null && task.due_date <= today) || selectedKeys.has(key(task))))
+    .filter(open)
     .map((task) => [key(task), task])).values()]
     .sort((a, b) => sortFocus(a, b, today));
 }

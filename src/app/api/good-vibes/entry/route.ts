@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { goodVibesActor, goodVibesSameOrigin } from "../actor";
 
 const headers = { "Cache-Control": "private, no-store", "Vary": "Cookie", "X-Content-Type-Options": "nosniff" };
+
+// Compatibility endpoint for installed dashboards that still call the legacy
+// daily entry RPC while the new application rolls out.
 export async function POST(request: Request) {
   if (!goodVibesSameOrigin(request)) return NextResponse.json({ error: "Origin denied." }, { status: 403, headers });
   const actor = await goodVibesActor();

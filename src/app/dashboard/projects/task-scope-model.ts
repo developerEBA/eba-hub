@@ -22,6 +22,6 @@ export function projectTaskScopes<T extends ProjectTaskScopeRow>(tasks: T[], use
 }
 
 export function projectTaskCounts<T extends ProjectTaskScopeRow>(tasks: T[], userId: string) {
-  const scopes = projectTaskScopes(tasks, userId);
+  const scopes = projectTaskScopes(tasks.filter(task => (task as T & { status?: string }).status !== "completed"), userId);
   return { myTasks: uniqueCount(scopes.myTasks), assignedToMe: uniqueCount(scopes.assignedToMe) };
 }
