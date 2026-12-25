@@ -151,7 +151,6 @@ async function ProtectedOverview() {
         <GamesOverview />
         <OverviewCard
           title="Submitted department plans"
-          className="overview-plans-card"
           action={<Link href="/dashboard/projects">View plans</Link>}
         >
           {plans.error ? (
@@ -246,8 +245,8 @@ async function EmployeeOverview({
       <OverviewCard title="Approvals" action={<Link href="/dashboard/approvals">View all</Link>}>
         {requestResult.error ? <p role="status">Your requests could not be loaded.</p> : !requestResult.data?.length ? <p>You have not submitted a request yet.</p> : <ul className="eba-overview__records">{requestResult.data.map((request) => <li key={request.id}><Link href={{ pathname: "/dashboard/approvals", query: { request: request.id } }} prefetch={false}>{request.title}<span className="eba-overview__approval-meta"><OverviewApprovalStatus status={request.status} /><time dateTime={request.submitted_at}>{formatTimestamp(request.submitted_at)} WAT</time></span></Link></li>)}</ul>}
       </OverviewCard>
-      <GamesOverview />
       <OverviewRecognition awards={recognition.awards} profiles={recognition.profiles} unavailable={recognition.unavailable} />
+      <GamesOverview />
     </div>
   </DashboardShell>;
 }
@@ -331,13 +330,13 @@ async function HodOverview({
         <OverviewCard title="Announcements" action={<Link href="/dashboard/announcements">View all</Link>}>
           <AnnouncementHistoryPreview entries={announcements} error={Boolean(announcementResult.error)} />
         </OverviewCard>
-        <GamesOverview />
         <OverviewRecognition
           awards={recognition.awards}
           profiles={recognition.profiles}
           unavailable={recognition.unavailable}
           action={<Link href="/dashboard/insights">Vote in Insights</Link>}
         />
+        <GamesOverview />
       </div>
     </DashboardShell>
   );

@@ -239,10 +239,6 @@
 }
 
 .overview-recognition-card { border-color: #d9e3db; background: #fff; }
-.overview-plans-card .eba-overview__records { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap:0 .75rem; margin:0; padding:0; list-style:none; }
-@media (min-width:68.01rem) {
-  .eba-overview__card.overview-plans-card { grid-column:1/-1; }
-}
 .overview-recognition-card > header { padding-bottom: .65rem; border-bottom: 1px solid #edf0e9; }
 .overview-recognition-card > header > a { color: #063C2D; font-size: .75rem; font-weight: 700; }
 .overview-recognition { display:grid; gap:.65rem; }
@@ -1119,7 +1115,7 @@
 .eba-overview__tiles > .eba-overview__tile[data-accent="gold"]:hover { background-color: #fff8e4; }
 .eba-overview__tiles > .eba-overview__tile:focus-visible { outline: 3px solid #b38a16; outline-offset: 3px; }
 
-.eba-overview__card.overview-game-shortcuts { align-self: start; min-height: 0; border-color: #1e6845; background: linear-gradient(145deg,#0b4b34,#05291c); color: #fff; }
+.eba-overview__card.overview-game-shortcuts { align-self: stretch; min-height: 0; border-color: #1e6845; background: linear-gradient(145deg,#0b4b34,#05291c); color: #fff; }
 .overview-game-shortcuts > header h2 { color: #fff; }
 .overview-game-shortcuts > header > a { color: #fde342; font-weight: 700; }
 .overview-game-shortcuts__intro { margin: 0; color: #e2eadf!important; font-size: .76rem!important; }
@@ -6140,7 +6136,10 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-dashboard[data-section="overview"] .eba-overview__priority-grid,
 .eba-dashboard[data-section="overview"] .eba-overview__grid {
   gap:1rem;
-  align-items:start;
+  align-items:stretch;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
 }
 
 @media (max-width:68rem) {
@@ -6232,3 +6231,9 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-project-active-filters { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem; margin:.25rem 0 .85rem; }
 .eba-project-active-filters label { display:flex; align-items:center; gap:.4rem; color:var(--eba-theme-secondary); font-size:.78rem; font-weight:650; }
 .eba-project-active-filters select { box-sizing:border-box; max-width:100%; min-height:2.35rem; padding:.4rem .65rem; border:1px solid var(--eba-theme-border); border-radius:.55rem; background:var(--eba-theme-panel); color:var(--eba-theme-text); font:inherit; font-size:.8rem; }
+
+@media (min-width:40.01rem) and (max-width:48rem) {
+  .eba-dashboard[data-section="overview"] .eba-overview__priority-grid {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
