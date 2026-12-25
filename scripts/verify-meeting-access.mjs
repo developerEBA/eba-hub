@@ -36,17 +36,20 @@ test("employee list and detail reads filter explicit attendee IDs; CEO/Admin/HOD
   } finally { Module._load = original; }
 });
 
-test("HOD meeting previews require stored participation and exclude private Google imports", async () => {
+test("HOD meeting previews include assigned-department/company and explicit participation, excluding private Google imports", async () => {
   for (const ext of [".ts", ".tsx"]) Module._extensions[ext] = (mod, filename) => mod._compile(ts.transpileModule(fs.readFileSync(filename, "utf8"), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText, filename);
   const filename = path.join(root, "src/app/dashboard/calendar/server.ts"), original = Module._load;
   const hod = "hod-id";
   const meetings = [
     { id: "not-invited", organizer_id: "ceo", attendee_ids: ["other"], department_targets: ["development"], source: "eba", starts_at: "2026-12-18T10:00:00Z" },
     { id: "department-invited", organizer_id: "ceo", attendee_ids: [hod], department_targets: ["development"], source: "eba", starts_at: "2026-12-18T11:00:00Z" },
+    { id: "private-audience", organizer_id: "ceo", attendee_ids: [hod], department_targets: ["development"], audience: "private", source: "eba", starts_at: "2026-12-18T11:30:00Z" },
+    { id: "company-visible", organizer_id: "ceo", attendee_ids: ["other"], department_targets: [], audience: "company", source: "eba", starts_at: "2026-12-18T11:45:00Z" },
     { id: "private-google", organizer_id: "google-host", attendee_ids: [hod], department_targets: ["development"], source: "google", starts_at: "2026-12-18T12:00:00Z" },
     { id: "hosted", organizer_id: hod, attendee_ids: ["ceo"], department_targets: [], source: "eba", starts_at: "2026-12-18T13:00:00Z" },
   ];
-  const client = { from: () => {
+  const client = { from: (table) => {
+    if (table === "staff_department_assignments") return { select() { return this; }, eq() { return this; }, then(resolve) { return Promise.resolve({ data: [{ department: "development" }], error: null }).then(resolve); } };
     let rows = meetings;
     const query = { select() { return this; }, eq(column, value) { if (column === "organizer_id") rows = rows.filter((meeting) => meeting.organizer_id === value); return this; }, gt() { return this; }, lt() { return this; }, contains(_column, values) { rows = rows.filter((meeting) => values.every((value) => meeting.attendee_ids.includes(value))); return this; }, order() { return this; }, limit() { return this; }, range() { return this; }, overrideTypes: async () => ({ data: rows, error: null }) };
     return query;
@@ -56,15 +59,16 @@ test("HOD meeting previews require stored participation and exclude private Goog
     delete require.cache?.[filename];
     const { loadOverviewMeetings } = require(filename);
     const result = await loadOverviewMeetings(client, hod, "HOD");
-    assert.deepEqual(result.meetings.map((meeting) => meeting.id), ["department-invited", "hosted"]);
-    assert.equal(result.todayCount, 2, "the compact preview count must also exclude imported meetings");
+    assert.deepEqual(result.meetings.map((meeting) => meeting.id), ["not-invited", "department-invited", "company-visible", "hosted"]);
+    assert.equal(result.todayCount, 3, "the compact preview count excludes imported meetings and includes department participation");
     const executive = await loadOverviewMeetings(client, "admin", "Admin");
     assert(!executive.meetings.some((meeting) => meeting.source === "google"), "executive preview must also keep imported meetings private");
     const source = fs.readFileSync(filename, "utf8");
     const preview = source.match(/export async function loadOverviewMeetings[\s\S]*?\n}\n/)?.[0] ?? "";
     assert.match(preview, /meeting\.source !== "google"/);
     assert.match(preview, /meeting\.organizer_id === userId \|\| meeting\.attendee_ids\.includes\(userId\)/);
-    assert.doesNotMatch(preview, /department_targets/);
+    assert.match(preview, /meeting\.department_targets\.some/);
+    assert.match(preview, /meeting\.audience !== "private"/);
   } finally { Module._load = original; delete require.cache?.[filename]; }
 });
 

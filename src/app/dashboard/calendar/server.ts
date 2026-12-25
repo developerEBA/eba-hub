@@ -91,15 +91,19 @@ export async function countMeetingsToday(client: StaffClient,userId: string,role
 }
 export async function loadOverviewMeetings(client:StaffClient,userId:string,role:CalendarRole) {
   if (role === "HOD") {
-    const [result, today] = await Promise.all([
+    const [result, today, departmentResult] = await Promise.all([
       loadMeetings(client,userId,"upcoming",200,role),
       loadTodayFocusMeetings(client,userId,role),
+      client.from("staff_department_assignments").select("department").eq("user_id",userId),
     ]);
-    // Overview is an attendee preview, not a department calendar. Only stored
-    // organiser/attendee IDs establish participation; RLS and this guard keep
-    // private Google imports out even if a caller returns broader rows.
+    const departments = new Set((departmentResult.data ?? []).map((row) => row.department));
+    // The server query is RLS-scoped; this guard additionally limits results to
+    // company-visible, explicitly invited/organized, or assigned-department events.
     const eligible = result.meetings.filter(meeting => meeting.source !== "google"
-      && (meeting.organizer_id === userId || meeting.attendee_ids.includes(userId)));
+      && meeting.audience !== "private"
+      && (meeting.audience === "company" || meeting.audience === "general"
+        || meeting.organizer_id === userId || meeting.attendee_ids.includes(userId)
+        || meeting.department_targets.some((department) => departments.has(department))));
     return { ...result, meetings: eligible, todayCount: today.ready ? today.meetings.length : null, todayCountError: !today.ready };
   }
   const [result,today]=await Promise.all([

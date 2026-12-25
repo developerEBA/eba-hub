@@ -3,9 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { meetingDate, otherMeetingsTodayCount, type CalendarView, type Meeting, type MeetingPerson } from "./model";
+import { isUnendedMeetingToday, lagosDate, meetingDate, type CalendarView, type Meeting, type MeetingPerson } from "./model";
 import { meetPresentation } from "./meet-model";
 import { useMeetingClock } from "./use-meeting-clock";
+import { mergeOverviewUpcomingEvents, type OverviewPrivateEntry } from "./overview-events";
 
 type Data = {
   meetings: Meeting[];
@@ -76,6 +77,7 @@ export function UpcomingMeetings({
 }) {
   const now = useMeetingClock();
   const [data, setData] = useState(initial);
+  const [privateEntries, setPrivateEntries] = useState<OverviewPrivateEntry[]>([]);
   useEffect(() => {
     let busy = false,
       active = true;
@@ -84,12 +86,16 @@ export function UpcomingMeetings({
       if (busy || document.hidden) return;
       busy = true;
       try {
-        const response = await fetch(`/dashboard/calendar/api?view=${view}&people=1`, {
+        const [response, privateResponse] = await Promise.all([fetch(`/dashboard/calendar/api?view=${view}&people=1`, {
           cache: "no-store",
           signal: controller.signal,
-        });
+        }), view === "upcoming" ? fetch("/dashboard/calendar/personal/api", { cache: "no-store", signal: controller.signal }) : Promise.resolve(null)]);
         const result = await response.json();
         if (active && Array.isArray(result.meetings)) setData(result);
+        if (active && privateResponse?.ok) {
+          const personal = await privateResponse.json();
+          setPrivateEntries(Array.isArray(personal.entries) ? personal.entries : []);
+        } else if (active && privateResponse) setPrivateEntries([]);
       } catch {
         return;
       } finally {
@@ -111,24 +117,49 @@ export function UpcomingMeetings({
       document.removeEventListener("visibilitychange", resume);
     };
   }, [view]);
-  const shown = data.meetings.slice(0, 1);
-  const otherToday = view === "upcoming" ? otherMeetingsTodayCount(data.todayCount, shown[0], new Date(now)) : null;
+  useEffect(() => {
+    if (view !== "upcoming") return;
+    const refreshPrivate = async () => {
+      try {
+        const response = await fetch("/dashboard/calendar/personal/api", { cache: "no-store" });
+        if (response.ok) {
+          const result = await response.json();
+          setPrivateEntries(Array.isArray(result.entries) ? result.entries : []);
+        }
+      } catch { /* focus and interval refresh will retry */ }
+    };
+    window.addEventListener("eba:private-calendar-changed", refreshPrivate);
+    return () => window.removeEventListener("eba:private-calendar-changed", refreshPrivate);
+  }, [view]);
+  const events = mergeOverviewUpcomingEvents(data.meetings, view === "upcoming" ? privateEntries : [], Number(now));
+  const shown = events.slice(0, 3);
+  const displayedTodayMeetings = shown.filter((event) => event.kind === "meeting" && isUnendedMeetingToday(event.meeting as Meeting, new Date(now))).length;
+  const otherToday = view === "upcoming" && typeof data.todayCount === "number" ? Math.max(0, data.todayCount - displayedTodayMeetings) : null;
   return (
     <>
-      {!data.ready ? (
+      {!data.ready && !events.length ? (
         <p role="status">{data.error}</p>
-      ) : !data.meetings.length ? (
+      ) : !events.length ? (
         <p className="overview-meetings__empty">
           {view === "upcoming"
             ? "No upcoming meetings."
             : "No meetings today. Your next plan starts here."}
         </p>
       ) : (
+        <>
+        {!data.ready && <p role="status">{data.error}</p>}
         <ul
           className="overview-meetings"
           aria-label={view === "upcoming" ? "Upcoming meetings" : "Today’s meetings"}
         >
-          {shown.map((meeting) => {
+          {shown.map((event) => {
+            if (event.kind === "private") return <li key={`private:${event.id}`} className="overview-meeting overview-meeting--private">
+              <Link className="overview-meeting__details" href={`/dashboard/calendar?date=${lagosDate(new Date(event.starts_at))}`} prefetch={false} title={event.title}>
+                <strong>{event.title}</strong>
+                <span><span aria-hidden="true">🔒 </span>Private entry · {meetingDate(event.starts_at)} · {cardTime(event.starts_at)} – {cardTime(event.ends_at)}</span>
+              </Link>
+            </li>;
+            const meeting = event.meeting as Meeting;
             const state = meetPresentation(meeting, now);
             const ids = [
               ...new Set([meeting.organizer_id, ...(meeting.attendee_ids ?? [])].filter(Boolean)),
@@ -221,6 +252,7 @@ export function UpcomingMeetings({
             );
           })}
         </ul>
+        </>
       )}
       {view === "upcoming" && otherToday !== null && otherToday > 0 && (
         <p className="overview-meetings__subtitle">

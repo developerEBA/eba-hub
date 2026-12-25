@@ -213,7 +213,7 @@ test("HOD meeting previews require stored participation and exclude private Goog
   const preflight = read("supabase", "checks", "hod_overview_preflight.sql");
   assert.match(server, /meeting\.organizer_id === userId \|\| meeting\.attendee_ids\.includes\(userId\)/);
   assert.match(server, /meeting\.source !== "google"/);
-  assert.doesNotMatch(server.match(/export async function loadOverviewMeetings[\s\S]*?\n}\n/)?.[0] ?? "", /department_targets/);
+  assert.match(server.match(/export async function loadOverviewMeetings[\s\S]*?\n}\n/)?.[0] ?? "", /meeting\.department_targets\.some/);
   assert.match(preflight, /targets_development/);
   assert.match(preflight, /to_jsonb\(o\)->>'source' is distinct from 'google'/);
   assert.match(preflight, /as explicitly_attends/);

@@ -201,6 +201,7 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
         loadError={!!taskResult.error || !!peopleResult.error}
         role="Employee"
         activeView={tab === "assigned-to-me" ? "assigned-to-me" : tab === "archive" ? "archive" : "my-tasks"}
+        initialArchiveScope={typeof query.archiveScope === "string" ? query.archiveScope : "all"}
       /></ProjectsFrame>
     </DashboardShell>;
   }
@@ -223,6 +224,7 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
     loadError={!!assignmentTasks.error || !!assignmentPeople.error}
     role={role}
     activeView={tab === "assigned-to-me" ? "assigned-to-me" : tab === "archive" ? "archive" : "my-tasks"}
+    initialArchiveScope={typeof query.archiveScope === "string" ? query.archiveScope : "all"}
   />;
 
   if (role === "HOD") {
@@ -253,6 +255,7 @@ async function ProtectedProjects({ searchParams }: { searchParams: Promise<Query
       people={(assignmentPeople.data ?? []) as EmployeeProjectPerson[]}
       userId={user.id} loadError={!!assignmentTasks.error || !!assignmentPeople.error} role="HOD"
       activeView={tab === "assigned-to-me" ? "assigned-to-me" : tab === "archive" ? "archive" : "my-tasks"}
+      initialArchiveScope={typeof query.archiveScope === "string" ? query.archiveScope : "all"}
     /></ProjectsFrame></DashboardShell>;
   }
   if (query.assigned === "active") {

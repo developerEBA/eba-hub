@@ -43,7 +43,7 @@ export function OverviewPriorityWork({
       {!active.length ? <p>No unfinished tasks assigned to you.</p> : <ul className="overview-my-tasks__list">
         {active.slice(0, 4).map((task) => <li key={focusTaskKey(task)}>
           <div className="overview-priority-work__task-copy">
-            <Link href={`/dashboard/projects?tab=assigned-to-me#task-${encodeURIComponent(task.task_id)}`}>{task.title}</Link>
+            <Link href={`/dashboard/projects?tab=${task.assigned_by_user_id === userId ? "my-tasks" : "assigned-to-me"}#task-${encodeURIComponent(task.task_id)}`}>{task.title}</Link>
             {task.assigned_by_user_id && task.assigned_by_user_id !== userId && task.assigned_by_name && <small>Assigned by {task.assigned_by_name}</small>}
           </div>
           <span className="overview-my-tasks__status" data-status={task.status}>{priorityLabel(task, today)}</span>

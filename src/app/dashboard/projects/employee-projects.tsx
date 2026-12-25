@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { announceTodayFocusTaskChange } from "../today-focus-refresh";
 import { taskDueDateError, taskTitleError, parseBulkTaskLines } from "./bulk-task-input";
 import { taskDateLabel, taskIsOverdue, taskStatusLabel } from "../task-status";
-import { projectTaskScopes } from "./task-scope-model";
+import { hasMissingProjectTaskCreationTime, projectTaskScopes, sortProjectTasks } from "./task-scope-model";
 
 export type EmployeeProjectTask = {
   task_id: string;
@@ -24,6 +24,7 @@ export type EmployeeProjectTask = {
   can_update: boolean;
   can_edit: boolean;
   employee_reported_at: string | null;
+  created_at?: string | null;
   hod_completed_at: string | null;
   hod_completed_by: string | null;
 };
@@ -43,6 +44,7 @@ export function EmployeeProjects({
   loadError,
   role,
   activeView = "my-tasks",
+  initialArchiveScope = "all",
 }: {
   initialTasks: EmployeeProjectTask[];
   people: EmployeeProjectPerson[];
@@ -50,6 +52,7 @@ export function EmployeeProjects({
   loadError: boolean;
   role: "CEO" | "Admin" | "HOD" | "Employee";
   activeView?: "my-tasks" | "assigned-to-me" | "archive";
+  initialArchiveScope?: string;
 }) {
   const [tasks, setTasks] = useState(initialTasks);
   const [assignees] = useState(people);
@@ -71,7 +74,9 @@ export function EmployeeProjects({
   const [editing, setEditing] = useState<string | null>(null);
   const [managedAssignmentsOpen,setManagedAssignmentsOpen]=useState(false);
   const [archiveSearch, setArchiveSearch] = useState("");
-  const [archiveFilter, setArchiveFilter] = useState("all");
+  const [archiveFilter, setArchiveFilter] = useState(initialArchiveScope);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sortBy, setSortBy] = useState("priority");
   const [headingActions,setHeadingActions]=useState<HTMLElement|null>(null);
   useEffect(()=>{
     const target=document.getElementById("eba-projects-heading-actions");
@@ -271,11 +276,18 @@ export function EmployeeProjects({
     const query = archiveSearch.trim().toLocaleLowerCase();
     const matchesText = !query || [task.title, task.assignee_name, task.assigned_by_name].some((value) => value?.toLocaleLowerCase().includes(query));
     const matchesScope = archiveFilter === "all" || (archiveFilter === "personal" && task.assignee_user_id === userId && task.assigned_by_user_id === userId)
-      || (archiveFilter === "assigned-to-me" && task.is_assignee && task.assigned_by_user_id !== userId)
+      || (archiveFilter === "assigned-to-me" && task.is_assignee)
       || (archiveFilter === "assigned-by-me" && task.is_assigner)
       || (archiveFilter === "department-plans" && task.record_type === "department_plan");
     return matchesText && matchesScope;
   });
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  function visibleActive(rows: EmployeeProjectTask[]) {
+    const filtered = rows.filter((task) => statusFilter === "all"
+      || (statusFilter === "overdue" && task.status !== "completed" && Boolean(task.due_date && task.due_date < today))
+      || task.status === statusFilter);
+    return sortProjectTasks(filtered, sortBy as "priority" | "due-date" | "recent" | "oldest" | "alphabetical", today);
+  }
   useEffect(()=>{const timer=window.setTimeout(()=>{if(assignmentsManaged.some(task=>window.location.hash===`#task-${task.task_id}`))setManagedAssignmentsOpen(true)},0);return()=>window.clearTimeout(timer)},[assignmentsManaged]);
 
   function renderTask(task: EmployeeProjectTask) {
@@ -330,12 +342,16 @@ export function EmployeeProjects({
     {activeView === "my-tasks" && (headingActions ? createPortal(<ProjectTaskActions role={role} assignees={assignees} openDialog={openDialog} />,headingActions) : <div className="eba-project-actions-slot"><ProjectTaskActions role={role} assignees={assignees} openDialog={openDialog} /></div>)}
     {activeView === "my-tasks" && <section className="eba-project-group" aria-labelledby="my-tasks-heading">
       <header className="eba-project-group__header"><h2 id="my-tasks-heading" className="sr-only">My Tasks</h2></header>
-      {!myTasks.length && !error ? <p>No tasks yet.</p> : myTasks.map(renderTask)}
-      {role !== "Employee" && <details className="eba-project-managed-tasks" open={managedAssignmentsOpen} onToggle={(event)=>setManagedAssignmentsOpen(event.currentTarget.open)}><summary>Assignments you manage ({assignmentsManaged.length})</summary>{!assignmentsManaged.length && !error ? <p>You have not assigned tasks to colleagues.</p> : assignmentsManaged.map(renderTask)}</details>}
+      <div className="eba-project-active-filters"><label>Status<select aria-label="Filter tasks by status" value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="all">All active tasks</option><option value="not_started">Not started</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="overdue">Overdue</option></select></label><label>Sort by<select aria-label="Sort tasks" value={sortBy} onChange={event=>setSortBy(event.target.value)}><option value="priority">Priority</option><option value="due-date">Nearest due date</option><option value="recent">Recently created</option><option value="oldest">Oldest created</option><option value="alphabetical">Alphabetical</option></select></label></div>
+      {(sortBy === "recent" || sortBy === "oldest") && hasMissingProjectTaskCreationTime(myTasks) && <p className="eba-project-sort-notice" role="status">Some creation dates are unavailable. Tasks with dates are sorted chronologically; undated tasks stay in their current order at the end.</p>}
+      {!myTasks.length && !error ? <p>No tasks yet.</p> : visibleActive(myTasks).map(renderTask)}
+      {role !== "Employee" && <details className="eba-project-managed-tasks" open={managedAssignmentsOpen} onToggle={(event)=>setManagedAssignmentsOpen(event.currentTarget.open)}><summary>Assignments you manage ({assignmentsManaged.length})</summary>{!assignmentsManaged.length && !error ? <p>You have not assigned tasks to colleagues.</p> : visibleActive(assignmentsManaged).map(renderTask)}</details>}
     </section>}
     {activeView === "assigned-to-me" && <section className="eba-project-group" aria-labelledby="assigned-to-me-heading">
       <header className="eba-project-group__header"><h2 id="assigned-to-me-heading">Assigned to Me</h2></header>
-      {!assignedToMe.length && !error ? <p>No assigned tasks yet.</p> : assignedToMe.map(renderTask)}
+      <div className="eba-project-active-filters"><label>Status<select aria-label="Filter tasks by status" value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="all">All active tasks</option><option value="not_started">Not started</option><option value="in_progress">In progress</option><option value="blocked">Blocked</option><option value="overdue">Overdue</option></select></label><label>Sort by<select aria-label="Sort tasks" value={sortBy} onChange={event=>setSortBy(event.target.value)}><option value="priority">Priority</option><option value="due-date">Nearest due date</option><option value="recent">Recently created</option><option value="oldest">Oldest created</option><option value="alphabetical">Alphabetical</option></select></label></div>
+      {(sortBy === "recent" || sortBy === "oldest") && hasMissingProjectTaskCreationTime(assignedToMe) && <p className="eba-project-sort-notice" role="status">Some creation dates are unavailable. Tasks with dates are sorted chronologically; undated tasks stay in their current order at the end.</p>}
+      {!assignedToMe.length && !error ? <p>No assigned tasks yet.</p> : visibleActive(assignedToMe).map(renderTask)}
     </section>}
     {activeView === "archive" && <section className="eba-project-group eba-project-archive" aria-labelledby="project-archive-heading">
       <header className="eba-project-group__header"><h2 id="project-archive-heading">Completed tasks</h2><span>{visibleArchive.length}</span></header>

@@ -4,6 +4,19 @@ const root=path.resolve(__dirname,'..');
 for(const ext of ['.ts','.tsx'])require.extensions[ext]=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,f);
 function load(file,stubs={}){const filename=path.join(root,file);delete require.cache[filename];const old=Module._load;try{Module._load=function(name,...args){return Object.hasOwn(stubs,name)?stubs[name]:old.call(this,name,...args)};return require(filename)}finally{Module._load=old}}
 const model=require('../src/app/dashboard/calendar/model.ts');
+const overviewEvents=require('../src/app/dashboard/calendar/overview-events.ts');
+test('Overview merges future authorized and owner private events chronologically and excludes ended/cancelled meetings',()=>{
+ const now=Date.parse('2030-11-20T10:00:00Z');
+ const meetings=[
+  {id:'late',title:'Later company meeting',starts_at:'2030-11-20T13:00:00Z',ends_at:'2030-11-20T14:00:00Z',status:'scheduled'},
+  {id:'cancelled',title:'Cancelled meeting',starts_at:'2030-11-20T10:30:00Z',ends_at:'2030-11-20T11:00:00Z',status:'cancelled'},
+  {id:'ended',title:'Ended meeting',starts_at:'2030-11-20T08:00:00Z',ends_at:'2030-11-20T09:00:00Z',status:'scheduled'},
+  {id:'early',title:'Invited meeting',starts_at:'2030-11-20T11:00:00Z',ends_at:'2030-11-20T12:00:00Z',status:'scheduled'},
+ ];
+ const events=overviewEvents.mergeOverviewUpcomingEvents(meetings,[{id:'private',title:'Focus',starts_at:'2030-11-20T12:00:00Z',ends_at:'2030-11-20T12:30:00Z'}],now);
+ assert.deepEqual(events.map(event=>event.id),['early','private','late']);
+ assert.equal(events[1].kind,'private');
+});
 test('Today includes the whole Lagos day, not just future meetings',()=>{
  const range=model.viewRange('today',new Date('2030-11-20T16:00:00+01:00'));
  assert.equal(range.from,'2030-11-19T23:00:00.000Z');assert.equal(range.to,'2030-11-20T23:00:00.000Z');
@@ -67,13 +80,13 @@ test('Notification chime is louder and plays only for new unread IDs after user 
  listeners.get('pointerdown')();await Promise.resolve();render(10);assert.equal(tones.length,4);render(10);render(0);assert.equal(tones.length,4);render(11);assert.equal(tones.length,8);
  }finally{Object.assign(global,globals);if(navigatorDescriptor)Object.defineProperty(global,'navigator',navigatorDescriptor);else delete global.navigator}
 });
-test('Overview renders exactly one meeting, formats the additional count, and labels missing imported Meet links honestly',()=>{
+test('Overview renders upcoming rows, formats remaining today count, and labels missing imported Meet links honestly',()=>{
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
  const {UpcomingMeetings}=load('src/app/dashboard/calendar/upcoming-meetings.tsx',{'next/link':({children})=>React.createElement('a',null,children),'./meet-status':{MeetStatus:()=>null}});
  const meetings=Array.from({length:5},(_,i)=>({...event(),id:String(i),title:'Today meeting '+i,starts_at:'2030-11-20T11:00:00Z',ends_at:'2030-11-20T12:00:00Z',status:'scheduled'}));
  const render=(todayCount,first=meetings[0])=>renderToStaticMarkup(React.createElement(UpcomingMeetings,{initial:{ready:true,meetings: first?[first,...meetings.slice(1)]:[],todayCount},view:'upcoming'}));
- const html=render(3);assert(html.includes('Today meeting 0'));for(let i=1;i<5;i++)assert(!html.includes('Today meeting '+i));assert(html.includes('You have 3 other meetings today.'));
- assert.match(render(2),/You have 2 other meetings today\./);assert.match(render(1),/You have 1 other meeting today\./);assert.doesNotMatch(render(0),/other meetings? today/);
+ const html=render(3);assert(html.includes('Today meeting 0'));assert(html.includes('Today meeting 1'));assert(html.includes('Today meeting 2'));assert(!html.includes('Today meeting 3'));assert.match(html,/You have 3 other meetings today\./);
+ assert.match(render(2),/You have 2 other meetings today\./);assert.doesNotMatch(render(0),/other meetings? today/);
  const unavailable=renderToStaticMarkup(React.createElement(UpcomingMeetings,{initial:{ready:true,meetings:[meetings[0]],todayCount:null,todayCountError:true},view:'upcoming'}));assert.match(unavailable,/Other meetings today could not be counted\./);
  const {isUnendedMeetingToday,otherMeetingsTodayCount}=model;
  const now=new Date('2030-11-20T22:30:00Z');
@@ -96,9 +109,12 @@ test('Audience endpoint denies a company-viewing CEO and saves only the organize
 });
 test('Actual bell renders private game invitation link and mark-read controls',async()=>{
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
- const room='12345678-1234-4234-8234-123456789abc';const query={select(){return this},order(){return this},limit(){return this},overrideTypes:async()=>({data:[{id:50,game_room_id:room,read_at:null,created_at:'2030-11-20T11:00:00Z'}],error:null}),is:async()=>({count:1,error:null})};
- const {NotificationBell}=load('src/app/dashboard/notifications/bell.tsx',{'next/link':({href,children})=>React.createElement('a',{href:typeof href==='string'?href:href.pathname},children),'../../../lib/staff-auth':{createStaffClient:async()=>({from:()=>query,auth:{getUser:async()=>({data:{user:{id:'fixture-user'}}})}})},'../navigation':{DashboardIcon:()=>null},'./controls':{NotificationUpdates:()=>null,MarkRead:({label})=>React.createElement('button',null,label)}});
- const html=renderToStaticMarkup(await NotificationBell({role:'Admin'}));assert.match(html,/game challenge/);assert(html.includes('href="/dashboard/games#game-challenges"'));assert(!html.includes(room));assert.match(html,/Mark read/);assert(!html.includes('New direct message'));
+ const room='12345678-1234-4234-8234-123456789abc';const query={select(){return this},eq(){return this},in(){return this},order(){return this},limit(){return this},is(){return this},overrideTypes:async()=>({data:[{id:50,game_room_id:room,read_at:null,created_at:'2030-11-20T11:00:00Z'}],error:null,count:1})};
+ let stateCalls=0;const react={...React,useState(initial){return [stateCalls++===0?true:initial,()=>{}]}};
+ const {NotificationBell}=load('src/app/dashboard/notifications/bell.tsx',{'react':react,'next/link':({href,children})=>React.createElement('a',{href:typeof href==='string'?href:href.pathname},children),'next/navigation':{useRouter:()=>({push(){},refresh(){}})},'../../../lib/staff-auth':{createStaffClient:async()=>({from:()=>query,auth:{getUser:async()=>({data:{user:{id:'fixture-user'}}})}})},'../navigation':{DashboardIcon:()=>null},'../calendar/notification-join':{NotificationJoin:()=>null},'./controls':{NotificationUpdates:()=>null},'./game-invitation-actions':{GameInvitationActions:()=>null},'./badge':{clearNotificationBadge(){},prepareNotificationBadgeAccount(){},syncNotificationBadge(){}}});
+ const client={from:()=>query};
+ const actor={role:'Admin',user:{id:'fixture-user'},client};
+ const html=renderToStaticMarkup(await NotificationBell({role:'Admin',actor}));assert.match(html,/game challenge/);assert(html.includes(`href="/dashboard/games?room=${room}"`));assert.match(html,/Mark all as read/);assert(!html.includes('New direct message'));
 });
 test('Overview avatar enrichment reads only participants of already authorized meetings',async()=>{
  const server=load('src/app/dashboard/calendar/server.ts',{'server-only':{},'../../../lib/staff-auth':{}});

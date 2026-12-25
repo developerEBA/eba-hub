@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
+import ts from "typescript";
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), "utf8");
@@ -37,6 +39,54 @@ test("Message of the Day uses its own Lagos-day library and persistent per-user 
   assert.match(route, /goodVibesActor/);
   const legacyRoute = read("src", "app", "api", "good-vibes", "entry", "route.ts");
   assert.match(legacyRoute, /rpc\("good_vibes_dashboard_entry"\)/);
+});
+
+test("Message of the Day same-origin gate supports omitted Origin without relaxing account or RPC checks", async () => {
+  const processEnv = {};
+  const compile = (source, stubs) => {
+    const compiledModule = { exports: {} };
+    const code = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, esModuleInterop: true } }).outputText;
+    vm.runInNewContext(code, { module: compiledModule, exports: compiledModule.exports, URL, process: { env: processEnv }, require: name => stubs[name] ?? (() => { throw Error(`Unexpected dependency ${name}`); })() });
+    return compiledModule.exports;
+  };
+  const actorModule = compile(read("src", "app", "api", "good-vibes", "actor.ts"), { "../../../lib/staff-auth": {} });
+  let actor = { client: { rpc: async () => ({ data: { message: "Fixture message", date: "2026-12-23", show: true }, error: null }) } };
+  let rpcCalls = 0;
+  const routeModule = compile(read("src", "app", "api", "message-of-the-day", "entry", "route.ts"), {
+    "next/server": { NextResponse: { json: (body, init) => new Response(JSON.stringify(body), init) } },
+    "../../good-vibes/actor": {
+      goodVibesActor: async () => actor,
+      goodVibesSameOrigin: actorModule.goodVibesSameOrigin,
+    },
+  });
+  actor.client.rpc = async name => {
+    rpcCalls++;
+    assert.equal(name, "message_of_the_day_entry");
+    return { data: { message: "Fixture message", date: "2026-12-23", show: true }, error: null };
+  };
+  const request = headers => new Request("http://localhost:3000/api/message-of-the-day/entry", { method: "POST", headers: { host: "127.0.0.1:3000", ...headers }, body: "{}" });
+  const sameOrigin = await routeModule.POST(request({ referer: "http://127.0.0.1:3000/dashboard" }));
+  assert.equal(sameOrigin.status, 200);
+  assert.equal((await sameOrigin.json()).show, true);
+  assert.equal(rpcCalls, 1);
+  const foreignOrigin = await routeModule.POST(request({ origin: "https://attacker.example", referer: "http://127.0.0.1:3000/dashboard" }));
+  assert.equal(foreignOrigin.status, 403);
+  assert.equal(rpcCalls, 1, "a mismatched Origin must be rejected before account or RPC work");
+  assert.equal(actorModule.goodVibesSameOrigin(request({ origin: "https://attacker.example", "x-forwarded-host": "attacker.example", "x-forwarded-proto": "https" })), false, "client-supplied forwarded headers cannot redefine the expected origin");
+  assert.equal((await routeModule.POST(request({}))).status, 403, "requests without either origin signal stay rejected");
+  actor = null;
+  assert.equal((await routeModule.POST(request({ origin: "http://127.0.0.1:3000" }))).status, 401, "active account validation remains required");
+  actor = { client: { rpc: async () => ({ data: null, error: { message: "fixture" } }) } };
+  assert.equal((await routeModule.POST(request({ origin: "http://127.0.0.1:3000" }))).status, 503, "RPC errors remain unavailable responses");
+  processEnv.EBA_APP_URL = "https://hub.example";
+  assert.equal(actorModule.goodVibesSameOrigin(request({ origin: "https://hub.example", "x-forwarded-host": "attacker.example", "x-forwarded-proto": "http" })), true, "a configured canonical origin is trusted independently of forwarded request headers");
+  assert.equal(actorModule.goodVibesSameOrigin(request({ origin: "https://attacker.example", "x-forwarded-host": "attacker.example" })), false, "forwarded headers cannot replace the configured canonical origin");
+  processEnv.NODE_ENV = "production";
+  processEnv.EBA_APP_URL = "http://127.0.0.1:3000";
+  assert.equal(actorModule.goodVibesSameOrigin(request({ origin: "http://127.0.0.1:3000" })), false, "production rejects an insecure configured origin");
+  processEnv.NODE_ENV = "development";
+  assert.equal(actorModule.goodVibesSameOrigin(request({ origin: "http://127.0.0.1:3000" })), true, "local development allows only the exact loopback origin over HTTP");
+  assert.equal(actorModule.goodVibesSameOrigin(request({ origin: "http://attacker.example" })), false, "the development loopback allowance does not accept external origins");
 });
 
 test("legacy and new daily dashboards share an advancing Lagos marker without resetting rotation", () => {

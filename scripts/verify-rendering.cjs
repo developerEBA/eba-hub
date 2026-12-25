@@ -46,6 +46,20 @@ test('Native scrollbar chrome is hidden globally while dashboard scroll regions 
   assert.doesNotMatch(settingsCss,/scrollbar-width:\s*thin/,'No settings override can restore a visible scrollbar');
 });
 
+test('Clients workspace and directory search stay within the available responsive width',()=>{
+  const css=fs.readFileSync(path.join(root,'src/app/dashboard/dashboard.css'),'utf8');
+  assert.match(css,/\.eba-client-workspace\s*\{[^}]*max-width:\s*none;[^}]*width:\s*100%;[^}]*min-width:\s*0;[^}]*box-sizing:\s*border-box;/s);
+  assert.match(css,/\.eba-client-workspace__roster \.eba-clients__search\s*\{[^}]*width:\s*100%;[^}]*min-width:\s*0;[^}]*box-sizing:\s*border-box;/s);
+  assert.match(css,/\.eba-client-workspace__roster \.eba-clients__search input\s*\{[^}]*width:\s*100%;[^}]*min-width:\s*0;[^}]*max-width:\s*100%;[^}]*box-sizing:\s*border-box;/s);
+  assert.match(css,/\[data-theme="dark"\] \.eba-dashboard \.eba-client-workspace\s*\{[^}]*--client-surface:[^;]+;[^}]*--client-ink:[^;]+;/s);
+});
+
+test('Notification filter mobile rule has valid separate declarations',()=>{
+  const css=fs.readFileSync(path.join(root,'src/app/dashboard/dashboard.css'),'utf8');
+  assert.equal(css.includes('`r`n'),false,'Generated newline markers must not leak into dashboard CSS');
+  assert.match(css,/\.eba-notifications__filters\s*\{\s*display:flex;\s*\}\s*\.eba-notifications__filters button\s*\{[^}]*font-size:\s*\.68rem;/s);
+});
+
 function notificationHarness(){
   const filename=path.join(root,'src/app/dashboard/notifications/controls.tsx');
   const compiled=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;

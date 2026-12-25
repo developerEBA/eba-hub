@@ -7,6 +7,7 @@ export type FocusTask = {
   assigned_by_user_id: string | null;
   assigned_by_name: string | null;
   assigned_by_role: string | null;
+  created_at?: string | null;
   can_update?: boolean;
 };
 export type FocusMeeting = { id: string; title: string; starts_at: string; ends_at: string; status: string };

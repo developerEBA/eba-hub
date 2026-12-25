@@ -22,6 +22,7 @@ export type NotificationView = {
   gameRoomId?: string;
   workflowStatus?: string;
   actionable?: boolean;
+  isMention?: boolean;
   meeting?: { id: string; starts_at: string; ends_at: string; status: "scheduled" | "cancelled"; joining_closed_at?: string | null };
 };
 export type NotificationRole = "CEO" | "Admin" | "HOD" | "Employee";
@@ -126,7 +127,7 @@ export async function notificationViews(client: NotificationClient, role: Notifi
     const invite = item.game_room_id ? invites.get(item.game_room_id) : null;
     const expired = Boolean(invite?.expires_at && Date.parse(invite.expires_at) <= now);
     const workflowStatus = invite ? (expired && invite.status === "pending" ? "expired" : invite.status) : undefined;
-    views.push({ id: item.id, createdAt: item.created_at, readAt: item.read_at, title, href, category: notificationRecordCategory(item, href), ...(meeting ? { meeting } : {}), ...(item.game_room_id ? { gameRoomId:item.game_room_id } : {}), ...(workflowStatus ? { workflowStatus, actionable: workflowStatus === "pending" && !expired } : {}) });
+    views.push({ id: item.id, createdAt: item.created_at, readAt: item.read_at, title, href, category: notificationRecordCategory(item, href), isMention: item.is_mention, ...(meeting ? { meeting } : {}), ...(item.game_room_id ? { gameRoomId:item.game_room_id } : {}), ...(workflowStatus ? { workflowStatus, actionable: workflowStatus === "pending" && !expired } : {}) });
   }
   return views;
 }

@@ -25,7 +25,10 @@
 .cal-selected-day>div { display:grid; gap:.55rem; }
 .cal-selected-day .cal-meeting-wrap { display:flex; align-items:center; gap:.5rem; }
 .cal-selected-day .cal-meeting { grid-template-columns:7rem minmax(0,1fr); align-items:center; }
-.cal-private-dialog { width:min(42rem,calc(100vw - 1rem)); }
+.cal-private-dialog { box-sizing:border-box; width:min(42rem,calc(100vw - 1rem)); max-width:calc(100vw - 1rem); max-height:calc(100dvh - 1rem); overflow:auto; }
+.cal-private-dialog [role="group"] { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:1rem; }
+.cal-private-dialog .cal-dialog__header { align-items:center; }
+.cal-private-dialog .cal-dialog__header > button { display:grid; place-items:center; padding:0; line-height:1; }
 .cal-private-dialog .cal-personal { border:0; padding:0; margin:0; }
 .cal-private-dialog .cal-personal>header { display:none; }
 .cal-private-dialog .cal-personal ul { display:none; }

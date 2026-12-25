@@ -16,6 +16,37 @@ Module._extensions[".tsx"] = (mod, filename) => mod._compile(ts.transpileModule(
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
 }).outputText, filename);
 const routePath = path.join(root, "src/app/dashboard/projects/api/route.ts");
+const { hasMissingProjectTaskCreationTime, sortProjectTasks } = require(path.join(root, "src/app/dashboard/projects/task-scope-model.ts"));
+
+test("Recently created orders tasks by actual created_at timestamps, newest first", () => {
+  const rows = [
+    { title: "Middle", status: "not_started", due_date: null, created_at: "2026-12-02T09:00:00Z" },
+    { title: "Oldest", status: "not_started", due_date: null, created_at: "2026-12-01T09:00:00Z" },
+    { title: "Newest", status: "not_started", due_date: null, created_at: "2026-12-03T09:00:00Z" },
+  ];
+  assert.deepEqual(sortProjectTasks(rows, "recent", "2026-12-04").map(row => row.title), ["Newest", "Middle", "Oldest"]);
+});
+
+test("Oldest created orders tasks by actual created_at timestamps, oldest first", () => {
+  const rows = [
+    { title: "Middle", status: "not_started", due_date: null, created_at: "2026-12-02T09:00:00Z" },
+    { title: "Oldest", status: "not_started", due_date: null, created_at: "2026-12-01T09:00:00Z" },
+    { title: "Newest", status: "not_started", due_date: null, created_at: "2026-12-03T09:00:00Z" },
+  ];
+  assert.deepEqual(sortProjectTasks(rows, "oldest", "2026-12-04").map(row => row.title), ["Oldest", "Middle", "Newest"]);
+});
+
+test("Missing creation timestamps remain stable after dated rows and do not break sorting", () => {
+  const rows = [
+    { title: "Undated Z", status: "not_started", due_date: null, created_at: null },
+    { title: "Newer", status: "not_started", due_date: null, created_at: "2026-12-03T09:00:00Z" },
+    { title: "Undated A", status: "not_started", due_date: null },
+    { title: "Older", status: "not_started", due_date: null, created_at: "2026-12-01T09:00:00Z" },
+  ];
+  assert.deepEqual(sortProjectTasks(rows, "recent", "2026-12-04").map(row => row.title), ["Newer", "Older", "Undated Z", "Undated A"]);
+  assert.deepEqual(sortProjectTasks(rows, "oldest", "2026-12-04").map(row => row.title), ["Older", "Newer", "Undated Z", "Undated A"]);
+  assert.equal(hasMissingProjectTaskCreationTime(rows), true);
+});
 
 function loadRoute(stubs) {
   const original = Module._load;

@@ -1,10 +1,11 @@
 import { notificationCategory } from "./category-model";
 
 export type InboxViewItem = { id: number; createdAt: string; readAt: string | null; title: string; href: string; meeting?: { id: string; starts_at: string; ends_at: string; status: "scheduled" | "cancelled"; joining_closed_at?: string | null } };
-export type NotificationFilter = "all" | "needs-action" | "message" | "approval" | "task" | "meeting" | "game";
-export function matchesNotificationFilter(item: { href: string; category?: string; actionable?: boolean }, filter: NotificationFilter) {
+export type NotificationFilter = "all" | "needs-action" | "message" | "approval" | "task" | "meeting" | "game" | "mentions";
+export function matchesNotificationFilter(item: { href: string; category?: string; actionable?: boolean; isMention?: boolean }, filter: NotificationFilter) {
   if (filter === "all") return true;
   if (filter === "needs-action") return item.actionable === true;
+  if (filter === "mentions") return item.isMention === true;
   return (item.category ?? notificationCategory(item.href)) === filter;
 }
 export function mergeUnreadSnapshot(current: InboxViewItem[], incoming: InboxViewItem[], locallyRead: ReadonlySet<number>, latestUnreadId: number) {

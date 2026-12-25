@@ -29,6 +29,7 @@ export function CalendarClient({
   initial,
   directory,
   initialMeetingId,
+  initialDate,
   canEnd = false,
   canSchedule = true,
   canEditMeetings = true,
@@ -38,6 +39,7 @@ export function CalendarClient({
   initial: CalendarData;
   directory: Directory;
   initialMeetingId?: string;
+  initialDate?: string;
   canEnd?: boolean;
   canSchedule?: boolean;
   canEditMeetings?: boolean;
@@ -47,7 +49,7 @@ export function CalendarClient({
   const router = useRouter();
   const [rangeMode, setRangeMode] = useState<"month" | "week" | "upcoming">("month"),
     [displayMode, setDisplayMode] = useState<"month" | "week" | "agenda">("month"),
-    [selectedDate, setSelectedDate] = useState(() => lagosDate()),
+    [selectedDate, setSelectedDate] = useState(() => initialDate ?? lagosDate()),
     [data, setData] = useState(initial),
     [privateEntries, setPrivateEntries] = useState<PrivateEntry[]>([]),
     [refreshKey, setRefreshKey] = useState(0);
@@ -237,7 +239,7 @@ export function CalendarClient({
           <nav className="cal-layout-tabs" aria-label="Calendar layout">
             <button type="button" aria-pressed={displayMode === "month" && rangeMode !== "upcoming"} onClick={() => { setRangeMode("month"); setDisplayMode("month"); }}>Month</button>
             <button type="button" aria-pressed={displayMode === "week" && rangeMode === "week"} onClick={() => { setRangeMode("week"); setDisplayMode("week"); }}>Week</button>
-            <button type="button" aria-pressed={displayMode === "agenda"} onClick={() => setDisplayMode("agenda")}>Agenda</button>
+            <button type="button" aria-pressed={displayMode === "agenda" && rangeMode !== "upcoming"} onClick={() => {setRangeMode("month");setDisplayMode("agenda");}}>Agenda</button>
             <button type="button" aria-pressed={rangeMode === "upcoming"} onClick={() => {setRangeMode("upcoming");setDisplayMode("agenda");}}>Upcoming</button>
           </nav>
           <button className="cal-refresh cal-refresh--icon" type="button" aria-label="Refresh calendar" title="Refresh calendar" onClick={() => {

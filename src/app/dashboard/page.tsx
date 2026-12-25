@@ -142,8 +142,16 @@ async function ProtectedOverview() {
       </section>
       <div className="eba-overview__grid">
         <OverviewCard title="Approvals" action={<Link href="/dashboard/approvals">View all</Link>}>{approvals.error ? <p>Requests could not be loaded.</p> : !approvals.data.length ? <p>No requests awaiting review.</p> : <ul className="eba-overview__records">{approvals.data.map((request) => <li key={request.id}><Link href={{pathname:"/dashboard/approvals",query:{request:request.id}}}>{request.title}<span className="eba-overview__approval-meta"><OverviewApprovalStatus status="pending" />{request.department}</span></Link></li>)}</ul>}</OverviewCard>
+        <OverviewRecognition
+          awards={recognition.awards}
+          profiles={recognition.profiles}
+          unavailable={recognition.unavailable}
+          action={<Link href="/dashboard/insights">See all</Link>}
+        />
+        <GamesOverview />
         <OverviewCard
           title="Submitted department plans"
+          className="overview-plans-card"
           action={<Link href="/dashboard/projects">View plans</Link>}
         >
           {plans.error ? (
@@ -175,13 +183,6 @@ async function ProtectedOverview() {
             </>
           )}
         </OverviewCard>
-        <GamesOverview />
-        <OverviewRecognition
-          awards={recognition.awards}
-          profiles={recognition.profiles}
-          unavailable={recognition.unavailable}
-          action={<Link href="/dashboard/insights">See all</Link>}
-        />
       </div>
     </DashboardShell>
   );
@@ -227,7 +228,7 @@ async function EmployeeOverview({
   const metrics = [
     { label: "Assigned Tasks", value: taskError ? "—" : tasks.length, description: metricDescription, icon: metricIcons.tasks, href: "/dashboard/projects" },
     { label: "Unread Messages", value: unread.error ? "—" : unreadRows.reduce((total, row) => total + Number(row.unread_count), 0), description: unread.error ? "Unread count unavailable." : "Conversations you can access.", icon: metricIcons.messages, href: "/dashboard/connect" },
-    { label: "Completed", value: taskError ? "—" : tasks.filter((task) => task.status === "completed").length, description: taskError ? "Project summary unavailable." : "Marked complete by you.", icon: metricIcons.tasks, href: "/dashboard/projects" },
+    { label: "Completed", value: taskError ? "—" : tasks.filter((task) => task.status === "completed").length, description: taskError ? "Project summary unavailable." : "Marked complete by you.", icon: metricIcons.tasks, href: "/dashboard/projects?tab=archive&archiveScope=assigned-to-me" },
     { label: "Approvals", value: requestResult.error ? "—" : requestResult.count ?? 0, description: requestResult.error ? "Request summary unavailable." : "Your submitted requests and saved decisions.", icon: metricIcons.approvals, href: "/dashboard/approvals" },
   ];
 
@@ -326,7 +327,7 @@ async function HodOverview({
           <UpcomingMeetings initial={meetings} view="upcoming" />
         </OverviewCard>
       </section>
-      <div className="eba-overview__grid eba-overview__grid--hod">
+      <div className="eba-overview__grid">
         <OverviewCard title="Announcements" action={<Link href="/dashboard/announcements">View all</Link>}>
           <AnnouncementHistoryPreview entries={announcements} error={Boolean(announcementResult.error)} />
         </OverviewCard>
