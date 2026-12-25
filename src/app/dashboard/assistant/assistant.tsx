@@ -54,7 +54,7 @@ const employeeNavigationHelp: Partial<Record<DashboardSection, string>> = {
   settings: "Manage your own profile and account details.",
 };
 
-export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }: { role: "CEO" | "Admin" | "HOD" | "Employee"; userId?: string; employeeCalendarAvailable?: boolean }) {
+export function EbaAssistant({ role, userId, section, employeeCalendarAvailable = false }: { role: "CEO" | "Admin" | "HOD" | "Employee"; userId?: string; section: DashboardSection; employeeCalendarAvailable?: boolean }) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<Kind>("welcome");
   const [loading, setLoading] = useState(false);
@@ -71,6 +71,7 @@ export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }
   const closeButton = useRef<HTMLButtonElement>(null);
   const generation = useRef(0);
   const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
+  const preferredPosition = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean; next?: { x: number; y: number }; frame?: number } | null>(null);
   const dragged = useRef(false);
   const positionKey = userId ? `eba-assistant-position:${userId}` : null;
@@ -86,10 +87,12 @@ export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }
     const maxY = Math.max(0, viewportHeight - height);
     const minY = Math.min(5, maxY);
     const safe = { x: Math.min(maxX, Math.max(0, x)), y: Math.min(maxY, Math.max(minY, y)) };
-    const blockers = [...document.querySelectorAll<HTMLElement>(
-      "[data-section=connect] .eba-connect__compose-box, input:not([type=hidden]), textarea, select, [contenteditable=true], button:focus, a:focus, [tabindex]:focus",
-    )].filter((element) => {
-      if (element === node || !element.isConnected) return false;
+    const blockers = [
+      ...(section === "connect"
+        ? document.querySelectorAll<HTMLElement>("[data-section=connect] .eba-connect__compose-box")
+        : []),
+      ...document.querySelectorAll<HTMLElement>(".eba-install"),
+    ].filter((element) => {
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
       return style.display !== "none" && style.visibility !== "hidden" && rect.width > 0 && rect.height > 0;
@@ -115,9 +118,10 @@ export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }
       overlapCount(a) - overlapCount(b) ||
       Math.hypot(a.x - safe.x, a.y - safe.y) - Math.hypot(b.x - safe.x, b.y - safe.y),
     )[0] ?? safe;
-  }, []);
+  }, [section]);
   const savePosition = useCallback((next: { x: number; y: number }) => {
     const safe = clampPosition(next.x, next.y);
+    preferredPosition.current = safe;
     setPosition(safe);
     if (positionKey) {
       try { localStorage.setItem(positionKey, JSON.stringify(safe)); } catch { /* Storage may be disabled. */ }
@@ -128,8 +132,16 @@ export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }
     const width = node?.offsetWidth ?? 104;
     const height = node?.offsetHeight ?? 104;
     const viewport = window.visualViewport;
-    savePosition({ x: Math.max(0, (viewport?.width ?? window.innerWidth) - width - 18), y: Math.max(0, (viewport?.height ?? window.innerHeight) - height - 18) });
-  }, [savePosition]);
+    const preferred = {
+      x: Math.max(0, (viewport?.width ?? window.innerWidth) - width - 18),
+      y: Math.max(0, (viewport?.height ?? window.innerHeight) - height - 18),
+    };
+    preferredPosition.current = preferred;
+    setPosition(clampPosition(preferred.x, preferred.y));
+    if (positionKey) {
+      try { localStorage.setItem(positionKey, JSON.stringify(preferred)); } catch { /* Storage may be disabled. */ }
+    }
+  }, [clampPosition, positionKey]);
 
   useEffect(() => {
     const node = launcher.current;
@@ -143,37 +155,28 @@ export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }
       }
     } catch { /* Start at the CSS default if storage is unavailable. */ }
     const rect = node.getBoundingClientRect();
-    const safe = clampPosition(stored?.x ?? rect.left, stored?.y ?? rect.top);
+    const preferred = stored ?? preferredPosition.current ?? { x: rect.left, y: rect.top };
+    preferredPosition.current = preferred;
+    const safe = clampPosition(preferred.x, preferred.y);
     setPosition(safe);
-    if (stored) {
-      if (positionKey) {
-        try { localStorage.setItem(positionKey, JSON.stringify(safe)); } catch { /* Storage may be disabled. */ }
-      }
-    }
     const reconcile = () => {
       setPosition((current) => {
         const rect = node.getBoundingClientRect();
-        const base = current ?? { x: rect.left, y: rect.top };
+        const base = preferredPosition.current ?? current ?? { x: rect.left, y: rect.top };
         const next = clampPosition(base.x, base.y);
-        if (Math.abs(next.x - base.x) < 0.5 && Math.abs(next.y - base.y) < 0.5) return current;
-        if (positionKey) {
-          try { localStorage.setItem(positionKey, JSON.stringify(next)); } catch { /* Storage may be disabled. */ }
-        }
+        if (current && Math.abs(next.x - current.x) < 0.5 && Math.abs(next.y - current.y) < 0.5) return current;
         return next;
       });
     };
-    const content = document.querySelector<HTMLElement>(".eba-dashboard__main");
-    const observer = content ? new MutationObserver(reconcile) : null;
-    if (observer && content) observer.observe(content, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "hidden", "style"] });
+    const observer = new MutationObserver(reconcile);
+    observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", reconcile);
     window.addEventListener("orientationchange", reconcile);
-    document.addEventListener("focusin", reconcile);
     window.visualViewport?.addEventListener("resize", reconcile);
     return () => {
       observer?.disconnect();
       window.removeEventListener("resize", reconcile);
       window.removeEventListener("orientationchange", reconcile);
-      document.removeEventListener("focusin", reconcile);
       window.visualViewport?.removeEventListener("resize", reconcile);
     };
   }, [clampPosition, positionKey]);
@@ -303,6 +306,7 @@ export function EbaAssistant({ role, userId, employeeCalendarAvailable = false }
           ref={launcher}
           type="button"
           className="eba-assistant-launcher"
+          data-section={section}
           aria-label="EBA Assistant"
           aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+Home"
           title="Drag to move · Alt + arrow keys to reposition · Alt + Home to reset"

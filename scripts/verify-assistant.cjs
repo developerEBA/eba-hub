@@ -10,7 +10,7 @@ const read = (...parts) => fs.readFileSync(path.join(root, ...parts), "utf8");
 test("same floating read-only helper is mounted in the shared shell for every role", () => {
   const shell = read("src", "app", "dashboard", "dashboard-shell.tsx");
   const ui = read("src", "app", "dashboard", "assistant", "assistant.tsx");
-  assert.match(shell, /<EbaAssistant role=\{role\} userId=\{userId\} employeeCalendarAvailable=\{employeeCalendarAvailable\}\/\>/);
+  assert.match(shell, /<EbaAssistant role=\{role\} userId=\{userId\} section=\{section\} employeeCalendarAvailable=\{employeeCalendarAvailable\}\/\>/);
   assert.match(shell, /<AnnouncementPrompt\s*\/>/);
   assert.match(ui, /aria-label="EBA Assistant"/);
   assert.match(ui, /data-announcement-block/);
@@ -20,14 +20,21 @@ test("same floating read-only helper is mounted in the shared shell for every ro
   assert.match(ui, /Quick workspace guidance · read-only/);
   assert.match(ui, /role: "CEO" \| "Admin" \| "HOD" \| "Employee"/);
   assert.match(ui, /className="eba-assistant-launcher"/);
+  assert.match(ui, /data-section=\{section\}/);
+  assert.match(ui, /preferredPosition = useRef/);
+  assert.match(ui, /preferredPosition\.current = preferred/);
   assert.match(ui, /eba-assistant-robot\.webp/);
   assert.match(ui, /eba-assistant-position:\$\{userId/);
   assert.match(ui, /setPointerCapture/);
   assert.match(ui, /requestAnimationFrame/);
   assert.match(ui, /data-dragging/);
   assert.match(ui, /positionKey = userId \? `eba-assistant-position:\$\{userId\}` : null/);
+  assert.match(ui, /section === "connect"[\s\S]*?\.eba-connect__compose-box/);
   assert.match(ui, /new MutationObserver\(reconcile\)/);
-  assert.match(ui, /document\.addEventListener\("focusin", reconcile\)/);
+  assert.match(ui, /querySelectorAll<HTMLElement>\("\.eba-install"\)/);
+  assert.match(ui, /next\.x - current\.x/);
+  assert.match(ui, /window\.addEventListener\("resize", reconcile\)/);
+  assert.match(ui, /window\.visualViewport\?\.addEventListener\("resize", reconcile\)/);
   assert.match(ui, /dragged\.current = false/);
   assert.match(ui, /onPointerMove=/);
   assert.match(ui, /aria-keyshortcuts=/);
@@ -36,6 +43,9 @@ test("same floating read-only helper is mounted in the shared shell for every ro
   const styles = read("src", "app", "dashboard", "dashboard.css");
   assert.match(styles, /\.eba-assistant-launcher\s*\{[^}]*touch-action:\s*none/s);
   assert.match(styles, /\.eba-assistant-launcher\[data-dragging="true"\]\s*\{\s*animation:\s*none/s);
+  assert.doesNotMatch(styles, /\[data-section="connect"\][^{}]*\.eba-assistant-launcher\s*\{[^}]*display:\s*none/s);
+  assert.doesNotMatch(styles, /(?:connect[^{}]*\s)?\.eba-assistant-launcher\s*\{[^}]*opacity:\s*0;\s*pointer-events:\s*none/s);
+  assert.match(styles, /\.eba-assistant-launcher\[data-section="connect"\]\s*\{[^}]*z-index:\s*4/s);
 });
 
 test("data endpoint checks active dashboard access and returns minimal uncached results", () => {

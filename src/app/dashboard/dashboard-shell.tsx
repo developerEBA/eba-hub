@@ -96,6 +96,6 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
     {userId&&<AutomaticNotificationSetup userId={userId} publicKey={process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY??""} setupAvailable={Boolean(process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY&&process.env.WEB_PUSH_VAPID_PUBLIC_KEY===process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY&&process.env.WEB_PUSH_VAPID_PRIVATE_KEY&&process.env.WEB_PUSH_VAPID_SUBJECT)}/>}
     {userId&&<PwaInstallExperience userId={userId} settings={section==="settings"}/>}
     {userId&&<MessageOfTheDayEntry userId={userId}/>}
-    <EbaAssistant role={role} userId={userId} employeeCalendarAvailable={employeeCalendarAvailable}/>
+    <EbaAssistant role={role} userId={userId} section={section} employeeCalendarAvailable={employeeCalendarAvailable}/>
   </>;
 }

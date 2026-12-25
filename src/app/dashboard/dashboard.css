@@ -4205,7 +4205,6 @@ button.eba-connect__person:hover { text-decoration: underline; }
 [data-theme="dark"] .eba-connect__messages li[data-own="false"] > .eba-connect__bubble { background:var(--eba-theme-panel);color:var(--eba-theme-text); }
 [data-theme="dark"] .eba-connect__messages li[data-own="true"] > .eba-connect__bubble { background:#176447;color:white; }
 [data-theme="dark"] .eba-theme-toggle { color:var(--eba-theme-accent);background:var(--eba-theme-page); }
-[data-section="connect"] .eba-assistant-launcher { display:none!important; }
 .eba-connect__send-state { display:flex;justify-content:flex-end;align-items:center;gap:.5rem;margin:0;padding:.2rem .6rem;color:#146C43;font-size:.75rem; }
 .eba-connect__send-state[role="alert"] { color:#9a3333; }
 .eba-connect__send-state button { border:0;background:none;text-decoration:underline;color:inherit;cursor:pointer; }
@@ -4218,7 +4217,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-connect__bubble-avatar:empty { display:none; }
 @media (prefers-reduced-motion:no-preference) { body, .eba-dashboard__main, .eba-dashboard__main * { transition:background-color 600ms ease,color 600ms ease,border-color 600ms ease,box-shadow 600ms ease; } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition-duration:0.01ms!important;scroll-behavior:auto!important; } }
-@media (max-width:48rem) { [data-section="connect"] .eba-assistant-launcher { display:none; } .eba-connect__chat-header { position:sticky;top:0;z-index:3;background:#f5f7f5;padding:.5rem 0; } [data-theme="dark"] .eba-connect__chat-header { background:var(--eba-theme-panel); } .eba-connect__history { max-height:calc(100dvh - 14rem); } }
+@media (max-width:48rem) { .eba-connect__chat-header { position:sticky;top:0;z-index:3;background:#f5f7f5;padding:.5rem 0; } [data-theme="dark"] .eba-connect__chat-header { background:var(--eba-theme-panel); } .eba-connect__history { max-height:calc(100dvh - 14rem); } }
 
 [data-theme="dark"] .eba-dashboard {
   --eba-text-primary: var(--eba-theme-text);
@@ -5499,7 +5498,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
 [data-section="connect"] .eba-connect__composer > div > button,
 [data-section="connect"] .eba-connect__icon-button { flex:none; min-width:2.25rem; min-height:2.25rem; padding:.35rem; }
 [data-section="connect"] .eba-connect__composer textarea { min-width:0; }
-[data-section="connect"] .eba-assistant-launcher { z-index:4; }
+.eba-assistant-launcher[data-section="connect"] { z-index:4; }
 @media(max-width:48rem) {
   [data-section="connect"] .eba-dashboard__main { min-height:0; padding-bottom:0!important; }
   [data-section="connect"] .eba-connect { height:100%; min-height:0; }
@@ -5507,7 +5506,6 @@ button.eba-connect__person:hover { text-decoration: underline; }
   [data-section="connect"] .eba-connect__chat { width:100%; height:100%; padding-bottom:env(safe-area-inset-bottom); }
   [data-section="connect"] .eba-connect__history { min-height:0; max-height:none; }
   [data-section="connect"] .eba-connect__compose-box { position:sticky; bottom:0; padding-bottom:max(.35rem,env(safe-area-inset-bottom)); }
-  [data-section="connect"] .eba-assistant-launcher { display:none!important; }
 }
 [data-theme="dark"] [data-section="connect"] .eba-connect__chat { color:var(--eba-theme-text); }
 [data-theme="dark"] [data-section="connect"] .eba-connect__chat-header { background:transparent; }
@@ -5520,10 +5518,8 @@ button.eba-connect__person:hover { text-decoration: underline; }
 [data-section="connect"] .eba-connect__identity strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 [data-section="connect"] .eba-connect__header-info > p { margin:0; font-size:.75rem; line-height:1.25; }
 [data-section="connect"] .eba-connect__members { flex:0 0 auto; margin-inline-start:auto; }
-[data-section="connect"] .eba-assistant-launcher { display:grid!important; z-index:70; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; animation:none; }
+.eba-assistant-launcher[data-section="connect"] { z-index:4; touch-action:none; user-select:none; -webkit-user-select:none; cursor:grab; }
 [data-section="connect"] .eba-assistant-launcher:active { cursor:grabbing; }
-/* The launcher remains draggable, while focused composer controls always win hit testing. */
-[data-section="connect"]:has(.eba-connect__compose-box :focus-within) .eba-assistant-launcher { opacity:0; pointer-events:none; }
 .eba-assistant-launcher__label { right:0; top:auto; bottom:calc(100% + 8px); transform:translateY(4px); }
 .eba-assistant-launcher__label::after { right:14px; top:auto; bottom:-4px; transform:rotate(45deg); }
 .eba-assistant-launcher:hover .eba-assistant-launcher__label,
@@ -6018,7 +6014,6 @@ button.eba-connect__person:hover { text-decoration: underline; }
   [data-section="connect"] .eba-connect__compose-row .eba-connect__composer button[type="submit"] { width:2.25rem; height:2.25rem; min-width:2.25rem; min-height:2.25rem; padding:.48rem; }
   [data-section="connect"] .eba-connect__compose-row .eba-connect__composer button[type="submit"] { inset-inline-end:.17rem; }
   [data-section="connect"] .eba-connect__composer textarea { font-size:.9rem; }
-  [data-section="connect"] .eba-assistant-launcher { inset-block-end:6.25rem!important; }
   [data-section="connect"] .eba-assistant-launcher__label { display:none; }
   .eba-projects-heading { flex-wrap:nowrap; }
   .eba-projects-heading h1 { font-size:1.35rem; }
@@ -6109,7 +6104,6 @@ button.eba-connect__person:hover { text-decoration: underline; }
   [data-section="connect"] .eba-connect__compose-row .eba-connect__picker > .eba-connect__icon-button,
   [data-section="connect"] .eba-connect__compose-row > .eba-connect__icon-button,
   [data-section="connect"] .eba-connect__compose-row .eba-connect__composer button[type="submit"] { width:2.5rem; height:2.5rem; min-width:2.5rem; min-height:2.5rem; }
-  body:has(.eba-connect__composer textarea:focus) .eba-assistant-launcher { opacity:0; pointer-events:none; }
   body:has(.eba-connect) .eba-assistant-launcher__label { display:none; }
 }
 @media (max-width:23rem) {
