@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireOverviewAccess } from "../access";
 import { isConversationId } from "./model";
 import { audioTypes, isSticker, maxAudioBytes } from "./media";
+import { connectVoiceMimeTypes, validateUploadContent } from "../../../lib/upload-validation.mjs";
 
 export async function openDirectMessage(_previous: string | null, form: FormData) {
   const { client } = await requireOverviewAccess();
@@ -33,7 +34,7 @@ export async function sendConnectMessage(_previous: string | null, form: FormDat
   if (kind === "voice") {
     const audio = form.get("audio");
     const mime = audio instanceof File ? audio.type.split(";")[0] : "";
-    if (!(audio instanceof File) || !audioTypes.includes(mime) || !audio.size || audio.size > maxAudioBytes) {
+    if (!(audio instanceof File) || !audioTypes.includes(mime) || !(await validateUploadContent(audio, connectVoiceMimeTypes, maxAudioBytes))) {
       return "This recording is unsupported or too large. Try a shorter voice note.";
     }
     audioPath = conversation.toLowerCase() + "/" + user.id + "/" + crypto.randomUUID();

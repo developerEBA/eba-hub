@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
 
   distDir: process.env.EBA_NEXT_DIST_DIR || ".next",
+  experimental: {
+    serverActions: { bodySizeLimit: "11mb" },
+  },
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,

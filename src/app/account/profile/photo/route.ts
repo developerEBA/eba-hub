@@ -1,4 +1,5 @@
 import { accountActor, accountHeaders, profileAdmin, profilePhotoPath, validDisplayName } from "../../../../lib/account-profile/server";
+import { readBoundedFormData } from "../../../../lib/upload-validation.mjs";
 import { trustedOrigin } from "../../../../lib/staff-access/server";
 
 const maxPhotoBytes = 2 * 1024 * 1024;
@@ -14,9 +15,10 @@ export async function POST(request: Request) {
   if (!trustedOrigin(request)) return Response.json({ error: "Request origin denied." }, { status: 403, headers: accountHeaders });
   const actor = await accountActor();
   if (!actor) return Response.json({ error: "An active company account is required." }, { status: 403, headers: accountHeaders });
-  if (Number(request.headers.get("content-length")) > maxPhotoBytes + 16000) return Response.json({ error: "Photo must be 2 MB or smaller." }, { status: 413, headers: accountHeaders });
+  const parsed = await readBoundedFormData(request, maxPhotoBytes + 16 * 1024);
+  if (!parsed.ok) return Response.json({ error: parsed.reason === "too_large" ? "Photo must be 2 MB or smaller." : "Choose a valid photo." }, { status: parsed.reason === "too_large" ? 413 : 400, headers: accountHeaders });
   try {
-    const form = await request.formData(), file = form.get("photo");
+    const form = parsed.form, file = form.get("photo");
     if (!(file instanceof File) || !file.size || file.size > maxPhotoBytes) throw new Error("Choose an image up to 2 MB.");
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!matchesImageSignature(bytes, file.type)) throw new Error("Use a valid JPG, PNG, or WebP image.");

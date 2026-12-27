@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireDashboardAccess, requireOverviewAccess } from "../access";
 import { clientDirectoryPath, clientLimits, isClientId } from "./directory";
+import { clientAssetMimeTypes, validateUploadContent } from "../../../lib/upload-validation.mjs";
 
 function field(form: FormData, key: string) {
   const value = form.get(key);
@@ -87,9 +88,8 @@ export async function uploadClientAsset(clientId: string, _previous: string | nu
   const { client, user } = await requireOverviewAccess();
   if (!isClientId(clientId)) return "Client unavailable.";
   const file = form.get("file"), assetType = form.get("asset_type");
-  const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/webp"];
   const allowedAssetTypes = ["logo", "background", "brand_guide", "brand_asset", "media_kit", "portfolio", "reference"];
-  if (!(file instanceof File) || !file.size || file.size > 10_000_000 || !allowedTypes.includes(file.type)) return "Choose a PDF or image up to 10 MB.";
+  if (!(file instanceof File) || !(await validateUploadContent(file, clientAssetMimeTypes, 10_000_000))) return "Choose a valid PDF or image up to 10 MB.";
   if (typeof assetType !== "string" || !allowedAssetTypes.includes(assetType)) return "Choose an asset type.";
   const id = crypto.randomUUID();
   const path = `${clientId}/${id}`;

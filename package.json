@@ -4,10 +4,12 @@
   "private": true,
   "scripts": {
     "test:staff-access": "node --test scripts/verify-staff-access.cjs",
+    "test:security-hardening": "node --test scripts/verify-security-hardening.mjs",
     "test:hod-dashboard": "node --test scripts/verify-hod-dashboard.mjs",
     "test:employee-dashboard": "node --test scripts/verify-employee-dashboard.mjs",
     "test:employee-projects": "node --test scripts/verify-employee-projects.mjs",
     "test:employee-requests": "node --test scripts/verify-employee-requests.mjs",
+    "test:approval-attachments": "node --test scripts/verify-approval-attachment-content.mjs",
     "test:employee-modules": "node --test scripts/verify-employee-modules.cjs",
     "test:employee-task-progress": "node --test scripts/verify-employee-task-progress.mjs",
     "test:task-assignment-completion": "node --test scripts/verify-task-assignment-completion-updates.mjs",

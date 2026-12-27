@@ -9,6 +9,7 @@ const migration=read("supabase","migrations","20261217000200_employee_approval_r
 const api=read("src","app","dashboard","requests","api","route.ts");
 const page=read("src","app","dashboard","requests","page.tsx");
 const attachment=read("src","app","dashboard","requests","attachments","[id]","route.ts");
+const attachmentValidation=read("src","app","dashboard","approvals","attachment-validation.ts");
 const form=read("src","app","dashboard","requests","request-form.tsx");
 
 test("Employee request data is session-bound and limited by current assignment",()=>{
@@ -29,7 +30,11 @@ test("Cross-employee reads and private attachments require own request ownership
 });
 test("Leave documents, allowed file formats, and duplicate retry token are enforced",()=>{
  assert.match(api,/type === "leave" && !files\.length/);
- assert.match(api,/maxFileBytes = 10 \* 1024 \* 1024/);
+ assert.match(attachmentValidation,/maxFileBytes = 10 \* 1024 \* 1024/);
+ assert.match(api,/validateApprovalAttachments\(files\)/);
+ assert.ok(api.indexOf("validateApprovalAttachments(files)") < api.indexOf("persistApprovalSubmission({"));
+ assert.match(api,/files:\s*validatedFiles/);
+ assert.match(api,/contentType:\s*file\.type/);
  assert.match(api,/requester_id:\s*user\.id/);
  assert.match(api,/eq\("id", id\)\.eq\("requester_id", user\.id\)/);
  assert.match(api,/if \(prior\.data\)[\s\S]*?replayed: true/);
