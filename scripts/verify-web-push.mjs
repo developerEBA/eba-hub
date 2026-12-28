@@ -256,7 +256,10 @@ test("PWA install onboarding survives browser storage, captures the native event
   assert.match(files.install,/__ebaHubInstallPrompt/);
   assert.match(files.install,/eba-pwa-install-snoozed-until/);
   assert.match(files.install,/eba-pwa-install-snoozed-session/);
-  assert.match(files.install,/14\s*\*\s*24\s*\*\s*60\s*\*\s*60\s*\*\s*1000/);
+  assert.match(files.install,/24\s*\*\s*60\s*\*\s*60\s*\*\s*1000/);
+  assert.match(files.install,/eba-pwa-install-snoozed-until:v2/);
+  assert.match(files.install,/eba-pwa-install-snoozed-session:v2/);
+  assert.match(files.install,/if \(!visible\)[\s\S]*?eba-install__compact[\s\S]*?setVisible\(true\); void install\(\)/);
   assert.doesNotMatch(files.install,/eba-pwa-installed|count\s*>=\s*3/);
   assert.match(files.install,/display-mode:\s*standalone/);
   assert.match(files.install,/settings\s*\?/);

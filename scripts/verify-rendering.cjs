@@ -64,7 +64,7 @@ test('Setup and daily greeting cards stay in the Overview flow instead of coveri
   const shell=fs.readFileSync(path.join(root,'src/app/dashboard/dashboard-shell.tsx'),'utf8');
   const install=fs.readFileSync(path.join(root,'src/app/dashboard/pwa-install.tsx'),'utf8');
   const notifications=fs.readFileSync(path.join(root,'src/app/dashboard/settings/desktop-notifications.tsx'),'utf8');
-  const css=fs.readFileSync(path.join(root,'src/app/dashboard/dashboard.css'),'utf8');
+  const css=fs.readFileSync(path.join(root,'src/app/dashboard/dashboard.css'),'utf8')+'\n'+fs.readFileSync(path.join(root,'src/app/globals.css'),'utf8');
   assert.match(shell,/const offerSetup = section === "overview"/);
   assert.match(shell,/PwaInstallExperience userId=\{userId\} settings=\{section==="settings"\} offer=\{offerSetup\}/);
   assert.match(shell,/AutomaticNotificationSetup[^\n]*offer=\{offerSetup\}/);
@@ -73,7 +73,7 @@ test('Setup and daily greeting cards stay in the Overview flow instead of coveri
   assert.match(install,/if \(!offer && !settings\) return null/);
   assert.match(notifications,/await reconcileDeviceSubscription\(userId,publicKey\);[\s\S]*?if\(!offer\)return null/);
   assert.match(css,/\.eba-dashboard__onboarding:empty\s*\{\s*display:none/);
-  for(const selector of ['.eba-install','.eba-install__notice','.eba-good-vibes','.eba-push-onboarding']){
+  for(const selector of ['.eba-install','.eba-install__notice','.eba-install__compact','.eba-good-vibes','.eba-push-onboarding']){
     const rule=css.match(new RegExp('\\'+selector+'\\s*\\{([^}]+)\\}'))?.[1];
     assert.ok(rule,'Missing card style: '+selector);
     assert.doesNotMatch(rule,/position\s*:\s*fixed|position\s*:\s*absolute/,'An onboarding card may not cover working controls');
@@ -164,4 +164,14 @@ test('Access revocation refreshes immediately, closes the stream and cancels que
   h.source.emit('changed');h.source.emitError();h.source.emitRevoked();
   assert.equal(h.refreshes,1);assert.equal(h.source.closed,true);assert.equal(h.timers,0);
   h.tick(25000);h.focus();h.push();h.tick(150);assert.equal(h.refreshes,1);h.unmount();
+});
+
+test('Web entry pages offer install before authentication without covering controls',()=>{
+  const home=fs.readFileSync(path.join(root,'src/app/page.tsx'),'utf8');
+  const login=fs.readFileSync(path.join(root,'src/app/sign-in/page.tsx'),'utf8');
+  for(const page of [home,login])assert.match(page,/<div className="eba-web-install"><PwaInstallExperience userId="public" \/><\/div>/);
+  assert.match(login,/<StaffSignInForm \/>[\s\S]*?<PwaInstallExperience/);
+  const globals=fs.readFileSync(path.join(root,'src/app/globals.css'),'utf8');
+  assert.match(globals,/\.eba-web-install:empty\s*\{\s*display:none/);
+  assert.doesNotMatch(globals.match(/\.eba-web-install \s*\{([^}]+)\}/)?.[1]??'',/position\s*:\s*(?:fixed|absolute)/);
 });

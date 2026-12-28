@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PwaInstallExperience } from "./dashboard/pwa-install";
 import Link from "next/link";
 import { EbaAnimatedText, EbaWordmark } from "./eba-wordmark";
 
@@ -23,6 +24,7 @@ export default function Home() {
             </svg>
           </Link>
         </nav>
+        <div className="eba-web-install"><PwaInstallExperience userId="public" /></div>
       </div>
 
       <footer className="eba-home__footer">

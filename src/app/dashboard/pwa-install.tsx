@@ -5,9 +5,10 @@ import Image from "next/image";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }> };
 type PwaWindow = Window & { __ebaHubInstallPrompt?: InstallPromptEvent };
-const snoozeKey = "eba-pwa-install-snoozed-until";
-const sessionSnoozeKey = "eba-pwa-install-snoozed-session";
-const snoozeDuration = 14 * 24 * 60 * 60 * 1000;
+// A fresh prompt revision restores the offer for browsers hidden by the old 14-day snooze.
+const snoozeKey = "eba-pwa-install-snoozed-until:v2";
+const sessionSnoozeKey = "eba-pwa-install-snoozed-session:v2";
+const snoozeDuration = 24 * 60 * 60 * 1000;
 
 function isInstalled() {
   return (typeof window.matchMedia === "function" && window.matchMedia("(display-mode: standalone)").matches)
@@ -125,12 +126,14 @@ export function PwaInstallExperience({ userId, settings = false, offer = true }:
     <button type="button" className="eba-install-settings__button" onClick={() => void install()}>{promptEvent ? "Install EBA Hub" : showInstructions ? "Show install option" : "Install EBA Hub"}</button>
   </section>;
 
-  if (!visible) return notice ? <p className="eba-install__notice" role="status">{notice}</p> : null;
+  if (!visible) return notice ? <p className="eba-install__notice" role="status">{notice}</p> : <div className="eba-install__compact">
+    <button type="button" onClick={() => { setVisible(true); void install(); }}>Install EBA Hub</button>
+  </div>;
   return <aside className="eba-install" aria-labelledby="eba-install-title" aria-describedby="eba-install-description">
     <button className="eba-install__close" type="button" aria-label="Maybe later" onClick={maybeLater}>×</button>
     <Image src="/eba-hub-icon-192-20261219.png" width={42} height={42} alt="" />
     <div className="eba-install__copy"><h2 id="eba-install-title">Install EBA Hub</h2>
-      <p id="eba-install-description">Keep your workspace one tap away.</p>
+      <p id="eba-install-description">Add the app to your home screen for one-tap access.</p>
       {showInstructions && <p className="eba-install__instructions" role="status">{platformInstructions()}</p>}
     </div>
     <div className="eba-install__actions">
