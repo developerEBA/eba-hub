@@ -24,7 +24,7 @@ function platformInstructions() {
   return "Open your browser menu and choose Install this site as an app or Add to Home Screen.";
 }
 
-export function PwaInstallExperience({ userId, settings = false }: { userId: string; settings?: boolean }) {
+export function PwaInstallExperience({ userId, settings = false, offer = true }: { userId: string; settings?: boolean; offer?: boolean }) {
   const [visible, setVisible] = useState(false);
   const [ready, setReady] = useState(false);
   const [installed, setInstalled] = useState(false);
@@ -48,7 +48,7 @@ export function PwaInstallExperience({ userId, settings = false }: { userId: str
     }
 
     const canShowPrompt = () => {
-      if (!active || settings || isInstalled()) return;
+      if (!active || !offer || settings || isInstalled()) return;
       let snoozedUntil = 0;
       try { if (sessionStorage.getItem(sessionSnoozeKey) === "true") return; } catch { /* Session storage can be unavailable in private browsing. */ }
       try { snoozedUntil = Number(localStorage.getItem(snoozeKey) ?? 0); } catch { /* Persistent storage can be unavailable in private browsing. */ }
@@ -84,7 +84,7 @@ export function PwaInstallExperience({ userId, settings = false }: { userId: str
       window.removeEventListener("appinstalled", onAppInstalled);
       displayMode.removeEventListener("change", onDisplayMode);
     };
-  }, [userId, settings]);
+  }, [userId, settings, offer]);
 
   async function install() {
     if (installed || isInstalled()) { setInstalled(true); setVisible(false); return; }
@@ -114,6 +114,7 @@ export function PwaInstallExperience({ userId, settings = false }: { userId: str
   }
 
   if (!ready) return null;
+  if (!offer && !settings) return null;
   if (installed) return settings ? <p className="eba-install-settings__installed" role="status">EBA Hub is installed on this device.</p> : null;
 
   if (settings) return <section className="eba-install-settings" aria-labelledby="eba-install-settings-title">
@@ -125,7 +126,7 @@ export function PwaInstallExperience({ userId, settings = false }: { userId: str
   </section>;
 
   if (!visible) return notice ? <p className="eba-install__notice" role="status">{notice}</p> : null;
-  return <aside className="eba-install" role="dialog" aria-labelledby="eba-install-title" aria-describedby="eba-install-description">
+  return <aside className="eba-install" aria-labelledby="eba-install-title" aria-describedby="eba-install-description">
     <button className="eba-install__close" type="button" aria-label="Maybe later" onClick={maybeLater}>×</button>
     <Image src="/eba-hub-icon-192-20261219.png" width={42} height={42} alt="" />
     <div className="eba-install__copy"><h2 id="eba-install-title">Install EBA Hub</h2>

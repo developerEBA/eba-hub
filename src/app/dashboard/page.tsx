@@ -151,7 +151,7 @@ async function ProtectedOverview() {
         <GamesOverview />
         <OverviewCard
           title="Submitted department plans"
-          action={<Link href="/dashboard/projects">View plans</Link>}
+          action={<Link href="/dashboard/projects?tab=department-plans">View plans</Link>}
         >
           {plans.error ? (
             <p>Department plans could not be loaded.</p>
@@ -167,6 +167,7 @@ async function ProtectedOverview() {
                       href={{
                         pathname: "/dashboard/projects",
                         query: {
+                          tab: "department-plans",
                           department: plan.department,
                           period: plan.period_kind,
                           date: plan.period_start,

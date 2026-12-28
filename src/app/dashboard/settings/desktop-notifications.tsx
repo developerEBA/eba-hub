@@ -122,7 +122,7 @@ export function PushAccountGuard({userId}:{userId:string}){
   return null;
 }
 
-export function AutomaticNotificationSetup({userId,publicKey,setupAvailable}:{userId:string;publicKey:string;setupAvailable:boolean}){
+export function AutomaticNotificationSetup({userId,publicKey,setupAvailable,offer=true}:{userId:string;publicKey:string;setupAvailable:boolean;offer?:boolean}){
   const [showPrompt,setShowPrompt]=useState(false);
   const [blocked,setBlocked]=useState(false);
   useEffect(()=>{
@@ -151,7 +151,10 @@ export function AutomaticNotificationSetup({userId,publicKey,setupAvailable}:{us
       else{try{localStorage.setItem(`eba-push-onboarding-dismissed:${userId}`,"true");}catch{};setShowPrompt(false);}
     }catch{setShowPrompt(false);}
   }
-  if(blocked)return <aside className="eba-push-onboarding" role="status"><strong>Notifications are blocked</strong><span>Allow notifications for EBA Hub in your browser or device settings, then reopen the app.</span><button type="button" onClick={()=>setBlocked(false)} aria-label="Dismiss">×</button></aside>;
+  // Reconcile already permitted subscriptions on every page, but keep the
+  // optional invitation on Overview, away from working controls.
+  if(!offer)return null;
+  if(blocked)return <aside className="eba-push-onboarding" role="status"><strong>Notifications are blocked</strong><span>Allow notifications for EBA Hub in your browser or device settings, then reopen the app.</span><div className="eba-push-onboarding__actions"><button type="button" onClick={()=>setBlocked(false)} aria-label="Dismiss notification setup">Dismiss</button></div></aside>;
   if(!showPrompt)return null;
-  return <aside className="eba-push-onboarding" role="dialog" aria-label="Enable EBA Hub notifications"><strong>Stay up to date</strong><span>Enable notifications for messages, tasks and meeting reminders.</span><button type="button" onClick={()=>void enable()}>Enable</button><button type="button" onClick={()=>{setShowPrompt(false);try{localStorage.setItem(`eba-push-onboarding-dismissed:${userId}`,"true");}catch{}}}>Later</button></aside>;
+  return <aside className="eba-push-onboarding" aria-label="Enable EBA Hub notifications"><strong>Stay up to date</strong><span>Enable notifications for messages, tasks and meeting reminders.</span><div className="eba-push-onboarding__actions"><button type="button" onClick={()=>void enable()}>Enable</button><button type="button" onClick={()=>{setShowPrompt(false);try{localStorage.setItem(`eba-push-onboarding-dismissed:${userId}`,"true");}catch{}}}>Later</button></div></aside>;
 }

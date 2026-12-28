@@ -77,6 +77,13 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
       employeeCalendarAvailable = false;
     }
   }
+  const offerSetup = section === "overview";
+  const onboarding = userId ? <div className="eba-dashboard__onboarding">
+    <PwaInstallExperience userId={userId} settings={section==="settings"} offer={offerSetup}/>
+    <AutomaticNotificationSetup userId={userId} publicKey={process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY??""} setupAvailable={Boolean(process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY&&process.env.WEB_PUSH_VAPID_PUBLIC_KEY===process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY&&process.env.WEB_PUSH_VAPID_PRIVATE_KEY&&process.env.WEB_PUSH_VAPID_SUBJECT)} offer={offerSetup}/>
+    {offerSetup&&<MessageOfTheDayEntry userId={userId}/>}
+  </div> : null;
+
   return <>
     <DashboardFrame
       role={role}
@@ -90,12 +97,13 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
       banner={banner}
       greeting={greeting ?? <><h1 id="dashboard-welcome">Welcome to EBA Hub</h1><OfficeQuote /></>}
       focus={focus}
-    >{children}</DashboardFrame>
+    >
+      {offerSetup&&onboarding}
+      {children}
+      {!offerSetup&&onboarding}
+    </DashboardFrame>
     <AnnouncementPrompt />
     {userId&&<PushAccountGuard userId={userId}/>}
-    {userId&&<AutomaticNotificationSetup userId={userId} publicKey={process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY??""} setupAvailable={Boolean(process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY&&process.env.WEB_PUSH_VAPID_PUBLIC_KEY===process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY&&process.env.WEB_PUSH_VAPID_PRIVATE_KEY&&process.env.WEB_PUSH_VAPID_SUBJECT)}/>}
-    {userId&&<PwaInstallExperience userId={userId} settings={section==="settings"}/>}
-    {userId&&<MessageOfTheDayEntry userId={userId}/>}
     <EbaAssistant role={role} userId={userId} section={section} employeeCalendarAvailable={employeeCalendarAvailable}/>
   </>;
 }

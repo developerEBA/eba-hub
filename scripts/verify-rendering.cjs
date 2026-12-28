@@ -60,6 +60,33 @@ test('Notification filter mobile rule has valid separate declarations',()=>{
   assert.match(css,/\.eba-notifications__filters\s*\{\s*display:flex;\s*\}\s*\.eba-notifications__filters button\s*\{[^}]*font-size:\s*\.68rem;/s);
 });
 
+test('Setup and daily greeting cards stay in the Overview flow instead of covering chat and task controls',()=>{
+  const shell=fs.readFileSync(path.join(root,'src/app/dashboard/dashboard-shell.tsx'),'utf8');
+  const install=fs.readFileSync(path.join(root,'src/app/dashboard/pwa-install.tsx'),'utf8');
+  const notifications=fs.readFileSync(path.join(root,'src/app/dashboard/settings/desktop-notifications.tsx'),'utf8');
+  const css=fs.readFileSync(path.join(root,'src/app/dashboard/dashboard.css'),'utf8');
+  assert.match(shell,/const offerSetup = section === "overview"/);
+  assert.match(shell,/PwaInstallExperience userId=\{userId\} settings=\{section==="settings"\} offer=\{offerSetup\}/);
+  assert.match(shell,/AutomaticNotificationSetup[^\n]*offer=\{offerSetup\}/);
+  assert.match(shell,/\{offerSetup&&<MessageOfTheDayEntry userId=\{userId\}\/>\}/);
+  assert.match(shell,/<DashboardFrame[\s\S]*?\{offerSetup&&onboarding\}[\s\S]*?\{children\}[\s\S]*?\{!offerSetup&&onboarding\}[\s\S]*?<\/DashboardFrame>/);
+  assert.match(install,/if \(!offer && !settings\) return null/);
+  assert.match(notifications,/await reconcileDeviceSubscription\(userId,publicKey\);[\s\S]*?if\(!offer\)return null/);
+  assert.match(css,/\.eba-dashboard__onboarding:empty\s*\{\s*display:none/);
+  for(const selector of ['.eba-install','.eba-install__notice','.eba-good-vibes','.eba-push-onboarding']){
+    const rule=css.match(new RegExp('\\'+selector+'\\s*\\{([^}]+)\\}'))?.[1];
+    assert.ok(rule,'Missing card style: '+selector);
+    assert.doesNotMatch(rule,/position\s*:\s*fixed|position\s*:\s*absolute/,'An onboarding card may not cover working controls');
+  }
+});
+
+test('Overview submitted plan links select Department Plans, not My Tasks',()=>{
+  const overview=fs.readFileSync(path.join(root,'src/app/dashboard/page.tsx'),'utf8');
+  const card=overview.slice(overview.indexOf('title="Submitted department plans"'),overview.indexOf('department: plan.department')+40);
+  assert.match(card,/href="\/dashboard\/projects\?tab=department-plans"/);
+  assert.match(card,/pathname: "\/dashboard\/projects",\s*query:\s*\{\s*tab: "department-plans",\s*department: plan\.department/);
+});
+
 function notificationHarness({remountOnRefresh=true,initialReady=true}={}){
   const filename=path.join(root,'src/app/dashboard/notifications/controls.tsx');
   const compiled=ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
