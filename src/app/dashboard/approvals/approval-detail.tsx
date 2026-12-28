@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { approvalStatuses, approvalTypes, isAttachmentName, validatedExternalUrl } from "./review";
 import { ReviewActions } from "./review-actions";
+import { isFeedbackAudio, isFeedbackVideo, type FeedbackAsset } from "./reviewer-feedback-contract";
+import styles from "./reviewer-feedback.module.css";
 
 type RequestType = keyof typeof approvalTypes;
 export type RequestSummary = {
@@ -28,6 +30,7 @@ export type RequestDetail = RequestSummary & {
   reviewer_email: string | null;
   decided_at: string | null;
   decision_note: string | null;
+  approval_review_feedback?: { files: FeedbackAsset[] } | null;
 };
 
 export function formatTimestamp(value: string) {
@@ -51,6 +54,9 @@ export function ApprovalDetail({ request, canDecide = true, attachmentBase = "/d
   const statusKind = request.status === "approved" ? "approved"
     : request.status === "rejected" ? "declined"
       : request.status === "changes_requested" ? "changes-requested" : "pending";
+
+  const feedback = request.approval_review_feedback?.files ?? [];
+  const feedbackUrl = (asset: FeedbackAsset, play = false) => "/dashboard/approvals/feedback/" + request.id + "?file=" + encodeURIComponent(asset.id) + (play ? "&play=1" : "");
 
   return (
     <>
@@ -102,6 +108,21 @@ export function ApprovalDetail({ request, canDecide = true, attachmentBase = "/d
             <li key={name}><span>{name}</span><a href={fileUrl(request.id, name, false, attachmentBase)}>Download</a></li>
           ))}
         </ul>
+      )}
+      {feedback.length > 0 && (
+        <section className={styles.saved} aria-label="Reviewer feedback">
+          <h3>Reviewer feedback</h3>
+          <ul className={styles.assets}>
+            {feedback.map(asset => (
+              <li key={asset.id}>
+                <span>{asset.name}</span>
+                {isFeedbackVideo(asset.mime) && <video className={styles.audio} src={feedbackUrl(asset, true)} controls preload="metadata" aria-label={`Play ${asset.name}`} />}
+                {isFeedbackAudio(asset.mime) && <audio className={styles.audio} src={feedbackUrl(asset, true)} controls preload="metadata" aria-label={`Play ${asset.name}`} />}
+                <a href={feedbackUrl(asset)} aria-label={`Download ${asset.name}`}>Download</a>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {canDecide && request.status === "pending" && <ReviewActions key={request.id} id={request.id} canDecide />}
     </>

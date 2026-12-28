@@ -41,7 +41,7 @@ async function Content({ searchParams }: { searchParams: Promise<Query> }) {
     const result = await query;
     return [key, result.error ? null : result.count ?? 0] as const;
   });
-  const selectedQuery = selected ? client.from("approval_requests").select("id,title,request_type,department,requester_name,submitted_at,status,message,external_url,start_date,end_date,attachment_names,reviewer_email,decided_at,decision_note,department_plans(title,department,period_kind,period_start)")
+  const selectedQuery = selected ? client.from("approval_requests").select("id,title,request_type,department,requester_name,submitted_at,status,message,external_url,start_date,end_date,attachment_names,reviewer_email,decided_at,decision_note,approval_review_feedback(files),department_plans(title,department,period_kind,period_start)")
     .eq("id", selected).eq("requester_id", user.id).maybeSingle<RequestDetail>() : null;
   const assignmentsQuery = client.from("staff_department_assignments").select("department").eq("user_id", user.id).order("department");
   const [result, countRows, detail, assignments] = await Promise.all([list.overrideTypes<RequestSummary[], { merge: false }>(), Promise.all(counts), selectedQuery, assignmentsQuery]);

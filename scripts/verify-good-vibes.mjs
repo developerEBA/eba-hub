@@ -419,3 +419,14 @@ test("Message of the Day preflight and verification scripts are read-only", () =
     assert.doesNotMatch(sql, /^\s*(insert|update|delete|alter|drop|create|truncate|call|do)\b/gim);
   }
 });
+
+test("current Good Vibes scheduler fans each scheduled quote out to every registered device without multiplying account quota", () => {
+  const fanout = read("supabase", "migrations", "20261228134258_good_vibes_all_device_delivery.sql");
+  assert.match(fanout, /unique\(recipient_id,sequence,subscription_id\)/);
+  assert.match(fanout, /drop constraint good_vibes_push_outbox_recipient_id_sequence_key/);
+  assert.match(fanout, /where sub\.user_id=r\.user_id and eba_private\.connect_is_active\(r\.user_id\)\s+on conflict\(recipient_id,sequence,subscription_id\) do nothing/);
+  assert.doesNotMatch(fanout, /order by sub\.updated_at desc limit 1/);
+  const historical = separation.slice(separation.indexOf("create or replace function public.good_vibes_schedule_due"),separation.indexOf("-- Reconcile active accounts")).trim();
+  const updated = fanout.slice(fanout.indexOf("create or replace function public.good_vibes_schedule_due"),fanout.indexOf("-- The existing claim")).trim();
+  assert.equal(updated,historical.replace("order by sub.updated_at desc limit 1 on conflict(recipient_id,sequence) do nothing;","on conflict(recipient_id,sequence,subscription_id) do nothing;"),"no change to quote rotation, workday, mute or account quota");
+});

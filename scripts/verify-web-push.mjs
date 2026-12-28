@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import { MessageChannel } from "node:worker_threads";
 import { createECDH } from "node:crypto";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -107,14 +108,17 @@ test("Settings keeps browser alerts as an inline control without the desktop-not
   assert.match(files.settings,/Push subscription/);
   assert.match(files.settings,/Notification\.permission==="granted"\?"granted":await Notification\.requestPermission\(\)/);
   assert.match(files.settings,/setupAvailable:boolean/);
-  assert.match(files.settings,/response\?\.ok\).*setup:"enabled"/);
+  assert.match(files.settings,/if\(response\?\.ok\)/);
+  assert.match(files.settings,/await reconcileDeviceSubscription\(userId,publicKey\)/);
   assert.doesNotMatch(files.settings,/WEB_PUSH_VAPID|private key|service database client/);
   assert.match(files.settings,/cleanupPushBeforeLogout/);
   assert.match(files.settings,/localStorage\.getItem\(accountKey\)/);
   assert.match(files.shell,/PushAccountGuard userId=\{userId\}/);
   assert.match(files.shell,/PwaInstallExperience userId=\{userId\}/);
   assert.match(files.shell,/MessageOfTheDayEntry userId=\{userId\}/);
-  assert.match(files.settings,/previous===userId&&Notification\.permission==="granted"/);
+  assert.match(files.settings,/previous===userId&&lastRegistration\?\.userId===userId/);
+  assert.match(files.settings,/navigator\.serviceWorker\.ready/);
+  assert.match(files.settings,/dismissalKey\(userId\)/);
   assert.match(files.settings,/pushManager\.getSubscription\(\)/);
   assert.match(files.api,/sender configuration incomplete/);
   assert.match(files.api,/database registration failed/);
@@ -122,8 +126,8 @@ test("Settings keeps browser alerts as an inline control without the desktop-not
 test("service worker uses generic previews, safe same-origin dashboard routes and retry dedupe",()=>{
   assert.match(files.worker,/const eventId=Number\.isSafeInteger\(data\.id\)&&data\.id>0\?/);
   assert.match(files.worker,/const tag=`eba-hub-\$\{category\}-\$\{eventId\}`/);
-  assert.match(files.worker,/existing\.length\)return/);
-  assert.match(files.worker,/if\(data\.kind==="badge"\)return/);
+  assert.match(files.worker,/existing\.length\)\{refresh\(\);await badgeUpdate;return/);
+  assert.match(files.worker,/if\(data\.kind==="badge"\)\{refresh\(\);await badgeUpdate;return/);
   assert.match(files.worker,/startsWith\("\/dashboard\/"\)/);
   assert.match(files.worker,/client\.navigate\(target\.href\)/);
   assert.doesNotMatch(files.worker,/addEventListener\("fetch"/);
@@ -264,7 +268,7 @@ test("PWA install onboarding survives browser storage, captures the native event
   assert.match(files.shell,/settings=\{section===\"settings\"\}/);
 });
 
-test("real service-worker handler suppresses foreground duplicates, badges silently, and focuses authorized pages",async()=>{
+test("real service-worker handler delivers native alerts, suppresses duplicate sound, badges silently, and focuses authorized pages",async()=>{
   const handlers={},shown=[],badges=[],messages=[],navigated=[],badgeFetches=[];let authoritativeCount=4;
   const activeTags=new Set();
   const registration={skipWaiting:async()=>{},showNotification:async(title,opts)=>{shown.push({title,...opts});activeTags.add(opts.tag);},getNotifications:async({tag}={})=>activeTags.has(tag)?[{tag}]:[],setAppBadge:async(n)=>badges.push(n),clearAppBadge:async()=>badges.push(0)};
@@ -272,12 +276,14 @@ test("real service-worker handler suppresses foreground duplicates, badges silen
   const self={location:{origin:"https://hub.example"},registration,addEventListener:(name,fn)=>handlers[name]=fn,
     clients:{matchAll:async()=>clients,openWindow:async(url)=>navigated.push(url)}};
   const fetch=async(url,options)=>{badgeFetches.push({url,options});return {ok:true,status:200,json:async()=>({unreadCount:authoritativeCount})};};
-  vm.runInNewContext(files.worker,{self,URL,Promise,Number,String,Math,fetch});
+  vm.runInNewContext(files.worker,{self,URL,Promise,Number,String,Math,Date,MessageChannel,setTimeout,clearTimeout,fetch});
   const push=async(data)=>{let pending;handlers.push({data:{json:()=>data},waitUntil:p=>pending=p});await pending;};
-  clients=[{visibilityState:"visible",focus:async()=>{},postMessage:message=>messages.push(message)}];
-  await push({id:1,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:200,unreadNotifications:3});
-  assert.equal(shown.length,0,"focused Hub receives the realtime update without a second system alert");
-  assert.equal(messages[0].unreadMessages,200);
+  clients=[{visibilityState:"visible",focused:true,focus:async()=>{},postMessage:(message,ports)=>{messages.push(message);if(message.type==="eba-notification-sound-query")ports[0].postMessage({handled:true});}}];
+  await push({id:1,notificationId:17,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:200,unreadNotifications:3});
+  assert.equal(shown.length,1,"a native alert is shown even while the app is foreground");
+  assert.equal(shown[0].silent,true,"native sound is silenced only when the page confirms playing its own chime");
+  assert.equal(messages.find(item=>item.type==="eba-push-refresh").unreadMessages,200);
+  assert.ok(messages.some(item=>item.type==="eba-notification-native"&&item.notificationId===17));
   assert.equal(badges.at(-1),4,"background sync uses the authenticated current count, not a stale push payload or message count");
   assert.equal(badgeFetches[0].url,"/dashboard/notifications/api");
   assert.equal(badgeFetches[0].options.credentials,"same-origin");
@@ -285,7 +291,7 @@ test("real service-worker handler suppresses foreground duplicates, badges silen
   clients=[];
   authoritativeCount=0;
   await push({id:2,kind:"badge",body:"badge only",path:"/dashboard",unreadMessages:0,unreadNotifications:0});
-  assert.equal(shown.length,0,"read-count changes do not become desktop alerts");
+  assert.equal(shown.length,1,"read-count changes do not become desktop alerts");
   assert.equal(badges.at(-1),0,"zero clears the installed-app badge");
   clients=[{visibilityState:"hidden",postMessage:message=>messages.push(message)}];
   const fetchCountBeforeGoodVibes=badgeFetches.length;
@@ -295,20 +301,25 @@ test("real service-worker handler suppresses foreground duplicates, badges silen
   assert.equal(badgeFetches.length,fetchCountBeforeGoodVibes,"Good Vibes do not reconcile the notification badge");
   assert.equal(messages.at(-1).unreadNotifications,undefined,"Good Vibes badge values are ignored in foreground messages too");
   assert.equal(shown.at(-1).title,"EBA Good Vibes");
+  assert.equal(shown.at(-1).silent,false,"Good Vibes is a native audible-per-OS alert");
   clients=[];
   authoritativeCount=5;
   await push({id:4,kind:"message",body:"You have a new message",path:"/dashboard/connect",unreadMessages:3,unreadNotifications:5});
-  assert.equal(shown.length,2);
-  assert.equal(shown[1].body,"You have a new message");
-  assert.equal(shown[1].tag,"eba-hub-message-4");
+  assert.equal(shown.length,3);
+  assert.equal(shown[2].body,"You have a new message");
+  assert.equal(shown[2].tag,"eba-hub-message-4");
+  assert.equal(shown[2].silent,false,"background work alert follows OS sounds");
   assert.equal(badges.at(-1),5);
   await push({id:4,kind:"message",body:"A retry of the same event",path:"/dashboard/connect",unreadMessages:3,unreadNotifications:5});
-  assert.equal(shown.length,2,"same-event push retries do not create a second visible notification");
+  assert.equal(shown.length,3,"same-event push retries do not create a second visible notification");
   await push({id:5,kind:"approval",body:"A different event",path:"/dashboard/approvals",unreadMessages:3,unreadNotifications:6});
-  assert.equal(shown.length,3,"a different work event remains individually visible");
-  assert.equal(shown[2].tag,"eba-hub-approval-5");
+  assert.equal(shown.length,4,"a different work event remains individually visible");
+  assert.equal(shown[3].tag,"eba-hub-approval-5");
   assert.equal(badges.at(-1),5,"a delayed push cannot replace the live badge with its older payload count");
-  assert.notEqual(shown[1].tag,shown[2].tag,"distinct work events never share an overwrite tag");
+  assert.notEqual(shown[2].tag,shown[3].tag,"distinct work events never share an overwrite tag");
+  clients=[{visibilityState:"visible",focused:true,postMessage:(message,ports)=>{if(message.type==="eba-notification-sound-query")ports[0].postMessage({handled:false});}}];
+  await push({id:6,notificationId:18,kind:"task",body:"Work alert",path:"/dashboard/projects"});
+  assert.equal(shown.at(-1).silent,false,"foreground without unlocked audio still receives OS sound");
   let focused=0;
   clients=[{url:"https://hub.example/dashboard",navigate:async url=>navigated.push(url),focus:async()=>focused++}];
   let clickPromise;handlers.notificationclick({notification:{data:{path:"/dashboard/approvals?request=private"},close(){}},waitUntil:p=>clickPromise=p});await clickPromise;
@@ -338,4 +349,45 @@ test("VAPID payload encryption and request headers execute with a mocked push tr
     assert.ok(Buffer.isBuffer(captured.body)&&captured.body.length>100,"payload is encrypted with a record header");
     assert.equal(captured.redirect,"error");
   }finally{globalThis.fetch=old.fetch;for(const name of ["WEB_PUSH_VAPID_PUBLIC_KEY","WEB_PUSH_VAPID_PRIVATE_KEY","WEB_PUSH_VAPID_SUBJECT"]){if(Object.hasOwn(old,name))process.env[name]=old[name];else delete process.env[name];}}
+});
+
+test("installed-device reconciliation waits for worker activation, repairs registration and keeps device owner isolation",async()=>{
+  const source=files.settings+'\nexport {reconcileDeviceSubscription,clearCurrentSubscription};';
+  const js=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
+  const key=Buffer.alloc(65,7).toString("base64url");
+  const makeDevice=({oldOwner="",endpoint="https://fcm.googleapis.com/fcm/send/phone",allow=true}={})=>{
+    const calls=[],storage=new Map(oldOwner?[["eba-web-push-account",oldOwner]]:[]);let current=null,active=false,waitCount=0,fail=false;
+    const registration={get active(){return active?{}:null;},pushManager:{
+      getSubscription:async()=>current,
+      subscribe:async options=>{assert.equal(active,true,"must wait for active service worker before subscribing");assert.equal(options.userVisibleOnly,true);calls.push("subscribe");current={endpoint,options:{applicationServerKey:options.applicationServerKey.buffer},unsubscribe:async()=>{calls.push("unsubscribe");current=null;return true;},toJSON:()=>({endpoint,keys:{p256dh:"fixture",auth:"fixture"}})};return current;}
+    }};
+    const navigator={serviceWorker:{register:async()=>registration,get ready(){waitCount++;return Promise.resolve().then(()=>{active=true;return registration;});},getRegistration:async()=>registration}};
+    const settingsModule={exports:{}};
+    const context={module:settingsModule,exports:settingsModule.exports,require:name=>name==="react"?{}:name==="react/jsx-runtime"?{}:name==="../notifications/badge"?{clearNotificationBadge:async()=>calls.push("clear-badge")}:name==="../notifications/notification-chime"?{}:require(name),
+      navigator,window:{PushManager:function(){},setTimeout,clearTimeout,matchMedia:()=>({matches:true})},Notification:{permission:allow?"granted":"denied"},localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},fetch:async(url,opts)=>{calls.push([opts.method,url,JSON.parse(opts.body)]);return {ok:!fail};},atob,Date,Promise,Uint8Array};
+    vm.runInNewContext(js,context);
+    return {api:settingsModule.exports,calls,storage,waits:()=>waitCount,fail:value=>{fail=value;}};
+  };
+  const phone=makeDevice(),desktop=makeDevice({endpoint:"https://fcm.googleapis.com/fcm/send/desktop"});
+  assert.equal(phone.storage.size,0);
+  await phone.api.reconcileDeviceSubscription("account-a",key);
+  await desktop.api.reconcileDeviceSubscription("account-a",key);
+  assert.equal(phone.waits(),1);assert.equal(desktop.waits(),1);
+  assert.equal(phone.storage.get("eba-web-push-account"),"account-a");
+  assert.equal(desktop.storage.get("eba-web-push-account"),"account-a");
+  assert.notEqual(phone.calls[1][2].endpoint,desktop.calls[1][2].endpoint);
+  await phone.api.reconcileDeviceSubscription("account-a",key);
+  assert.equal(phone.calls.length,2,"routine route refresh does not write duplicate registration");
+  phone.fail(true);
+  await assert.rejects(phone.api.reconcileDeviceSubscription("account-a",key,true),/subscription_reconcile/);
+  phone.fail(false);
+  await phone.api.reconcileDeviceSubscription("account-a",key,true);
+  assert.equal(phone.calls.filter(item=>Array.isArray(item)&&item[0]==="POST").length,3);
+  await phone.api.reconcileDeviceSubscription("account-b",key);
+  const oldCleanup=phone.calls.find(item=>Array.isArray(item)&&item[0]==="DELETE");
+  assert.equal(oldCleanup[2].ownerId,"account-a");assert.ok(phone.calls.includes("unsubscribe"));
+  assert.equal(phone.storage.get("eba-web-push-account"),"account-b");
+  assert.equal(desktop.storage.get("eba-web-push-account"),"account-a","account changes on this device do not remove the separately registered desktop");
+  await phone.api.clearCurrentSubscription();assert.equal(phone.storage.has("eba-web-push-account"),false);
+  const denied=makeDevice({allow:false});await assert.rejects(denied.api.reconcileDeviceSubscription("account-a",key),/permission/);assert.equal(denied.calls.length,0);
 });

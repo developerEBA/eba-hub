@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isRequestId, requireApprovalsAccess } from "./review";
+import { isRequestId } from "./review";
+import { requireHodDashboardAccess } from "../access";
 
 export async function decideRequest(_previous: string | null, form: FormData) {
-  const { client } = await requireApprovalsAccess();
+  const { client } = await requireHodDashboardAccess();
   const id = form.get("id");
   const decision = form.get("decision");
   const rawNote = form.get("note");

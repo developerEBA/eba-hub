@@ -2,7 +2,7 @@ import "server-only";
 import { createECDH, createHmac, createPrivateKey, randomBytes, sign, createCipheriv } from "node:crypto";
 
 type Keys = { p256dh: string; auth_key: string };
-type PushJob = { outbox_id: number; claim_token: string; endpoint: string; p256dh: string; auth_key: string; kind: string; title: string; body: string; target_path: string; unread_messages: number; unread_notifications?: number };
+type PushJob = { outbox_id: number; claim_token: string; endpoint: string; p256dh: string; auth_key: string; kind: string; title: string; body: string; target_path: string; unread_messages: number; unread_notifications?: number; notification_id?: number; recipient_id?: string };
 const b64u=(value:Buffer|string)=>Buffer.from(value).toString("base64url");
 const decode=(value:string)=>Buffer.from(value,"base64url");
 function hkdf(salt:Buffer,ikm:Buffer,info:Buffer,length:number){
@@ -34,11 +34,13 @@ function trustedEndpoint(raw:string){
 }
 export async function sendWebPush(job:PushJob){
   const endpoint=trustedEndpoint(job.endpoint);
-  const data:{id:number;title:string;body:string;path:string;kind:string;unreadMessages:number;unreadNotifications?:number}={id:job.outbox_id,title:"EBA Hub",body:job.body,path:job.target_path,kind:job.kind,unreadMessages:Number(job.unread_messages)||0};
+  const data:{id:number;title:string;body:string;path:string;kind:string;unreadMessages:number;unreadNotifications?:number;notificationId?:number;recipientId?:string}={id:job.outbox_id,title:"EBA Hub",body:job.body,path:job.target_path,kind:job.kind,unreadMessages:Number(job.unread_messages)||0};
   if(Number.isSafeInteger(job.unread_notifications)&&Number(job.unread_notifications)>=0)data.unreadNotifications=Number(job.unread_notifications);
+  if(job.kind!=="good_vibes"&&Number.isSafeInteger(Number(job.notification_id))&&Number(job.notification_id)>0)data.notificationId=Number(job.notification_id);
+  if(job.recipient_id)data.recipientId=job.recipient_id;
   const payload=Buffer.from(JSON.stringify(data));
   const response=await fetch(endpoint,{method:"POST",redirect:"error",signal:AbortSignal.timeout(12000),headers:{
-    "Content-Type":"application/octet-stream","Content-Encoding":"aes128gcm","TTL":"86400","Urgency":"normal",
+    "Content-Type":"application/octet-stream","Content-Encoding":"aes128gcm","TTL":"86400","Urgency":job.kind==="badge"||job.kind==="good_vibes"?"normal":"high",
     "Authorization":`vapid t=${vapidToken(endpoint.href)}, k=${process.env.WEB_PUSH_VAPID_PUBLIC_KEY}`,
   },body:encrypt(payload,{p256dh:job.p256dh,auth_key:job.auth_key})});
   return response.status;

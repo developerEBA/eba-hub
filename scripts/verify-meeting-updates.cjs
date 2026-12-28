@@ -69,15 +69,31 @@ test('Game invitations produce a private deduplicated bell row without public ch
  assert.match(sql,/after insert on public.game_invites/);assert.match(sql,/values\(new.user_id,new.room_id\)/);assert.match(sql,/on conflict\(recipient_id,game_room_id\).*do nothing/);
  assert.match(sql,/i.user_id=\(select auth.uid\(\)\)/);assert(!/insert into public.connect_messages/.test(sql));
 });
-test('Notification chime is louder and plays only for new unread IDs after user interaction',async()=>{
- const effects=[],listeners=new Map(),storage=new Map(),tones=[];
- class Audio {constructor(){this.state='suspended';this.currentTime=0;this.destination={}}resume(){this.state='running';return Promise.resolve()}createOscillator(){tones.push('tone');return {frequency:{},connect(){},start(){},stop(){},disconnect(){}}}createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(value){assert.equal(value,.48)},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}}}}
- const globals={document:global.document,AudioContext:global.AudioContext,sessionStorage:global.sessionStorage,localStorage:global.localStorage};const navigatorDescriptor=Object.getOwnPropertyDescriptor(global,'navigator');
- global.document={visibilityState:'visible',hasFocus:()=>true,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener(){}};global.AudioContext=Audio;global.sessionStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};global.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};Object.defineProperty(global,'navigator',{configurable:true,value:{vibrate(){}}});
- try{const {NotificationChime}=load('src/app/dashboard/notifications/notification-chime.tsx',{react:{useEffect:fn=>effects.push(fn)}});
- const render=id=>{effects.length=0;NotificationChime({latestUnreadId:id});effects[1]()};
- NotificationChime({latestUnreadId:0});effects[0]();effects[1]();assert.equal(tones.length,0);
- listeners.get('pointerdown')();await Promise.resolve();render(10);assert.equal(tones.length,4);render(10);render(0);assert.equal(tones.length,4);render(11);assert.equal(tones.length,8);
+test('Notification chime is audible per new event, unlocks on interaction and does not replay old IDs',async()=>{
+ const effects=[],listeners=new Map(),storage=new Map(),tones=[],refs=[];
+ let refIndex=0,visible=true;
+ class Audio {constructor(){this.state='suspended';this.currentTime=0;this.destination={}}resume(){this.state='running';return Promise.resolve()}createOscillator(){return {frequency:{},connect(){},start(at){tones.push(at)},stop(){},disconnect(){}}}createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(value){assert.equal(value,.48)},exponentialRampToValueAtTime(){}},connect(){},disconnect(){}}}}
+ // Load the actual React runtime before mocking Hooks to avoid poisoning JSX’s
+ // lazy React cache in the later rendering tests.
+ require('react/jsx-runtime');
+ const globals={document:global.document,window:global.window,localStorage:global.localStorage};const navigatorDescriptor=Object.getOwnPropertyDescriptor(global,'navigator');
+ global.document={get visibilityState(){return visible?'visible':'hidden'},hasFocus:()=>visible,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener(){}};
+ global.window={AudioContext:Audio,addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener(){}};
+ global.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
+ Object.defineProperty(global,'navigator',{configurable:true,value:{}});
+ const settle=()=>new Promise(resolve=>setImmediate(resolve));
+ try{
+   const {NotificationChime}=load('src/app/dashboard/notifications/notification-chime.tsx',{react:{useEffect:fn=>effects.push(fn),useRef(value){return refs[refIndex++]??(refs[refIndex-1]={current:value})}}});
+   const render=(ids,initial=false)=>{effects.length=0;refIndex=0;NotificationChime({userId:"fixture",latestUnreadId:Math.max(...ids,0),unreadNotifications:ids.map(id=>({id,conversationId:null}))});effects[0]();if(initial)effects[1]()};
+   render([6],true);await settle();assert.equal(tones.length,0);
+   render([8,7,6]);await settle();assert.equal(tones.length,0,"autoplay blocked alerts remain eligible");
+   listeners.get('pointerdown')();await settle();assert.equal(tones.length,8,"both coalesced alerts sound after unlock");
+   assert.ok(tones[4]>tones[3],"two sounds are scheduled separately");
+   render([8,7,6]);await settle();assert.equal(tones.length,8);
+   visible=false;render([9,8,7]);await settle();assert.equal(tones.length,8,"hidden tabs never play their own sound");
+   visible=true;listeners.get('visibilitychange')();await settle();assert.equal(tones.length,12);
+   render([11,9]);await settle();assert.equal(tones.length,16);
+   render([11,10]);await settle();assert.equal(tones.length,20,"a late-arriving ID below the highest played ID is not lost");
  }finally{Object.assign(global,globals);if(navigatorDescriptor)Object.defineProperty(global,'navigator',navigatorDescriptor);else delete global.navigator}
 });
 test('Overview renders upcoming rows, formats remaining today count, and labels missing imported Meet links honestly',()=>{

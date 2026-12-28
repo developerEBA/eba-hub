@@ -127,7 +127,8 @@ test("inbox realtime reconnect refresh, polling fallback and user-gesture audio 
   assert.match(updates,/setInterval\(\(\)=>poll\(\),20000\)/);
   assert.match(sound,/document\.addEventListener\("pointerdown", unlock\)/);
   assert.match(sound,/document\.addEventListener\("keydown", unlock\)/);
-  assert.match(sound,/item\.id > prior/);
+  assert.match(sound,/notificationSoundCandidates/);
+  assert.match(sound,/candidates\.forEach\(\(\)=>playNotificationTone/);
   assert.match(sound,/eba-notification-last-sound:/);
   assert.match(bell,/task_reminder_id/);
   assert.match(bell,/Task deadline reminder · Due/);

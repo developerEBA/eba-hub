@@ -262,7 +262,7 @@ test("Uploaded profile photos stay in a private bucket behind authenticated serv
   );
 });
 
-test("Quote control has no pause affordance and notification sound/vibration are best-effort browser features", () => {
+test("Quote control has no pause affordance and notification sounds use browser audio and device notification preferences", () => {
   assert.doesNotMatch(
     source("src/app/dashboard/office-quote.tsx"),
     /Pause quotes|Resume quotes|setPaused/,
@@ -273,7 +273,7 @@ test("Quote control has no pause affordance and notification sound/vibration are
   );
   assert.match(
     source("src/app/dashboard/notifications/notification-chime.tsx"),
-    /navigator\.vibrate/,
+    /context\?\.state!=="running"/,
   );
   assert.match(source("src/app/dashboard/page.tsx"), /<OverviewRecognition/);
   assert.match(source("src/app/dashboard/page.tsx"), /<GamesOverview\s*\/>/);

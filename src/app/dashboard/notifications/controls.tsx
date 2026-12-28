@@ -61,7 +61,7 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
     const timer=setInterval(()=>poll(),20000);
     const recover=()=>poll(true);
     const recoverVisible=()=>{if(!document.hidden)poll(true)};
-    const pushMessage=()=>{refresh();};
+    const pushMessage=(event:MessageEvent)=>{if(event.data?.type==="eba-push-refresh")refresh();};
     navigator.serviceWorker?.addEventListener("message",pushMessage);
     window.addEventListener("focus",recover);
     document.addEventListener("visibilitychange",recoverVisible);

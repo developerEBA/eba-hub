@@ -1,0 +1,24 @@
+.editor {
+  display: grid;
+  min-inline-size: 0;
+  gap: .65rem;
+  padding: .7rem;
+  margin: 0;
+  border: 1px solid currentColor;
+  border-radius: .6rem;
+}
+.editor legend { font-size: .85rem; font-weight: 700; padding-inline: .25rem; }
+.editor p, .editor small { margin: 0; font-size: .8rem; line-height: 1.45; }
+.controls { display: flex; flex-wrap: wrap; gap: .65rem; align-items: flex-start; min-width: 0; }
+.controls button, .assets button { min-height: 2.5rem; padding: .4rem .7rem; border: 1px solid currentColor; color: inherit; background: transparent; border-radius: .5rem; font: inherit; cursor: pointer; }
+.controls button:disabled, .assets button:disabled { cursor: not-allowed; opacity: .65; }
+.picker { display: grid; gap: .35rem; flex: 1 1 12rem; min-width: 0; }
+.picker input { width: 100%; max-width: 100%; font: inherit; color: inherit; }
+.assets { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; min-width: 0; }
+.assets li { display: flex; flex-wrap: wrap; gap: .4rem .65rem; align-items: center; padding: .6rem; border: 1px solid currentColor; border-radius: .45rem; min-width: 0; }
+.assets li span { flex: 1 1 12rem; overflow-wrap: anywhere; }
+.audio { display: block; width: 100%; max-width: 100%; min-width: 0; }
+.saved { display: grid; min-width: 0; gap: .55rem; }
+.saved h3 { margin: 0; }
+.saved a { flex: none; }
+.controls button:focus-visible, .assets button:focus-visible, .picker input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

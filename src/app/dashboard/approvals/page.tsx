@@ -103,7 +103,7 @@ async function ProtectedApprovals({ searchParams }: { searchParams: Promise<Quer
       const result = await query;
       return [key, result.error ? null : result.count ?? 0] as const;
     });
-    let selectedQuery = selected ? workspace.client.from("approval_requests").select(summaryFields + ",message,external_url,start_date,end_date,attachment_names,reviewer_email,decided_at,decision_note,department_plans(title,department,period_kind,period_start)")
+    let selectedQuery = selected ? workspace.client.from("approval_requests").select(summaryFields + ",message,external_url,start_date,end_date,attachment_names,reviewer_email,decided_at,decision_note,approval_review_feedback(files),department_plans(title,department,period_kind,period_start)")
       .eq("id", selected).eq(review ? "assigned_reviewer_id" : "requester_id", workspace.user.id) : null;
     if (review && selectedQuery) selectedQuery = selectedQuery.in("request_type", ["leave", "sick", "absence"]);
     const detailQuery = selectedQuery?.maybeSingle<RequestDetail>() ?? null;
@@ -142,7 +142,7 @@ async function ProtectedApprovals({ searchParams }: { searchParams: Promise<Quer
     const result = await query;
     return [key, result.error ? null : result.count ?? 0] as const;
   });
-  const detailQuery = selected ? client.from("approval_requests").select(summaryFields + ",message,external_url,start_date,end_date,attachment_names,reviewer_email,decided_at,decision_note,department_plans(title,department,period_kind,period_start)")
+  const detailQuery = selected ? client.from("approval_requests").select(summaryFields + ",message,external_url,start_date,end_date,attachment_names,reviewer_email,decided_at,decision_note,approval_review_feedback(files),department_plans(title,department,period_kind,period_start)")
     .eq("id", selected).eq("department_plans.status", "submitted").maybeSingle<RequestDetail>() : null;
   const [result, countRows, detail] = await Promise.all([list.overrideTypes<RequestSummary[], { merge: false }>(), Promise.all(countQueries), detailQuery]);
   const counts = Object.fromEntries(countRows) as Record<Tab, number | null>;

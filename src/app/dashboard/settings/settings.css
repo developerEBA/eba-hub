@@ -138,6 +138,10 @@
 .eba-notification-control__details dt { color:var(--settings-muted); font-size:12px; }
 .eba-notification-control__details dd { margin:0; color:var(--settings-text); font-size:12px; font-weight:650; }
 .eba-notification-control__help { margin:0; color:var(--settings-muted); font-size:12px; line-height:1.5; }
+.eba-notification-control__help p { margin:6px 0; }
+.eba-notification-control__help label { display:flex; align-items:center; gap:8px; font-weight:650; color:var(--settings-text); }
+.eba-notification-control__help label input { width:18px; height:18px; accent-color:var(--eba-theme-primary); }
+.eba-notification-control__help button { min-height:38px; padding:7px 12px; border:1px solid var(--settings-border); border-radius:9px; background:var(--settings-surface-raised); color:var(--settings-text); font:inherit; font-weight:700; cursor:pointer; }
 .eba-google { display:grid; gap:12px; padding:clamp(16px,2vw,22px); }
 .eba-google > header { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:12px; }
 .eba-google__icon { display:grid; place-items:center; width:42px; height:42px; border:1px solid var(--settings-border); border-radius:12px; background:color-mix(in srgb,var(--eba-theme-primary) 12%,var(--settings-surface)); color:var(--eba-theme-primary); }
