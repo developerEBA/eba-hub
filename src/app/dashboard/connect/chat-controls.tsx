@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { openDirectMessage, readConnectChat, sendConnectMessage, setConnectChatActive } from "./actions";
 import type { ConnectProfile } from "./model";
 import { encodeMentions } from "./mentions";
@@ -146,11 +146,19 @@ export function ConnectComposer({
   body,
   setBody,
   members,
+  attachmentControl,
+  emojiControl,
+  voiceControl,
+  closePicker,
 }: {
   conversation: string;
   body: string;
   setBody: (value: string) => void;
   members: ConnectProfile[];
+  attachmentControl: ReactNode;
+  emojiControl: ReactNode;
+  voiceControl: ReactNode;
+  closePicker: () => void;
 }) {
   const retryId = useRef<string | null>(null);
   const [saved,setSaved]=useState(false);
@@ -190,7 +198,8 @@ export function ConnectComposer({
   return (
     <form className="eba-connect__composer" action={action}>
       <input type="hidden" name="conversation" value={conversation} />
-      <div>
+      <div className="eba-connect__message-bar">
+        {attachmentControl}
         <textarea
           id="connect-message"
           aria-label="Type a message…"
@@ -211,6 +220,7 @@ export function ConnectComposer({
             }
           }}
           value={body}
+          onFocus={closePicker}
           readOnly={sending}
           onChange={(event) => {
             retryId.current = null;
@@ -219,12 +229,15 @@ export function ConnectComposer({
             setMentionOpen(true);
           }}
         />
-        <button type="submit" disabled={sending} aria-label={sending ? "Sending message" : "Send message"}>
-          <DashboardIcon path="M5 12h14m-7-7 7 7-7 7" />
-          <span className="sr-only">{sending ? "Sending…" : "Send"}</span>
+        {emojiControl}
+        {voiceControl}
+        <button type="submit" className="eba-connect__send-icon" disabled={sending || !body.trim()}
+          aria-label={sending ? "Sending message" : "Send message"} title={sending ? "Sending…" : "Send message"}
+          aria-busy={sending}>
+          <DashboardIcon path="m3 4 18 8-18 8 4-8-4-8zm4 8h14" />
         </button>
       </div>
-      {deliveryState && <p className="eba-connect__send-state" role={error?"alert":"status"}>{deliveryState}{error&&<button type="submit">Retry</button>}</p>}
+      {deliveryState && <div className="eba-connect__send-state" role={error?"alert":"status"}><span>{error || deliveryState}</span>{error&&<button type="submit" disabled={sending || !body.trim()}>Retry</button>}</div>}
       {suggestions.length > 0 && (
         <ul className="eba-connect__mentions" aria-label="Tag a teammate">
           {suggestions.map((member) => (
@@ -244,7 +257,6 @@ export function ConnectComposer({
           ))}
         </ul>
       )}
-      {error && <p role="alert">{error}</p>}
     </form>
   );
 }

@@ -30,7 +30,8 @@ export function MediaComposer({ conversation, members, canSend }: {
   const [asking, setAsking] = useState(false);
   const [clip, setClip] = useState<{ blob: Blob; url: string; id: string; seconds: number } | null>(null);
   const [elapsed, setElapsed] = useState(0);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [picker, setPicker] = useState<"attachment" | "emoji" | null>(null);
+  const composer = useRef<HTMLDivElement>(null);
   const [emojiTab, setEmojiTab] = useState(false);
   const [failedSticker, setFailedSticker] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +77,7 @@ export function MediaComposer({ conversation, members, canSend }: {
   async function record() {
     setError(null);
     setFailedSticker(null);
-    setPickerOpen(false);
+    setPicker(null);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setError("Microphone recording is unavailable. Use a supported browser over HTTPS.");
       return;
@@ -152,7 +153,7 @@ export function MediaComposer({ conversation, members, canSend }: {
     } else return;
 
     inFlight.current = true;
-    setPickerOpen(false);
+    setPicker(null);
     setFailedSticker(null);
     setError(null);
     startTransition(async () => {
@@ -175,45 +176,66 @@ export function MediaComposer({ conversation, members, canSend }: {
     send("sticker", event.currentTarget.dataset.sticker);
   }
 
+  useEffect(() => {
+    if (!picker) return;
+    const dismiss = (event: PointerEvent) => {
+      if (event.target instanceof Node && !composer.current?.contains(event.target)) setPicker(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      composer.current?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus();
+      setPicker(null);
+      event.preventDefault();
+    };
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [picker]);
+
   if (!canSend && !edit) return null;
 
   return (
-    <div className="eba-connect__compose-box" data-announcement-block={asking || recording || Boolean(clip) || sending || undefined}>
+    <div ref={composer} className="eba-connect__compose-box" data-announcement-block={asking || recording || Boolean(clip) || sending || undefined}>
       {edit && <EditComposer key={edit.id} edit={edit} cancel={() => setEdit(null)} />}
       <div hidden={Boolean(edit) || !canSend}>
         <div hidden={recording || Boolean(clip)}>
-          <AttachmentComposer conversation={conversation}>
-            <div className="eba-connect__text-slot">
-              <ConnectComposer conversation={conversation} body={body} setBody={setBody} members={members} />
-            </div>
-            <button type="button" className="eba-connect__icon-button" aria-label="Record voice note"
-              disabled={asking || sending} onClick={record}><DashboardIcon path={mic} /></button>
-            <div className="eba-connect__picker eba-connect__picker--emoji">
-              <button type="button" className="eba-connect__icon-button" aria-label="Stickers"
-                aria-expanded={pickerOpen} disabled={sending || asking} onClick={() => setPickerOpen(!pickerOpen)}>
-                <DashboardIcon path={stickerIcon} />
-              </button>
-              {pickerOpen && (
-                <div className="eba-connect__reactions" aria-label="Stickers and emojis">
-                  <div className="eba-connect__reaction-tabs">
-                    <button type="button" aria-pressed={!emojiTab} onClick={() => setEmojiTab(false)}>Stickers</button>
-                    <button type="button" aria-pressed={emojiTab} onClick={() => setEmojiTab(true)}>Emoji</button>
+          <AttachmentComposer conversation={conversation} picker={picker === "attachment"}
+            setPicker={(open) => setPicker(open ? "attachment" : null)}>
+            {(attachmentControl) => <ConnectComposer conversation={conversation} body={body} setBody={setBody}
+              members={members} attachmentControl={attachmentControl} closePicker={() => setPicker(null)}
+              voiceControl={<button type="button" className="eba-connect__icon-button" aria-label="Record voice note"
+                disabled={asking || sending} onClick={record}><DashboardIcon path={mic} /></button>}
+              emojiControl={<div className="eba-connect__picker eba-connect__picker--emoji">
+                <button type="button" className="eba-connect__icon-button" aria-label="Stickers and emojis"
+                  aria-expanded={picker === "emoji"} aria-controls={picker === "emoji" ? "connect-reaction-picker" : undefined}
+                  disabled={sending || asking} onClick={() => setPicker(picker === "emoji" ? null : "emoji")}>
+                  <DashboardIcon path={stickerIcon} />
+                </button>
+                {picker === "emoji" && (
+                  <div id="connect-reaction-picker" className="eba-connect__reactions" role="group" aria-label="Stickers and emojis">
+                    <div className="eba-connect__reaction-tabs">
+                      <button type="button" aria-pressed={!emojiTab} onClick={() => setEmojiTab(false)}>Stickers</button>
+                      <button type="button" aria-pressed={emojiTab} onClick={() => setEmojiTab(true)}>Emoji</button>
+                    </div>
+                    <div className="eba-connect__reaction-grid">
+                      {emojiTab ? emojis.map((emoji) => (
+                        <button type="button" key={emoji} onClick={() => {
+                          setBody((value) => value.length + emoji.length <= 4000 ? value + emoji : value);
+                          setPicker(null);
+                        }}>{emoji}</button>
+                      )) : Object.entries(stickers).map(([key, sticker]) => (
+                        <button type="button" key={key} aria-label={sticker.label} data-sticker={key} onClick={sendSticker}>
+                          {sticker.glyph}
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                  <div className="eba-connect__reaction-grid">
-                    {emojiTab ? emojis.map((emoji) => (
-                      <button type="button" key={emoji} onClick={() => {
-                        setBody((value) => value.length + emoji.length <= 4000 ? value + emoji : value);
-                        setPickerOpen(false);
-                      }}>{emoji}</button>
-                    )) : Object.entries(stickers).map(([key, sticker]) => (
-                      <button type="button" key={key} aria-label={sticker.label} data-sticker={key} onClick={sendSticker}>
-                        {sticker.glyph}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>}
+            />}
           </AttachmentComposer>
         </div>
         {recording ? (

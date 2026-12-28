@@ -9,9 +9,13 @@ import { attachmentLimit, captionLimit, documentType, formatAttachmentSize, phot
 const paperclip = "m8 13 6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9m-7 11 8-8";
 const arrow = "m3 4 18 8-18 8 4-8-4-8zm4 8h14";
 
-export function AttachmentComposer({ conversation, children }: { conversation: string; children: ReactNode }) {
+export function AttachmentComposer({ conversation, picker, setPicker, children }: {
+  conversation: string;
+  picker: boolean;
+  setPicker: (open: boolean) => void;
+  children: (attachmentControl: ReactNode) => ReactNode;
+}) {
   const router = useRouter();
-  const [picker, setPicker] = useState(false);
   const [draft, setDraft] = useState<{ file: File; url: string | null; id: string } | null>(null);
   const [caption, setCaption] = useState("");
   const [progress, setProgress] = useState<number | null>(null);
@@ -87,13 +91,12 @@ export function AttachmentComposer({ conversation, children }: { conversation: s
 
   return (
     <>
-      <div className="eba-connect__compose-row" hidden={Boolean(draft)}>
-        {children}
-        <div className="eba-connect__picker eba-connect__picker--attachment">
+      <div className="eba-connect__compose-body" hidden={Boolean(draft)}>
+        {children(<div className="eba-connect__picker eba-connect__picker--attachment">
           <button type="button" className="eba-connect__icon-button" aria-label="Attach a file"
-            aria-expanded={picker} onClick={() => setPicker(!picker)}><DashboardIcon path={paperclip} /></button>
+            aria-expanded={picker} aria-controls={picker ? "connect-attachment-picker" : undefined} onClick={() => setPicker(!picker)}><DashboardIcon path={paperclip} /></button>
           {picker && (
-            <div className="eba-connect__attachment-picker">
+            <div id="connect-attachment-picker" className="eba-connect__attachment-picker" role="group" aria-label="Attach files">
               <button type="button" onClick={() => photos.current?.click()}>Photos</button>
               <button type="button" onClick={() => documents.current?.click()}>Documents</button>
               <small>JPEG, PNG, WebP, or PDF · 4 MB max</small>
@@ -101,7 +104,7 @@ export function AttachmentComposer({ conversation, children }: { conversation: s
           )}
           <input type="file" ref={photos} hidden accept={photoTypes.join(",")} onChange={(event) => selectFile(event, photoTypes)} />
           <input type="file" ref={documents} hidden accept={documentType} onChange={(event) => selectFile(event, [documentType])} />
-        </div>
+        </div>)}
       </div>
       {draft && (
         <div className="eba-connect__attachment-draft">
