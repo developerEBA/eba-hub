@@ -41,6 +41,8 @@ export async function GET(request: Request) {
       const refresh = () => { void authorized().then((allowed) => { if (allowed) notify("event: refresh\ndata: changed\n\n"); }).catch(revoke); };
       const channel = client.channel("connect-" + (room ?? user.id));
       if (room) {
+        channel.on("postgres_changes", { event: "UPDATE", schema: "public", table: "connect_message_receipts", filter: "conversation_id=eq." + room },
+          () => { void authorized().then(allowed => { if (allowed) notify("event: receipt-change\ndata: changed\n\n"); }).catch(revoke); });
         channel.on("postgres_changes", {
           event: "INSERT", schema: "public", table: "connect_messages", filter: "conversation_id=eq." + room,
         }, refresh);

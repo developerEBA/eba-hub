@@ -18,7 +18,7 @@ function render(body,{pending=false,error=null,response=null}={}){
   "next/image":{},"next/navigation":{}, "react/jsx-runtime":{jsx,jsxs:jsx,Fragment:"fragment"},
   "react":{useState:v=>[v,()=>{}],useRef:v=>({current:v}),useEffect:()=>{},useActionState:fn=>[error,fn,pending]},
   "./actions":{sendConnectMessage:async(_,form)=>{calls.push({id:form.get("clientId"),body:form.get("body"),conversation:form.get("conversation")});return typeof response==="function"?response():response;}},
-  "./mentions":{encodeMentions:value=>value},"../navigation":{DashboardIcon:icon},"./active-chat-presence":{},
+  "./mentions":{encodeMentions:value=>value},"../navigation":{DashboardIcon:icon},"./active-chat-presence":{},"./app-presence":{PresenceAvatar:icon,useAppOnline:()=>false},
  });
  const control=name=>({type:"button",props:{type:"button","aria-label":name}});
  const form=composerModule.ConnectComposer({conversation:"fixture-room",body,setBody:v=>{bodyValue=v;},members:[],

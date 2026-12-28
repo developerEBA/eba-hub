@@ -6,6 +6,9 @@ import { Person, ReadConversation } from "./chat-controls";
 import { MessageAttachment } from "./attachments/message-attachment";
 import { MessageActions } from "./message-actions";
 import { VoiceNote } from "./voice-note";
+import { MessageReceiptInfo } from "./message-receipt-info";
+import type { MessageReceipt } from "./message-receipts";
+import { useReceiptAck } from "./use-receipt-ack";
 import { mentionId, mentionParts } from "./mentions";
 import { isSticker, stickers } from "./media";
 import type { ConnectMessage, ConnectProfile } from "./model";
@@ -25,7 +28,7 @@ function mergeMessages(existing: ConnectMessage[], incoming: ConnectMessage[]) {
   return [...byId.values()].sort((a, b) => a.id - b.id);
 }
 
-type Batch = { messages: ConnectMessage[]; hasOlder: boolean; readIds?: number[] };
+type Batch = { messages: ConnectMessage[]; hasOlder: boolean; receipts?: MessageReceipt[] };
 
 export function ChatHistory({
   conversation,
@@ -54,7 +57,14 @@ export function ChatHistory({
     messages: latest.messages,
     hasOlder: latest.hasOlder,
   }));
+  const [receipts,setReceipts]=useState<MessageReceipt[]>(latest.receipts??[]);
+  const [knownReceipts,setKnownReceipts]=useState<number[]>(latest.receipts ? latest.messages.filter(m=>m.sender_id===userId).map(m=>m.id) : []);
   if (history.latest !== latest) {
+    if (latest.receipts) {
+      const ids=latest.messages.filter(m=>m.sender_id===userId).map(m=>m.id);
+      setReceipts(current=>[...current.filter(row=>!ids.includes(Number(row.message_id))),...latest.receipts!]);
+      setKnownReceipts(current=>[...new Set([...current,...ids])]);
+    }
     setHistory({
       latest,
       messages: mergeMessages(history.messages, latest.messages),
@@ -69,7 +79,11 @@ export function ChatHistory({
   const [seen, setSeen] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const [readIds,setReadIds]=useState<number[]>(latest.readIds??[]);
+  const ack=useReceiptAck(userId);
+  const mergeReceipts=useCallback((ids:number[], rows:MessageReceipt[]) => {
+    setReceipts(current => [...current.filter(row=>!ids.includes(Number(row.message_id))),...rows]);
+    setKnownReceipts(current=>[...new Set([...current,...ids])]);
+  },[]);
   const viewport = useRef<HTMLDivElement>(null);
   const request = useRef<AbortController | null>(null);
   const receiptRequest = useRef<AbortController | null>(null);
@@ -108,7 +122,7 @@ export function ChatHistory({
       }
       if (!response.ok) return;
       const batch: Batch = await response.json();
-      if (Array.isArray(batch.readIds)) setReadIds(batch.readIds);
+      if (Array.isArray(batch.receipts)) mergeReceipts(batch.messages.filter(m=>m.sender_id===userId).map(m=>m.id), batch.receipts);
       setHistory((current) => ({
         ...current,
         messages: mergeMessages(current.messages, batch.messages),
@@ -117,16 +131,21 @@ export function ChatHistory({
     } catch {
       return;
     }
-  }, [conversation, router]);
+  }, [conversation, router, mergeReceipts, userId]);
 
   useEffect(() => {
     let cancelled = false;
     const refreshReceipts = async () => {
       if (!visible || document.hidden) return;
-      const ids = history.messages
-        .filter((message) => message.sender_id === userId && !message.deleted_at)
-        .map((message) => message.id)
-        .slice(-200);
+      const owned = history.messages.filter(message=>message.sender_id===userId&&!message.deleted_at).map(message=>message.id);
+      const ownedSet=new Set(owned);
+      const panel=viewport.current;
+      const bounds=panel?.getBoundingClientRect();
+      const visibleIds=panel&&bounds ? Array.from(panel.querySelectorAll<HTMLElement>("[data-message]")).filter(el=>{
+        const box=el.getBoundingClientRect();
+        return ownedSet.has(Number(el.dataset.message)) && box.bottom>bounds.top && box.top<bounds.bottom;
+      }).map(el=>Number(el.dataset.message)) : [];
+      const ids=[...new Set([...visibleIds,...owned.slice(-200).reverse()])].slice(0,200);
       if (!ids.length) return;
       receiptRequest.current?.abort();
       const controller = new AbortController();
@@ -135,23 +154,31 @@ export function ChatHistory({
       try {
         const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
         if (!response.ok || response.redirected) return;
-        const batch: { readIds?: number[] } = await response.json();
-        if (!cancelled && Array.isArray(batch.readIds)) setReadIds(batch.readIds);
+        const batch: { receipts?: MessageReceipt[] } = await response.json();
+        if (!cancelled && Array.isArray(batch.receipts)) mergeReceipts(ids,batch.receipts);
       } catch {
         return;
       }
     };
     void refreshReceipts();
-    const timer = window.setInterval(() => { void refreshReceipts(); }, 4000);
+    const timer = window.setInterval(() => { void refreshReceipts(); }, 8000);
+    let changedTimer: number | undefined;
+    const changed = () => { window.clearTimeout(changedTimer); changedTimer = window.setTimeout(() => void refreshReceipts(),120); };
+    window.addEventListener("eba:connect-receipt-change",changed);
+    const panel=viewport.current;
+    panel?.addEventListener("scroll",changed,{passive:true});
     const onVisible = () => { if (!document.hidden) void refreshReceipts(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      window.clearTimeout(changedTimer);
+      window.removeEventListener("eba:connect-receipt-change",changed);
+      panel?.removeEventListener("scroll",changed);
       document.removeEventListener("visibilitychange", onVisible);
       receiptRequest.current?.abort();
     };
-  }, [conversation, history.messages, userId, visible]);
+  }, [conversation, history.messages, userId, visible, mergeReceipts]);
 
   useEffect(() => {
     const source = new EventSource(
@@ -173,6 +200,8 @@ export function ChatHistory({
     };
     source.addEventListener("refresh", refresh);
     source.addEventListener("message-edit", update);
+    const receiptChanged = () => window.dispatchEvent(new Event("eba:connect-receipt-change"));
+    source.addEventListener("receipt-change", receiptChanged);
     source.addEventListener("access-revoked", revoke);
     source.addEventListener("error", onError);
     const poll = (force = false) => {
@@ -191,6 +220,7 @@ export function ChatHistory({
       document.removeEventListener("visibilitychange", recoverVisible);
       source.removeEventListener("refresh", refresh);
       source.removeEventListener("message-edit", update);
+      source.removeEventListener("receipt-change", receiptChanged);
       source.removeEventListener("access-revoked", revoke);
       source.removeEventListener("error", onError);
       source.close();
@@ -222,6 +252,7 @@ export function ChatHistory({
       const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
       if (!response.ok || response.redirected) throw new Error("History unavailable");
       const batch: Batch = await response.json();
+      if (Array.isArray(batch.receipts)) mergeReceipts(batch.messages.filter(m=>m.sender_id===userId).map(m=>m.id),batch.receipts);
       const panel = viewport.current;
       if (panel) {
         const panelTop = panel.getBoundingClientRect().top;
@@ -242,6 +273,42 @@ export function ChatHistory({
       if (!controller.signal.aborted) setLoading(false);
     }
   }
+
+  useEffect(() => {
+    // The device has loaded complete message data; delivery is independent
+    // of currently reading the room or online/presence state.
+    const incoming=history.messages.filter(message=>message.sender_id!==userId && !message.deleted_at).map(message=>message.id);
+    if(incoming.length) ack("delivered",incoming);
+  },[history.messages,userId,ack]);
+
+  useEffect(() => {
+    const panel=viewport.current;
+    if(!panel || !visible) return;
+    let timer:number|undefined;
+    const incoming=new Set(history.messages.filter(message=>message.sender_id!==userId && !message.deleted_at).map(message=>message.id));
+    const readVisible=()=>{
+      if(document.hidden || !document.hasFocus()) return;
+      const bounds=panel.getBoundingClientRect();
+      const top=Math.max(0,bounds.top), bottom=Math.min(window.innerHeight,bounds.bottom);
+      const left=Math.max(0,bounds.left), right=Math.min(window.innerWidth,bounds.right);
+      if(bottom<=top||right<=left)return;
+      const ids=Array.from(panel.querySelectorAll<HTMLElement>("[data-message]")).filter(element=>{
+        if(!incoming.has(Number(element.dataset.message))) return false;
+        const box=element.getBoundingClientRect();
+        return box.height>0 && box.width>0 && getComputedStyle(element).visibility==="visible"
+          && Math.min(right,box.right)>Math.max(left,box.left)
+          && Math.min(bottom,box.bottom)-Math.max(top,box.top)>=Math.min(24,box.height);
+      }).map(element=>Number(element.dataset.message));
+      if(ids.length) ack("read",ids);
+    };
+    const schedule=()=>{window.clearTimeout(timer);timer=window.setTimeout(readVisible,250)};
+    schedule();
+    panel.addEventListener("scroll",schedule,{passive:true});
+    window.addEventListener("focus",schedule);
+    window.addEventListener("resize",schedule);
+    document.addEventListener("visibilitychange",schedule);
+    return ()=>{window.clearTimeout(timer);panel.removeEventListener("scroll",schedule);window.removeEventListener("focus",schedule);window.removeEventListener("resize",schedule);document.removeEventListener("visibilitychange",schedule)};
+  },[history.messages,userId,visible,ack]);
 
   function onScroll() {
     const panel = viewport.current;
@@ -291,8 +358,7 @@ export function ChatHistory({
               const separator = !previous || dayKey.format(new Date(previous.sent_at)) !== day;
               const own = message.sender_id === userId;
               const incomingGroup = general && !own;
-              const read = readIds.includes(message.id);
-              const receiptLabel = read ? general ? "Read by all conversation members" : "Read" : "Saved";
+              const ownReceipts = receipts.filter(row => Number(row.message_id) === message.id);
               const showSender =
                 incomingGroup && (separator || previous?.sender_id !== message.sender_id);
               const sender = profiles.get(message.sender_id);
@@ -332,7 +398,7 @@ export function ChatHistory({
                       ) : message.kind === "photo" || message.kind === "document" ? (
                         <MessageAttachment message={message} />
                       ) : message.kind === "voice" ? (
-                        <VoiceNote src={audio} />
+                        <VoiceNote src={audio} onListened={own ? undefined : () => ack("listened",[message.id])} />
                       ) : message.kind === "sticker" && isSticker(message.body) ? (
                         <p
                           className="eba-connect__sticker"
@@ -361,7 +427,7 @@ export function ChatHistory({
                           {message.edited_at && !message.deleted_at ? " · Edited" : ""}
                         </time>
                         {own && !message.deleted_at && (
-                          <span className="eba-connect__receipt" data-read={read} aria-label={receiptLabel} title={receiptLabel}>{read ? "✓✓" : "✓"}</span>
+                          <MessageReceiptInfo rows={ownReceipts} known={knownReceipts.includes(message.id)} group={general} voice={message.kind==="voice"} />
                         )}
                         {own && !message.deleted_at && (
                           <MessageActions

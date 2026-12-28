@@ -1,50 +1,13 @@
 import { requireOverviewAccess } from "../../access";
 import { loadChatHistory, messageFields } from "../history-data";
 import { isConversationId, type ConnectMessage } from "../model";
-import { messagesReadByEveryRecipient, type ConnectReadReceipt } from "../read-receipts";
+import type { MessageReceipt } from "../message-receipts";
 
-type ReceiptConversation = {
-  id: string;
-  room_type?: string | null;
-  member_low?: string | null;
-  member_high?: string | null;
-};
-
-async function authorizedRecipients(
-  client: Awaited<ReturnType<typeof requireOverviewAccess>>["client"],
-  conversation: ReceiptConversation,
-  userId: string,
-) {
-  if (conversation.room_type === "dm") {
-    if (conversation.member_low === userId) return conversation.member_high ? [conversation.member_high] : [];
-    if (conversation.member_high === userId) return conversation.member_low ? [conversation.member_low] : [];
-    return [];
-  }
-  if (conversation.room_type === "general") {
-    const { data, error } = await client.from("connect_profiles").select("user_id").returns<{ user_id: string }[]>();
-    return error ? [] : (data ?? []).map((row) => row.user_id).filter((id) => id !== userId);
-  }
-  if (conversation.room_type === "department") {
-    const { data, error } = await client.rpc("connect_department_members", { room: conversation.id });
-    return error ? [] : ((data ?? []) as { user_id: string }[]).map((row) => row.user_id).filter((id) => id !== userId);
-  }
-  // Archived conversations have an historical audience that cannot be derived
-  // from current membership. Leave their outgoing messages at one saved tick.
-  return [];
-}
-
-async function readIdsFor(
-  client: Awaited<ReturnType<typeof requireOverviewAccess>>["client"],
-  conversation: ReceiptConversation,
-  userId: string,
-  messageIds: number[],
-) {
-  if (!messageIds.length) return [];
-  const recipientIds = await authorizedRecipients(client, conversation, userId);
-  if (!recipientIds.length) return [];
-  const { data, error } = await client.rpc("connect_outgoing_read_receipts", { room: conversation.id, message_ids: messageIds });
-  if (error) return null;
-  return messagesReadByEveryRecipient(messageIds, recipientIds, (data ?? []) as ConnectReadReceipt[]);
+type ReceiptConversation = { id: string; room_type?: string | null; member_low?: string | null; member_high?: string | null };
+async function receiptsFor(client: Awaited<ReturnType<typeof requireOverviewAccess>>["client"], room: string, ids: number[]) {
+  if (!ids.length) return [];
+  const { data, error } = await client.rpc("connect_outgoing_receipts", { p_room: room, p_message_ids: ids });
+  return error ? null : (data ?? []) as MessageReceipt[];
 }
 
 export async function GET(request: Request) {
@@ -76,13 +39,13 @@ export async function GET(request: Request) {
     const rawIds = params.get("ids") ?? "";
     const messageIds = rawIds ? rawIds.split(",").map(Number) : [];
     if (messageIds.length > 200 || messageIds.some((id) => !Number.isSafeInteger(id) || id < 1)) return new Response(null, { status: 400, headers });
-    const readIds = await readIdsFor(client, conversation, user.id, messageIds);
-    return readIds ? Response.json({ readIds }, { headers }) : new Response(null, { status: 503, headers });
+    const receipts = await receiptsFor(client, room, messageIds);
+    return receipts ? Response.json({ receipts }, { headers }) : new Response(null, { status: 503, headers });
   }
 
   const result = await loadChatHistory(client, room, cursor ? Number(cursor) : undefined);
   if (result.error) return new Response(null, { status: 503, headers });
   const ownIds = result.messages.filter((item) => item.sender_id === user.id && !item.deleted_at).map((item) => item.id);
-  const readIds = await readIdsFor(client, conversation, user.id, ownIds);
-  return Response.json({ messages: result.messages, hasOlder: result.hasOlder, ...(readIds ? { readIds } : {}) }, { headers });
+  const receipts = await receiptsFor(client, room, ownIds);
+  return Response.json({ messages: result.messages, hasOlder: result.hasOlder, ...(receipts ? { receipts } : {}) }, { headers });
 }

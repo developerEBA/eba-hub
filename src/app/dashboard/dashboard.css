@@ -6359,3 +6359,17 @@ button.eba-connect__person:hover { text-decoration: underline; }
   background:transparent!important;
 }
 [data-theme="dark"] .eba-dashboard[data-section="connect"] .eba-connect__composer > .eba-connect__message-bar > textarea { background:transparent!important; }
+
+/* The presence indicator sits outside the clipped circular avatar. */
+[data-section="connect"] .eba-connect__presence-avatar {
+  position:relative;display:inline-flex;align-items:center;flex:none;overflow:visible;
+}
+[data-section="connect"] .eba-connect__presence-dot {
+  position:absolute;inset-inline-end:-.08rem;inset-block-end:-.08rem;
+  width:.77rem;height:.77rem;border:2px solid var(--eba-theme-panel);
+  border-radius:50%;background:#6b7280;box-sizing:border-box;
+}
+[data-section="connect"] .eba-connect__presence-dot[data-online="true"] {background:#16a34a;}
+[data-theme="dark"] [data-section="connect"] .eba-connect__presence-dot {background:#9ca3af;}
+[data-theme="dark"] [data-section="connect"] .eba-connect__presence-dot[data-online="true"] {background:#53dd91;}
+[data-theme="dark"] [data-section="connect"] .eba-connect__identity small {color:var(--eba-theme-secondary);}

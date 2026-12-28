@@ -8,6 +8,7 @@ import type { ConnectProfile } from "./model";
 import { encodeMentions } from "./mentions";
 import { DashboardIcon } from "../navigation";
 import { createActiveChatPresence } from "./active-chat-presence";
+import { PresenceAvatar, useAppOnline } from "./app-presence";
 
 function Avatar({ profile }: { profile: ConnectProfile | undefined }) {
   const [failed, setFailed] = useState(false);
@@ -43,16 +44,19 @@ export function Person({
   profile,
   isSelf,
   avatarOnly,
+  showPresence = false,
 }: {
   profile: ConnectProfile | undefined;
   isSelf: boolean;
   avatarOnly?: boolean;
+  showPresence?: boolean;
 }) {
   const [error, action, pending] = useActionState(openDirectMessage, null);
   const name = profile?.display_name ?? "Former member";
+  const online = useAppOnline(profile?.user_id);
   const identity = (
     <>
-      <Avatar profile={profile} />
+      {showPresence ? <PresenceAvatar userId={profile?.user_id}><Avatar profile={profile}/></PresenceAvatar> : <Avatar profile={profile}/>}
       {!avatarOnly && (
         <>
           <span>{name}</span>
@@ -70,7 +74,7 @@ export function Person({
         type="submit"
         className="eba-connect__person"
         disabled={pending}
-        aria-label={`Open chat with ${name}`}
+        aria-label={`Open chat with ${name}${showPresence ? (online ? ", Online" : ", Offline") : ""}`}
       >
         {identity}
       </button>

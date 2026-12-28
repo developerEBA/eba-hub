@@ -152,22 +152,24 @@ test('Department UI uses authorized database rooms and labels private/archive st
   assert.match(page, /canSend=\{!archived/);
 });
 
-test('Outgoing group receipts need every authorized recipient; presence is not a read receipt', () => {
-  const { messagesReadByEveryRecipient } = require(path.join(root, 'src/app/dashboard/connect/read-receipts.ts'));
-  assert.deepEqual(messagesReadByEveryRecipient(
-    [10, 11],
-    ['reader-a', 'reader-b'],
-    [{ message_id: 10, reader_id: 'reader-a' }, { message_id: 10, reader_id: 'reader-b' }, { message_id: 11, reader_id: 'reader-a' }],
-  ), [10]);
-  assert.deepEqual(messagesReadByEveryRecipient([10], ['reader-a'], [{ message_id: 10, reader_id: 'reader-a' }]), [10]);
-  assert.deepEqual(messagesReadByEveryRecipient([10], [], [{ message_id: 10, reader_id: 'reader-a' }]), []);
-  const route = read('src/app/dashboard/connect/history/route.ts');
-  const history = read('src/app/dashboard/connect/chat-history.tsx');
-  assert.match(route, /rpc\("connect_outgoing_read_receipts"/);
-  assert.match(route, /messagesReadByEveryRecipient/);
-  assert.doesNotMatch(route, /connect_conversation_presence/);
-  assert.match(history, /setInterval\(\(\) => \{ void refreshReceipts\(\); \}, 4000\)/);
-  assert.match(history, /Read by all conversation members/);
+test('Outgoing group receipts use the original audience and never infer from presence', () => {
+  const {receiptState,allListened}=require(path.join(root,'src/app/dashboard/connect/message-receipts.ts'));
+  const row=(extra={})=>({message_id:10,recipient_id:'reader-a',recipient_name:'Reader',available:true,delivered_at:null,read_at:null,listened_at:null,...extra});
+  assert.equal(receiptState([]),'sent');
+  assert.equal(receiptState([row({delivered_at:'now'}),row()]),'sent');
+  assert.equal(receiptState([row({delivered_at:'now'}),row({delivered_at:'now'})]),'delivered');
+  assert.equal(receiptState([row({delivered_at:'now',read_at:'now'}),row({delivered_at:'now',read_at:'now'})]),'read');
+  assert.equal(receiptState([row({delivered_at:'now',read_at:'now'}),row({available:false})]),'sent');
+  assert.equal(allListened([row({listened_at:'now'}),row()]),false);
+  assert.equal(allListened([row({listened_at:'now'})]),true);
+  const route=read('src/app/dashboard/connect/history/route.ts');
+  const history=read('src/app/dashboard/connect/chat-history.tsx');
+  assert.match(route,/rpc\("connect_outgoing_receipts"/);
+  assert.doesNotMatch(route,/connect_conversation_presence/);
+  assert.match(history,/receipt-change/);
+  assert.match(history,/ack\("delivered"/);
+  assert.match(history,/ack\("read"/);
+  assert.match(history,/ack\("listened"/);
 });
 
 test('Actual history and protected media handlers deny an outsider who knows the room/message ID', async () => {

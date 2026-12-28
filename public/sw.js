@@ -27,6 +27,20 @@ async function updateBadge(){
     }
   } catch { /* Keep the last confirmed badge while offline; a later push or app open will resync it. */ }
 }
+// A real installed-app push can retrieve the authorized message envelope and
+// acknowledge it on this device, even when no dashboard window is open.
+async function acknowledgeConnectPush(notificationId,recipientId){
+  if(!Number.isSafeInteger(notificationId)||notificationId<1||typeof recipientId!=="string"||!recipientId)return;
+  try{
+    const response=await fetch("/dashboard/connect/delivery?notifications="+notificationId+"&recipient="+encodeURIComponent(recipientId),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+    if(!response.ok)return;
+    const {messages,userId}=await response.json();
+    if(userId!==recipientId||!Array.isArray(messages))return;
+    const messageIds=[...new Set(messages.map(message=>message.id))].filter(id=>Number.isSafeInteger(id)&&id>0);
+    if(!messageIds.length)return;
+    await fetch("/dashboard/connect/receipts",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({kind:"delivered",messageIds,expectedUserId:recipientId})});
+  }catch{/* A later signed-in app sync can retry; never assume delivery. */}
+}
 self.addEventListener("push",event=>{
   if(!event.data)return;
   let data;try{data=event.data.json();}catch{return;}
@@ -42,8 +56,9 @@ self.addEventListener("push",event=>{
     const eventId=Number.isSafeInteger(data.id)&&data.id>0?String(data.id):`${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const category=goodVibes?"good-vibes":String(data.kind??"work").replace(/[^a-z0-9_-]/gi,"").slice(0,32)||"work";
     const tag=`eba-hub-${category}-${eventId}`;
-    const existing=await self.registration.getNotifications({tag});if(existing.length){refresh();await badgeUpdate;return;}
     const notificationId=Number.isSafeInteger(data.notificationId)&&data.notificationId>0?data.notificationId:null;
+    const confirmDelivery=()=>data.kind==="message"||data.kind==="mention"?acknowledgeConnectPush(notificationId,data.recipientId):Promise.resolve();
+    const existing=await self.registration.getNotifications({tag});if(existing.length){refresh();await Promise.all([badgeUpdate,confirmDelivery()]);return;}
     let alreadySounded=false;
     if(!goodVibes&&notificationId!==null){
       const foreground=clients.find(client=>client.visibilityState==="visible"&&client.focused===true);
@@ -59,7 +74,7 @@ self.addEventListener("push",event=>{
       if(!goodVibes&&notificationId!==null){
         for(const client of clients)client.postMessage({type:"eba-notification-native",notificationId,recipientId:data.recipientId});
       }
-    }finally{refresh();await badgeUpdate;}
+    }finally{refresh();await Promise.all([badgeUpdate,confirmDelivery()]);}
   })());
 });
 self.addEventListener("notificationclick",event=>{

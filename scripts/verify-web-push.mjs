@@ -127,7 +127,7 @@ test("Settings keeps browser alerts as an inline control without the desktop-not
 test("service worker uses generic previews, safe same-origin dashboard routes and retry dedupe",()=>{
   assert.match(files.worker,/const eventId=Number\.isSafeInteger\(data\.id\)&&data\.id>0\?/);
   assert.match(files.worker,/const tag=`eba-hub-\$\{category\}-\$\{eventId\}`/);
-  assert.match(files.worker,/existing\.length\)\{refresh\(\);await badgeUpdate;return/);
+  assert.match(files.worker,/existing\.length\)\{refresh\(\);await Promise\.all\(\[badgeUpdate,confirmDelivery\(\)\]\);return/);
   assert.match(files.worker,/if\(data\.kind==="badge"\)\{refresh\(\);await badgeUpdate;return/);
   assert.match(files.worker,/startsWith\("\/dashboard\/"\)/);
   assert.match(files.worker,/client\.navigate\(target\.href\)/);

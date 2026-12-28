@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { audioPlayedFraction } from "./message-receipts";
 import { DashboardIcon } from "../navigation";
 
 const play = "m8 5 12 7-12 7z";
@@ -11,8 +12,10 @@ function timeLabel(seconds: number) {
   return Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0");
 }
 
-export function VoiceNote({ src }: { src: string }) {
+export function VoiceNote({ src, onListened }: { src: string; onListened?: () => void }) {
   const audio = useRef<HTMLAudioElement>(null);
+  const reported = useRef(false);
+  const reportPlayed = (player: HTMLAudioElement) => { if (!reported.current && onListened && audioPlayedFraction(player) >= .9) { reported.current=true; onListened(); } };
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -36,8 +39,8 @@ export function VoiceNote({ src }: { src: string }) {
   return (
     <div className="eba-connect__voice-player">
       <audio ref={audio} preload="none" src={src}
-        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
-        onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
+        onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={event => { setPlaying(false); reportPlayed(event.currentTarget); }}
+        onTimeUpdate={(event) => { setPosition(event.currentTarget.currentTime); reportPlayed(event.currentTarget); }}
         onDurationChange={(event) => {
           const length = event.currentTarget.duration;
           setDuration(Number.isFinite(length) ? length : 0);
