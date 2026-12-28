@@ -46,14 +46,19 @@ test("launch art is vector-only, brand yellow, reduced motion and mobile guarded
   assert.match(mobileStartupStyles,/pointer: coarse/);
   assert.ok(Buffer.byteLength(markup+mobileStartupStyles+mobileStartupScript)<10000);
 });
-test("manifest preserves standalone install identity and dashboard loading avoids the robot asset on mobile",()=>{
+test("manifest preserves standalone install identity and the normal robot loader is unchanged",()=>{
   const manifest=fs.readFileSync(new URL("../src/app/manifest.ts",import.meta.url),"utf8");
   const root=fs.readFileSync(new URL("../src/app/layout.tsx",import.meta.url),"utf8");
   const fallback=fs.readFileSync(new URL("../src/app/dashboard/loading.tsx",import.meta.url),"utf8");
   const worker=fs.readFileSync(new URL("../public/sw.js",import.meta.url),"utf8");
   assert.match(manifest,/id: "\/dashboard"/);assert.match(manifest,/start_url: "\/dashboard"/);assert.match(manifest,/display: "standalone"/);assert.match(manifest,/background_color: "#052d24"/);
   assert.match(root,/<MobileStartupSplash\/>\{children\}/);
-  assert.match(fallback,/<source media=\{mobileLaunchMedia\}/);
+  assert.match(fallback,/eba-dashboard-loading__robot/);
+  assert.match(fallback,/eba-assistant-robot\.webp/);
+  assert.match(fallback,/eba-dashboard-loading__eyelid--left/);
+  assert.match(fallback,/eba-dashboard-loading__thought/);
+  assert.doesNotMatch(fallback,/StartupE|mobileLaunchMedia|eba-startup__track|<picture/);
+  assert.doesNotMatch(mobileStartupStyles,/eba-dashboard-loading/);
   assert.doesNotMatch(worker,/addEventListener\("fetch"|caches\.open/,"Never cache private dashboard responses");
 });
 
