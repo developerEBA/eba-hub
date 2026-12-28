@@ -8,7 +8,7 @@ type Department = { id: string; label: string };
 
 export function RequestSubmitDialog({ label, mode, departments }: {
   label: string;
-  mode: "employee" | "hod";
+  mode: "employee" | "hod" | "admin";
   departments: Department[];
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -47,7 +47,7 @@ export function RequestSubmitDialog({ label, mode, departments }: {
         <button type="button" aria-label="Close new request" onClick={() => setOpen(false)}>×</button></header>
       {mode === "employee"
         ? <EmployeeRequestForm departments={departments} onSubmitted={submitted} />
-        : <HodRequestForm departments={departments} onSubmitted={submitted} />}
+        : <HodRequestForm departments={departments} sender={mode === "admin" ? "admin" : "hod"} onSubmitted={submitted} />}
     </dialog>
   </>;
 }

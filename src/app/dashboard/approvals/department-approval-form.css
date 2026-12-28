@@ -1,0 +1,24 @@
+/* Role-routed request dialog: keep the existing controls and dark tokens. */
+.eba-hod-request .eba-approval-request-fields {
+  display: grid;
+  gap: .85rem;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+.eba-hod-request .eba-approval-request-fields > label {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+  font-weight: 650;
+  color: var(--eba-theme-text, #063c2d);
+}
+.eba-hod-request .eba-approval-request-fields select {
+  min-width: 0;
+  max-width: 100%;
+}
+[data-theme="dark"] .eba-dashboard .eba-hod-request .eba-approval-request-fields > label,
+[data-theme="dark"] .eba-dashboard .eba-hod-request__dates label {
+  color: var(--eba-theme-text);
+}

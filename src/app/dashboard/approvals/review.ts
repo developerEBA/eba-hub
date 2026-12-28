@@ -1,13 +1,6 @@
 export { requireDashboardAccess as requireApprovalsAccess } from "../access";
 
-export const approvalTypes = {
-  graphics: "Graphics design",
-  marketing: "Marketing campaign",
-  website: "Website review",
-  leave: "Leave request",
-  sick: "Sick notice",
-  absence: "Absence notice",
-};
+export { approvalTypes } from "./department-approval-types";
 
 export const approvalStatuses: Record<string, string> = {
   pending: "Pending",

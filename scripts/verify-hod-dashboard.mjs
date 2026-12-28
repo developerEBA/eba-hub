@@ -164,7 +164,8 @@ test("HOD inbox and decisions stay self-bound while Web Push checks recipients i
   assert.match(migration, /hod_can_review_approval\(auth\.uid\(\),id\)/);
   assert.match(migration, /hod_can_review_approval\(auth\.uid\(\),request_id\)/);
   assert.match(page, /assigned_reviewer_id/);
-  assert.match(page, /canDecide=\{review\}/);
+  assert.match(page, /canDecide=\{review && detail\?\.data\?\.requester_id !== workspace\.user\.id/);
+  assert.match(page, /assigned_reviewer_role === "hod"/);
   assert.match(page, /view: "review"/);
 
   // Mock role separation: browser identity cannot act as another HOD, while

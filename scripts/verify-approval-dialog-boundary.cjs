@@ -37,13 +37,14 @@ test("Employee request route passes only serializable props to the shared Client
 
 test("Shared Client dialog actually server-renders Employee and HOD forms without a function child", () => {
   const { RequestSubmitDialog } = load("src/app/dashboard/approvals/request-submit-dialog.tsx");
-  for (const mode of ["employee", "hod"]) {
+  for (const mode of ["employee", "hod", "admin"]) {
     const html = renderToStaticMarkup(React.createElement(RequestSubmitDialog, {
-      label: "New request", mode, departments: [{ id: "design", label: "Design" }],
+      label: "New request", mode, departments: [{ id: "graphics", label: "Graphics" }],
     }));
     assert.match(html, /<dialog/);
-    assert.match(html, /Request type/);
-    assert.match(html, /Design/);
+    assert.match(html, /Approval type/);
+    assert.match(html, /name="assignedReviewerId" required/);
+    assert.match(html, /Graphics/);
     assert.match(html, /Submit request/);
   }
 });

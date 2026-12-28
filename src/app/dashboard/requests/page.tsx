@@ -30,7 +30,7 @@ async function Content({ searchParams }: { searchParams: Promise<Query> }) {
   const selected = isRequestId(value(params.request)) ? value(params.request) : null;
   const page = /^[1-9][0-9]{0,5}$/.test(value(params.page)) ? Number(value(params.page)) : 1;
   const offset = (page - 1) * listSize;
-  let list = client.from("approval_requests").select("id,title,request_type,department,requester_name,submitted_at,status", { count: "exact" })
+  let list = client.from("approval_requests").select("id,title,request_type,department,requester_id,requester_name,submitted_at,status,assigned_reviewer_id,assigned_reviewer_role,assigned_reviewer_name,routing_version", { count: "exact" })
     .eq("requester_id", user.id).order("submitted_at", { ascending: false }).order("id").range(offset, offset + listSize - 1);
   if (tab !== "all") list = list.eq("status", tab);
   if (type) list = list.eq("request_type", type);
@@ -41,7 +41,7 @@ async function Content({ searchParams }: { searchParams: Promise<Query> }) {
     const result = await query;
     return [key, result.error ? null : result.count ?? 0] as const;
   });
-  const selectedQuery = selected ? client.from("approval_requests").select("id,title,request_type,department,requester_name,submitted_at,status,message,external_url,start_date,end_date,attachment_names,reviewer_email,decided_at,decision_note,approval_review_feedback(files),department_plans(title,department,period_kind,period_start)")
+  const selectedQuery = selected ? client.from("approval_requests").select("id,title,request_type,department,requester_id,requester_name,submitted_at,status,assigned_reviewer_id,assigned_reviewer_role,assigned_reviewer_name,routing_version,message,external_url,start_date,end_date,attachment_names,reviewer_email,decided_at,decision_note,approval_review_feedback(files),department_plans(title,department,period_kind,period_start)")
     .eq("id", selected).eq("requester_id", user.id).maybeSingle<RequestDetail>() : null;
   const assignmentsQuery = client.from("staff_department_assignments").select("department").eq("user_id", user.id).order("department");
   const [result, countRows, detail, assignments] = await Promise.all([list.overrideTypes<RequestSummary[], { merge: false }>(), Promise.all(counts), selectedQuery, assignmentsQuery]);
@@ -60,7 +60,7 @@ async function Content({ searchParams }: { searchParams: Promise<Query> }) {
       </form>
       <section className="eba-approvals__list" aria-label="Your requests">{result.error ? <p role="alert">Requests could not be loaded. Refresh to retry.</p> : !result.data?.length ? <p role="status">{totals.all === 0 ? "You have not submitted a request yet." : totals.all === null ? "Request totals are unavailable." : "No requests match these filters."}</p> : <ul>{result.data.map((item) => <li key={item.id}><Link href={href(item.id)} aria-current={item.id === selected ? "page" : undefined} prefetch={false}>
         <span className="eba-approvals__row-title"><strong>{item.title}</strong><span className="eba-approvals__badge" data-status={item.status}>{approvalStatuses[item.status] ?? item.status.replaceAll("_", " ")}</span></span>
-        <span>{approvalTypes[item.request_type] ?? "Request"} · {departmentNames[item.department] ?? item.department}</span><span>{formatTimestamp(item.submitted_at)}</span>
+        <span>{approvalTypes[item.request_type] ?? "Request"} · {departmentNames[item.department] ?? item.department}</span><span>{formatTimestamp(item.submitted_at)}</span>{item.assigned_reviewer_name && <span>Sent to {item.assigned_reviewer_name}</span>}
       </Link></li>)}</ul>}</section>
       {(page > 1 || (result.count ?? 0) > offset + listSize) && <nav className="eba-approvals__pages" aria-label="Request pages">{page > 1 && <Link href={pageHref(page - 1)}>Previous</Link>}{(result.count ?? 0) > offset + listSize && <Link href={pageHref(page + 1)}>Next</Link>}</nav>}
       {selected && <section className="eba-approvals__detail" aria-label="Your request details" id="request-details">

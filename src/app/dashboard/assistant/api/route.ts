@@ -34,7 +34,7 @@ export async function GET(request: Request) {
       return Response.json({ kind, count, items }, { headers });
     }
     const result = await client.from("approval_requests").select("id,title,request_type,department,submitted_at,status", { count: "exact" })
-      .eq("status", "pending").order("submitted_at", { ascending: true }).order("id").limit(5);
+      .or(`routing_version.eq.0,assigned_reviewer_id.eq.${data.user.id}`).neq("requester_id", data.user.id).eq("status", "pending").order("submitted_at", { ascending: true }).order("id").limit(5);
     if (result.error) return unavailable("Pending approvals are unavailable right now.");
     return Response.json({ kind, count: result.count, items: result.data ?? [] }, { headers });
   }

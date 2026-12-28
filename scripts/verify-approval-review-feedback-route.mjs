@@ -24,6 +24,7 @@ function routeHarness({role="Admin",assigned=actor,status="pending",result="save
   let prior=null;
   const chain=data=>({select(){return this},eq(){return this},async maybeSingle(){return {data,error:null}}});
   const routeClient={from(table){return chain(table==="approval_requests"?{id,status,assigned_reviewer_id:assigned,request_type:"sick",department:"development"}:prior)},async rpc(name,payload){
+    if (name === "approval_can_decide") return {data: role !== "HOD" || assigned===actor,error:null};
     rpcCalls.push({name,payload});
     if(result==="transport_failure") {
       if(committed)prior={reviewer_id:actor,submission_id:submission,fingerprint:payload.p_fingerprint,files:payload.p_files};

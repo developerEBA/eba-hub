@@ -53,9 +53,10 @@ test("Shared request details use compact metadata, state panels, conditional con
 
 test("HOD requests, explicitly routed reviews, details and attachments retain separate access scopes", () => {
   assert.match(management, /\.eq\(review \? "assigned_reviewer_id" : "requester_id", workspace\.user\.id\)/);
-  assert.match(management, /if \(review\) ownQuery = ownQuery\.in\("request_type", \["leave", "sick", "absence"\]\)/);
-  assert.match(management, /selectedQuery = selectedQuery\.in\("request_type", \["leave", "sick", "absence"\]\)/);
-  assert.match(management, /canDecide=\{review\}/);
+  assert.doesNotMatch(management, /ownQuery\.in\("request_type"/);
+  assert.match(management, /data\?\.assigned_reviewer_id === workspace\.user\.id/);
+  assert.match(management, /\.eq\("id", selected\)\.eq\(review \? "assigned_reviewer_id" : "requester_id", workspace\.user\.id\)/);
+  assert.match(management, /canDecide=\{review && detail\?\.data\?\.requester_id !== workspace\.user\.id/);
   const scope = read("supabase", "migrations", "20261218000400_hod_overview_scopes.sql");
   assert.match(scope, /Assigned HODs read explicitly routed approval requests[\s\S]*?hod_can_review_approval/);
   assert.match(scope, /Assigned HODs read explicitly routed approval documents[\s\S]*?hod_can_review_approval/);
@@ -64,7 +65,7 @@ test("HOD requests, explicitly routed reviews, details and attachments retain se
 test("Submission forms remain dialog-only and preserve successful reset/retry behavior", () => {
   assert.match(dialog, /dialog\.showModal\(\)/);
   assert.match(dialog, /aria-label="New approval request"/);
-  assert.match(hodForm, /const formElement=event\.currentTarget/);
+  assert.match(hodForm, /const formElement\s*=\s*event\.currentTarget/);
   assert.match(hodForm, /formElement\.reset\(\)/);
   assert.match(employeeForm, /requestId\.current\s*\?\?=\s*crypto\.randomUUID\(\)/);
   assert.match(employeeForm, /formElement\.reset\(\)/);
@@ -81,16 +82,18 @@ test("Submission forms remain dialog-only and preserve successful reset/retry be
   assert.doesNotMatch(dashboardCss, /\.eba-approvals__submission-success/);
 });
 
-test("HOD review status tabs, search, pages, details and back links preserve the review workspace", () => {
-  assert.match(management, /function baseQuery\(tab: Tab, search: string, type: string, review = false\)[\s\S]*?review \? \{ view: "review" \} : \{\}/);
-  assert.match(management, /function statusHref\(tab: Tab, search: string, type: string, review = false\)[\s\S]*?query: baseQuery\(tab, search, type, review\)/);
-  assert.match(management, /href=\{statusHref\(key, search, type, review\)\}/);
-  assert.match(management, /<RequestTabs[^>]*review=\{review\}/);
-  assert.match(management, /baseQuery\(tab, search, type, review\), page, request: id/);
-  assert.match(management, /baseQuery\(tab, search, type, review\), page: n/);
-  assert.match(management, /canDecide=\{review\} backHref=\{pageHref\(page\)\}/);
+test("All approval review workspaces preserve filters, detail links and back links", () => {
+  assert.match(management, /function baseQuery\(tab: Tab, search: string, type: string, view: WorkspaceView = "all"\)[\s\S]*?view !== "all" \? \{ view \} : \{\}/);
+  assert.match(management, /href=\{statusHref\(key, search, type, view\)\}/);
+  assert.match(management, /<RequestTabs[^>]*view=\{view\}/);
+  assert.match(management, /baseQuery\(tab, search, type, view\), page, request: id/);
+  assert.match(management, /baseQuery\(tab, search, type, view\), page: n/);
+  assert.match(management, /backHref=\{pageHref\(page\)\}/);
   assert.match(management, /const href = backHref \?\?/);
-  assert.match(management, /review && <input type="hidden" name="view" value="review"/);
+  assert.match(management, /<input type="hidden" name="view" value=\{view\}/);
   const mobile = read("src", "app", "dashboard", "approvals", "mobile-filters.tsx");
-  assert.match(mobile, /review&&<input type="hidden" name="view" value="review"/);
+  assert.match(mobile, /view!=="all"&&<input type="hidden" name="view" value=\{view\}/);
+  assert.match(management,/role === "Admin" && <RequestSubmitDialog label="New request" mode="admin"/);
+  assert.match(management,/detail\.data\.assigned_reviewer_id === user\.id && detail\.data\.assigned_reviewer_role === role\.toLowerCase\(\)/);
+  assert.match(detail,/request\.assigned_reviewer_name && <div><dt>Sent to/);
 });

@@ -88,6 +88,15 @@ test('failed insert cleans staged files; ambiguous or same-payload saves retain 
   assert.equal(removed, 1, 'uncertain database outcome must preserve staged files');
 });
 
+test('retry identity includes exact recipient and routing version',async()=>{
+ const {sameApprovalSubmission}=await import('../src/app/dashboard/approvals/submission-idempotency.ts');
+ const saved={...row({assigned_reviewer_id:'ceo-1'}),routing_version:1};
+ const current={...submission,assigned_reviewer_id:'ceo-1',routing_version:1};
+ assert.equal(sameApprovalSubmission(saved,current),true);
+ assert.equal(sameApprovalSubmission(saved,{...current,assigned_reviewer_id:'ceo-2'}),false);
+ assert.equal(sameApprovalSubmission(saved,{...current,routing_version:0}),false);
+});
+
 test('routes use authenticated inserts and server-only upload; storage diagnostic enumerates all policies', async () => {
   const employee = await read('../src/app/dashboard/requests/api/route.ts');
   const hod = await read('../src/app/dashboard/approvals/api/route.ts');
@@ -101,8 +110,22 @@ test('routes use authenticated inserts and server-only upload; storage diagnosti
     assert.match(source, /stage: result\.stage, code: result\.code/);
     assert.doesNotMatch(source, /status:\s*"pending"/);
   }
-  assert.match(hod, /assigned_reviewer_id: null/);
+  assert.match(hod, /assigned_reviewer_id: assignedReviewer/);
+  assert.match(employee, /assigned_reviewer_id: assignedReviewer/);
+  for (const source of [employee,hod]) { assert.match(source,/approval_reviewers/); assert.match(source,/routing_version: 1/); }
   assert.match(policies, /HODs submit requests for themselves[\s\S]*?assigned_reviewer_id is null/);
   assert.match(diagnostic, /from pg_policies where schemaname='storage' and tablename='objects'/);
   assert.match(diagnostic, /has_column_privilege\('authenticated','public\.approval_requests','status','INSERT'\)/);
+});
+
+test('conflicting exact recipient retry never removes a winning request attachment',async()=>{
+  const saved={...row({assigned_reviewer_id:'first-approver',attachment_names:['a.pdf']}),id,routing_version:1};
+  const removed=[];
+  const p={upload:async()=>({error:null}),remove:async paths=>{removed.push(...paths);return {error:null}},insert:async()=>({data:null,error:{code:'23505'}}),find:async()=>({data:saved,error:null})};
+  const args={requestId:id,requesterId:'employee-1',files:[file('a.pdf'),file('new.pdf')],names:['a.pdf','new.pdf'],row:row({assigned_reviewer_id:'second-approver'}),submission:{...submission,assigned_reviewer_id:'second-approver',routing_version:1,attachmentNames:['a.pdf','new.pdf']},persistence:p};
+  assert.equal((await persistApprovalSubmission(args)).ok,false);
+  assert.deepEqual(removed,[`${id}/new.pdf`]);
+  p.insert=async()=>{throw Error('connection lost')};p.find=async()=>({data:null,error:null});
+  assert.equal((await persistApprovalSubmission(args)).stage,'replay_check');
+  assert.deepEqual(removed,[`${id}/new.pdf`]);
 });

@@ -23,7 +23,7 @@ const serviceClient = () => {
 export async function POST(request: Request) {
   if (request.headers.get("origin") !== new URL(request.url).origin) return reply("Request unavailable.", 403);
   try {
-    const { client, user, role, departments } = await requireHodDashboardAccess();
+    const { client, user } = await requireHodDashboardAccess();
     const parsed = await readBoundedFormData(request, feedbackMaxBytes + 100_000);
     if (!parsed.ok) return reply(parsed.reason === "too_large" ? "Feedback exceeds the 3.5 MB total upload limit." : "Check the feedback and try again.", parsed.reason === "too_large" ? 413 : 400);
     const form = parsed.form;
@@ -38,10 +38,9 @@ export async function POST(request: Request) {
     }
     const target = await client.from("approval_requests").select("id,status,assigned_reviewer_id,request_type,department").eq("id", id).maybeSingle();
     if (target.error) return reply("The request could not be checked. Try again.", 503);
-    if (!target.data || (role === "HOD" && (target.data.assigned_reviewer_id !== user.id
-      || !departments.includes(target.data.department) || !["leave", "sick", "absence"].includes(target.data.request_type)))) {
-      return reply("This request is unavailable for your review.", 404);
-    }
+    const allowed = await client.rpc("approval_can_decide", { p_request: id });
+    if (allowed.error) return reply("Review access could not be checked. Try again.", 503);
+    if (!target.data || allowed.data !== true) return reply("This request is unavailable for your review.", 404);
     const files = await validatedFeedbackFiles(entries as File[]);
     if (!files) return reply("Choose up to five supported files or recordings, within 3.5 MB total.", 415);
     const hasRecording = files.some(({ file }) => isFeedbackAudio(file.type) || isFeedbackVideo(file.type));

@@ -7,7 +7,7 @@ import { fingerprintApprovalAttachments, sameApprovalSubmission } from "../../ap
 import { persistApprovalSubmission, validApprovalDateRange } from "../../approvals/submission-persistence";
 import { readBoundedFormData } from "../../../../lib/upload-validation.mjs";
 
-const requestTypes = new Set(["graphics", "marketing", "website", "leave", "sick", "absence"]);
+import { isDepartmentApprovalType } from "../../approvals/department-approval-types";
 const maxRequestBytes = 30 * 1024 * 1024 + 128 * 1024;
 
 function privateAdmin() {
@@ -33,17 +33,12 @@ export async function POST(request: Request) {
     const start = String(form.get("startDate") ?? "") || null;
     const end = String(form.get("endDate") ?? "") || null;
     const assignedReviewer = String(form.get("assignedReviewerId") ?? "").trim() || null;
-    if (!isRequestId(id) || !requestTypes.has(type) || title.length < 1 || title.length > 160 || message.length < 1 || message.length > 5000) {
+    if (!isRequestId(id) || !assignedReviewer || !isRequestId(assignedReviewer) || !isDepartmentApprovalType(department, type) || title.length < 1 || title.length > 160 || message.length < 1 || message.length > 5000) {
       return Response.json({ error: "Check the request type, title and details." }, { status: 400, headers });
     }
     const { data: assignments, error: assignmentError } = await client.from("staff_department_assignments").select("department").eq("user_id", user.id);
     if (assignmentError) return Response.json({ error: "Your current department assignments could not be checked. Retry shortly." }, { status: 503, headers });
     if (!assignments?.some(row => row.department === department)) return Response.json({ error: "Choose a department currently assigned to your account." }, { status: 403, headers });
-    if (assignedReviewer) {
-      if (!["leave", "sick", "absence"].includes(type)) return Response.json({ error: "Only leave and absence requests may be routed to an HOD." }, { status: 400, headers });
-      const allowed = await client.rpc("approval_hod_reviewer_allowed", { p_department: department, p_reviewer: assignedReviewer });
-      if (allowed.error || allowed.data !== true) return Response.json({ error: "Choose an eligible HOD assigned to this department." }, { status: 403, headers });
-    }
     if (["leave", "sick", "absence"].includes(type) && !validApprovalDateRange(start, end)) return Response.json({ error: "Enter valid start and end dates." }, { status: 400, headers });
     const files = form.getAll("files").filter((value): value is File => value instanceof File && value.size > 0);
     if (files.length > 5 || files.reduce((sum, file) => sum + file.size, 0) > 30 * 1024 * 1024) return Response.json({ error: "Attach up to five files within the upload limit." }, { status: 400, headers });
@@ -57,15 +52,18 @@ export async function POST(request: Request) {
       return Response.json({ error: "An attachment has an unsupported or invalid format, or is larger than 10 MB." }, { status: 415, headers });
     }
     const expectedNames = await fingerprintApprovalAttachments(validatedFiles);
-    const prior = await client.from("approval_requests").select("id,title,request_type,department,message,external_url,start_date,end_date,attachment_names")
+    const prior = await client.from("approval_requests").select("id,title,request_type,department,message,external_url,start_date,end_date,attachment_names,assigned_reviewer_id,routing_version")
       .eq("id", id).eq("requester_id", user.id).maybeSingle();
     if (prior.error) return Response.json({ error: "Your request history could not be checked. Retry shortly." }, { status: 503, headers });
-    const submission = { title, request_type: type, department, message, external_url: external, start_date: start, end_date: end, attachmentNames: expectedNames };
+    const submission = { title, request_type: type, department, message, external_url: external, start_date: start, end_date: end, attachmentNames: expectedNames, assigned_reviewer_id: assignedReviewer, routing_version: 1 };
     if (prior.data) {
       return sameApprovalSubmission(prior.data, submission)
         ? Response.json({ ok: true, id, replayed: true }, { headers })
         : Response.json({ error: "This retry ID already belongs to a different request. Refresh the form before submitting a new request." }, { status: 409, headers });
     }
+    const eligible = await client.rpc("approval_reviewers", { p_department: department });
+    if (eligible.error) return Response.json({ error: "Eligible approvers could not be checked. Retry shortly." }, { status: 503, headers });
+    if (!Array.isArray(eligible.data) || !eligible.data.some((person: { id: string }) => person.id === assignedReviewer)) return Response.json({ error: "Choose an eligible approver for this department." }, { status: 403, headers });
     const { data: profile, error: profileError } = await client.from("connect_profiles").select("display_name").eq("user_id", user.id).maybeSingle();
     if (profileError || !profile?.display_name) return Response.json({ error: "Your verified Hub profile is not ready. Retry after checking your account." }, { status: 503, headers });
     const admin = privateAdmin();
@@ -79,7 +77,7 @@ export async function POST(request: Request) {
         upload: async (path, file) => { const { error } = await admin.storage.from("approval-request-files").upload(path, file, { contentType: file.type, upsert: false }); return { error: error ? { code: error.statusCode ?? "storage_error" } : null }; },
         remove: async paths => { const { error } = await admin.storage.from("approval-request-files").remove(paths); return { error: error ? { code: error.statusCode ?? "storage_error" } : null }; },
         insert: async row => { const { data, error } = await client.from("approval_requests").insert(row).select("id").single(); return { data, error: error ? { code: error.code ?? "db_error" } : null }; },
-        find: async (requestId, requesterId) => { const { data, error } = await client.from("approval_requests").select("id,title,request_type,department,message,external_url,start_date,end_date,attachment_names").eq("id", requestId).eq("requester_id", requesterId).maybeSingle(); return { data, error: error ? { code: error.code ?? "db_error" } : null }; },
+        find: async (requestId, requesterId) => { const { data, error } = await client.from("approval_requests").select("id,title,request_type,department,message,external_url,start_date,end_date,attachment_names,assigned_reviewer_id,routing_version").eq("id", requestId).eq("requester_id", requesterId).maybeSingle(); return { data, error: error ? { code: error.code ?? "db_error" } : null }; },
       },
     });
     if (result.ok === true) return Response.json({ ok: true, id: result.id, ...(result.replayed ? { replayed: true } : {}) }, { headers });

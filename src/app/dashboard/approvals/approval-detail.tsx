@@ -12,6 +12,11 @@ export type RequestSummary = {
   request_type: RequestType;
   department: string;
   requester_name: string;
+  requester_id?: string;
+  assigned_reviewer_id?: string | null;
+  assigned_reviewer_name?: string | null;
+  assigned_reviewer_role?: string | null;
+  routing_version?: number;
   submitted_at: string;
   status: string;
 };
@@ -48,7 +53,7 @@ function fileUrl(id: string, name: string, preview = false, attachmentBase = "/d
 export function ApprovalDetail({ request, canDecide = true, attachmentBase = "/dashboard/approvals/attachments" }: { request: RequestDetail; canDecide?: boolean; attachmentBase?: string }) {
   const externalUrl = validatedExternalUrl(request.external_url);
   const files = request.attachment_names.filter(isAttachmentName);
-  const preview = request.request_type === "graphics"
+  const preview = (request.request_type === "graphics" || request.request_type.startsWith("graphics_"))
     ? files.find((name) => /\.(png|jpe?g|webp|gif)$/i.test(name)) : undefined;
   const status = approvalStatuses[request.status] ?? request.status.replaceAll("_", " ");
   const statusKind = request.status === "approved" ? "approved"
@@ -63,7 +68,7 @@ export function ApprovalDetail({ request, canDecide = true, attachmentBase = "/d
       <header className="eba-approvals__detail-masthead">
         <div className="eba-approvals__detail-heading">
           <div className="eba-approvals__detail-title">
-            <p className="eba-approvals__eyebrow">{approvalTypes[request.request_type]}</p>
+            <p className="eba-approvals__eyebrow">{approvalTypes[request.request_type] ?? "Request"}</p>
             <h2>{request.title}</h2>
             <p className="eba-approvals__detail-department">{request.department}</p>
           </div>
@@ -81,15 +86,16 @@ export function ApprovalDetail({ request, canDecide = true, attachmentBase = "/d
         <dl className="eba-approvals__metadata-grid">
           <div><dt>Submitted by</dt><dd>{request.requester_name}</dd></div>
           <div><dt>Submitted</dt><dd><time dateTime={request.submitted_at}>{formatTimestamp(request.submitted_at)} WAT</time></dd></div>
+          {request.assigned_reviewer_name && <div><dt>Sent to</dt><dd>{request.assigned_reviewer_name}{request.assigned_reviewer_role ? " · " + (({ ceo: "CEO", admin: "Admin", hod: "HOD" } as Record<string,string>)[request.assigned_reviewer_role] ?? request.assigned_reviewer_role) : ""}</dd></div>}
           {request.start_date && request.end_date && <div><dt>Dates</dt><dd><time dateTime={request.start_date}>{request.start_date}</time><span aria-hidden="true"> – </span><time dateTime={request.end_date}>{request.end_date}</time></dd></div>}
           {request.decided_at && <div><dt>Reviewed</dt><dd>{request.reviewer_email ? `${request.reviewer_email} · ` : ""}<time dateTime={request.decided_at}>{formatTimestamp(request.decided_at)} WAT</time></dd></div>}
         </dl>
       </header>
       {request.message.trim() && <section className="eba-approvals__message">
-        <h3>{request.request_type === "marketing" ? "Campaign brief" : request.request_type === "sick" || request.request_type === "absence" ? "Employee message" : "Submission notes"}</h3>
+        <h3>{request.request_type === "marketing" || request.request_type === "marketing_campaign" ? "Campaign brief" : request.request_type === "sick" || request.request_type === "absence" ? "Employee message" : "Submission notes"}</h3>
         <p>{request.message}</p>
       </section>}
-      {externalUrl && (request.request_type === "website" || request.request_type === "marketing") && (
+      {externalUrl && (
         <a className="eba-approvals__external" href={externalUrl} target="_blank" rel="noopener noreferrer">
           {request.request_type === "website" ? "Open website ↗" : "Open supporting link ↗"}
         </a>

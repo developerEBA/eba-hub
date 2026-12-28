@@ -59,6 +59,7 @@ async function ProtectedOverview() {
     client
       .from("approval_requests")
       .select("id,title,department", { count: "exact" })
+      .or(`routing_version.eq.0,assigned_reviewer_id.eq.${user.id}`).neq("requester_id", user.id)
       .eq("status", "pending")
       .order("submitted_at", { ascending: false })
       .order("id")
@@ -115,9 +116,9 @@ async function ProtectedOverview() {
     {
       label: "Pending Approvals",
       value: count ?? "—",
-      description: count === null ? "Approval count unavailable." : "Requests awaiting review.",
+      description: count === null ? "Approval count unavailable." : "Requests awaiting your decision.",
       icon: metricIcons.approvals,
-      href: "/dashboard/approvals",
+      href: "/dashboard/approvals?view=review",
       accent: "gold" as const,
     },
   ];
@@ -141,7 +142,7 @@ async function ProtectedOverview() {
         </OverviewCard>
       </section>
       <div className="eba-overview__grid">
-        <OverviewCard title="Approvals" action={<Link href="/dashboard/approvals">View all</Link>}>{approvals.error ? <p>Requests could not be loaded.</p> : !approvals.data.length ? <p>No requests awaiting review.</p> : <ul className="eba-overview__records">{approvals.data.map((request) => <li key={request.id}><Link href={{pathname:"/dashboard/approvals",query:{request:request.id}}}>{request.title}<span className="eba-overview__approval-meta"><OverviewApprovalStatus status="pending" />{request.department}</span></Link></li>)}</ul>}</OverviewCard>
+        <OverviewCard title="Approvals" action={<Link href="/dashboard/approvals?view=review">View all</Link>}>{approvals.error ? <p>Requests could not be loaded.</p> : !approvals.data.length ? <p>No requests awaiting review.</p> : <ul className="eba-overview__records">{approvals.data.map((request) => <li key={request.id}><Link href={{pathname:"/dashboard/approvals",query:{view:"review",request:request.id}}}>{request.title}<span className="eba-overview__approval-meta"><OverviewApprovalStatus status="pending" />{request.department}</span></Link></li>)}</ul>}</OverviewCard>
         <OverviewRecognition
           awards={recognition.awards}
           profiles={recognition.profiles}

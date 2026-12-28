@@ -1,9 +1,11 @@
-type ApprovalSubmission = { title: string; request_type: string; department: string; message: string; external_url: string | null; start_date: string | null; end_date: string | null; attachment_names: string[] | null };
+type ApprovalSubmission = { title: string; request_type: string; department: string; message: string; external_url: string | null; start_date: string | null; end_date: string | null; attachment_names: string[] | null; assigned_reviewer_id?: string | null; routing_version?: number };
 
 function sameApprovalSubmission(saved: ApprovalSubmission, submitted: Omit<ApprovalSubmission, "attachment_names"> & { attachmentNames: string[] }) {
   const savedNames = [...(saved.attachment_names ?? [])].sort();
   const submittedNames = [...submitted.attachmentNames].sort();
-  return saved.title === submitted.title && saved.request_type === submitted.request_type && saved.department === submitted.department
+  return (saved.routing_version ?? 0) === (submitted.routing_version ?? 0)
+    && (saved.assigned_reviewer_id ?? null) === (submitted.assigned_reviewer_id ?? null)
+    && saved.title === submitted.title && saved.request_type === submitted.request_type && saved.department === submitted.department
     && saved.message === submitted.message && saved.external_url === submitted.external_url && saved.start_date === submitted.start_date
     && saved.end_date === submitted.end_date && savedNames.length === submittedNames.length
     && savedNames.every((name, index) => name === submittedNames[index]);
@@ -71,9 +73,11 @@ export async function persistApprovalSubmission({
 }): Promise<PersistResult> {
   const uploaded: string[] = [];
   const seen = new Set<string>();
-  const cleanup = async () => {
-    if (!uploaded.length) return { error: null };
-    try { return await persistence.remove(uploaded); }
+  const cleanup = async (saved?: Saved | null) => {
+    const linked = new Set((saved?.attachment_names ?? []).map(name => `${requestId}/${name}`));
+    const unused = uploaded.filter(path => !linked.has(path));
+    if (!unused.length) return { error: null };
+    try { return await persistence.remove(unused); }
     catch { return { error: { code: "cleanup_transport_error" } }; }
   };
 
@@ -90,7 +94,19 @@ export async function persistApprovalSubmission({
     try { result = await persistence.upload(path, file); }
     catch { result = { error: { code: "upload_transport_error" } }; }
     if (result.error) {
-      const removed = await cleanup();
+      // Another invocation may have saved this same request while our upload
+      // was in flight. Never remove an attachment referenced by the winner.
+      let prior: { data: Saved | null; error: SafeError };
+      try { prior = await persistence.find(requestId, requesterId); }
+      catch { return { ok: false, stage: "replay_check", code: "replay_transport_error" }; }
+      if (prior.error) return { ok: false, stage: "replay_check", code: prior.error.code };
+      if (prior.data && sameApprovalSubmission(prior.data, submission)) {
+        return { ok: true, id: prior.data.id, replayed: true };
+      }
+      if (!prior.data && (result.error.code === "upload_transport_error" || !result.error.code)) {
+        return { ok: false, stage: "replay_check", code: result.error.code };
+      }
+      const removed = await cleanup(prior.data);
       return { ok: false, stage: "upload", code: result.error.code, cleanupCode: removed.error?.code };
     }
     uploaded.push(path);
@@ -110,6 +126,9 @@ export async function persistApprovalSubmission({
   if (replay.data && sameApprovalSubmission(replay.data, submission)) {
     return { ok: true, id: replay.data.id, replayed: true };
   }
-  const removed = await cleanup();
+  if (!replay.data && (!inserted.error?.code || !/^(22|23|42)[0-9A-Z]{3}$/.test(inserted.error.code))) {
+    return { ok: false, stage: "replay_check", code: inserted.error?.code };
+  }
+  const removed = await cleanup(replay.data);
   return { ok: false, stage: "insert", code: inserted.error?.code, cleanupCode: removed.error?.code };
 }

@@ -7,7 +7,7 @@ import { fingerprintApprovalAttachments, sameApprovalSubmission } from "../submi
 import { persistApprovalSubmission, validApprovalDateRange } from "../submission-persistence";
 import { readBoundedFormData } from "../../../../lib/upload-validation.mjs";
 
-const requestTypes = new Set(["graphics", "marketing", "website", "leave", "sick", "absence"]);
+import { isDepartmentApprovalType } from "../department-approval-types";
 const maxRequestBytes = 30 * 1024 * 1024 + 128 * 1024;
 
 function privateAdmin() {
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const headers = { "Cache-Control": "private, no-store" };
   try {
     if (request.headers.get("origin") !== new URL(request.url).origin) return Response.json({ error: "Request unavailable." }, { status: 403, headers });
-    const { client, user, departments } = await requireHodDashboardAccess();
+    const { client, user, role, departments } = await requireHodDashboardAccess();
     const parsed = await readBoundedFormData(request, maxRequestBytes);
     if (!parsed.ok) return Response.json({ error: parsed.reason === "too_large" ? "Attachments exceed the request upload limit." : "Choose valid request details and attachments." }, { status: parsed.reason === "too_large" ? 413 : 400, headers });
     const form = parsed.form;
@@ -32,8 +32,10 @@ export async function POST(request: Request) {
     const external = String(form.get("externalUrl") ?? "").trim() || null;
     const start = String(form.get("startDate") ?? "") || null;
     const end = String(form.get("endDate") ?? "") || null;
+    const assignedReviewer = String(form.get("assignedReviewerId") ?? "").trim();
+    if (role !== "Admin" && role !== "HOD") return Response.json({ error: "Submission is not available for your role." }, { status: 403, headers });
     const files = form.getAll("files").filter((value): value is File => value instanceof File && value.size > 0);
-    if (!isRequestId(requestId) || !requestTypes.has(type) || !departments.includes(department) || title.length < 1 || title.length > 160 || message.length < 1 || message.length > 5000 || files.length > 5) {
+    if (!isRequestId(requestId) || !assignedReviewer || !isRequestId(assignedReviewer) || !isDepartmentApprovalType(department, type) || (role === "HOD" && !departments.includes(department)) || title.length < 1 || title.length > 160 || message.length < 1 || message.length > 5000 || files.length > 5) {
       return Response.json({ error: "Check the request type, department, title, message and attachments." }, { status: 400, headers });
     }
     if (["leave", "sick", "absence"].includes(type) && !validApprovalDateRange(start, end)) return Response.json({ error: "Enter a valid start and end date." }, { status: 400, headers });
@@ -54,25 +56,28 @@ export async function POST(request: Request) {
     const admin = privateAdmin();
     if (!admin) return Response.json({ error: "Request submission is temporarily unavailable." }, { status: 503, headers });
 
-    const prior = await client.from("approval_requests").select("id,title,request_type,department,message,external_url,start_date,end_date,attachment_names")
+    const prior = await client.from("approval_requests").select("id,title,request_type,department,message,external_url,start_date,end_date,attachment_names,assigned_reviewer_id,routing_version")
       .eq("id", requestId).eq("requester_id", user.id).maybeSingle();
     if (prior.error) return Response.json({ error: "Your request history could not be checked. Retry shortly." }, { status: 503, headers });
-    const submission = { title, request_type: type, department, message, external_url: external, start_date: start, end_date: end, attachmentNames: expectedNames };
+    const submission = { title, request_type: type, department, message, external_url: external, start_date: start, end_date: end, attachmentNames: expectedNames, assigned_reviewer_id: assignedReviewer, routing_version: 1 };
     if (prior.data) {
       return sameApprovalSubmission(prior.data, submission)
         ? Response.json({ ok: true, id: requestId, replayed: true }, { headers })
         : Response.json({ error: "This retry ID already belongs to a different request. Refresh the form before submitting a new request." }, { status: 409, headers });
     }
 
+    const eligible = await client.rpc("approval_reviewers", { p_department: department });
+    if (eligible.error) return Response.json({ error: "Eligible approvers could not be checked. Retry shortly." }, { status: 503, headers });
+    if (!Array.isArray(eligible.data) || !eligible.data.some((person: { id: string }) => person.id === assignedReviewer)) return Response.json({ error: "Choose an eligible approver for this department." }, { status: 403, headers });
     const result = await persistApprovalSubmission({
       requestId, requesterId: user.id, files: validatedFiles, names: expectedNames, submission,
       row: { id: requestId, title, request_type: type, department, requester_id: user.id, requester_name: profile.data.display_name,
-        message, external_url: external, start_date: start, end_date: end, attachment_names: expectedNames, assigned_reviewer_id: null },
+        message, external_url: external, start_date: start, end_date: end, attachment_names: expectedNames, assigned_reviewer_id: assignedReviewer },
       persistence: {
         upload: async (path, file) => { const { error } = await admin.storage.from("approval-request-files").upload(path, file, { contentType: file.type, upsert: false }); return { error: error ? { code: error.statusCode ?? "storage_error" } : null }; },
         remove: async paths => { const { error } = await admin.storage.from("approval-request-files").remove(paths); return { error: error ? { code: error.statusCode ?? "storage_error" } : null }; },
         insert: async row => { const { data, error } = await client.from("approval_requests").insert(row).select("id").single(); return { data, error: error ? { code: error.code ?? "db_error" } : null }; },
-        find: async (id, requesterId) => { const { data, error } = await client.from("approval_requests").select("id,title,request_type,department,message,external_url,start_date,end_date,attachment_names").eq("id", id).eq("requester_id", requesterId).maybeSingle(); return { data, error: error ? { code: error.code ?? "db_error" } : null }; },
+        find: async (id, requesterId) => { const { data, error } = await client.from("approval_requests").select("id,title,request_type,department,message,external_url,start_date,end_date,attachment_names,assigned_reviewer_id,routing_version").eq("id", id).eq("requester_id", requesterId).maybeSingle(); return { data, error: error ? { code: error.code ?? "db_error" } : null }; },
       },
     });
     if (result.ok === true) return Response.json({ ok: true, id: result.id, ...(result.replayed ? { replayed: true } : {}) }, { headers });

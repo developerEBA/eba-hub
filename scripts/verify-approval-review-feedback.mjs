@@ -90,7 +90,7 @@ test("decision UI includes optional files, recording, retained retry and HOD-aut
   assert.match(ui,/retry\.current \?\?= crypto\.randomUUID/);
   assert.match(ui,/disabled=\{locked\}/);
   assert.match(route,/await requireHodDashboardAccess\(\)/);
-  assert.match(route,/assigned_reviewer_id !== user\.id/);
+  assert.match(route,/client\.rpc\("approval_can_decide"/);
   assert.ok(route.indexOf("validatedFeedbackFiles(entries")<route.indexOf("bucket.upload"));
   assert.ok(route.indexOf("bucket.upload")<route.indexOf('client.rpc("decide_approval_with_feedback"'));
   assert.match(route,/staged objects retained/);

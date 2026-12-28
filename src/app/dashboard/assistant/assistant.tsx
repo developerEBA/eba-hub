@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { approvalTypes as approvalLabels } from "../approvals/department-approval-types";
 import { navigationForRole, type DashboardSection } from "../navigation";
 
 type Kind = "welcome" | "approvals" | "meetings" | "projects" | "requests" | "pages" | "help";
@@ -16,15 +17,6 @@ type Approval = {
 type Meeting = { id: string; title: string; starts_at: string; ends_at: string };
 type Project = { task_id: string; title: string; status: string; due_date: string | null };
 type Request = { id: string; title: string; request_type: string; department: string; status: string; submitted_at: string };
-
-const approvalLabels: Record<string, string> = {
-  graphics: "Graphics design",
-  marketing: "Marketing campaign",
-  website: "Website review",
-  leave: "Leave request",
-  sick: "Sick notice",
-  absence: "Absence notice",
-};
 
 const navigationHelp: Record<DashboardSection, string> = {
   overview: "Your dashboard overview and workspace summary.",
