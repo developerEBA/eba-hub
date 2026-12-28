@@ -8,6 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
+    related_applications: [{ platform: "webapp", url: "/manifest.webmanifest", id: "https://eba-hub.vercel.app/dashboard" }],
+    prefer_related_applications: false,
     orientation: "any",
     background_color: "#f7f6f0",
     theme_color: "#173f30",

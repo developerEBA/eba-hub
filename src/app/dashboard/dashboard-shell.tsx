@@ -10,6 +10,7 @@ import Image from "next/image";
 import { accountActor, profileAdmin, profilePhotoPath } from "../../lib/account-profile/server";
 import { getEmployeeCalendarAccess } from "../../lib/staff-auth";
 import { LogoutControl } from "./logout-control";
+import { PwaInstallExperience } from "./pwa-install";
 import { AutomaticNotificationSetup, PushAccountGuard } from "./settings/desktop-notifications";
 import { MessageOfTheDayEntry } from "./good-vibes";
 
@@ -78,6 +79,7 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
   }
   const offerSetup = section === "overview";
   const onboarding = userId ? <div className="eba-dashboard__onboarding">
+    {section==="settings"&&<PwaInstallExperience settings/>}
     <AutomaticNotificationSetup userId={userId} publicKey={process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY??""} setupAvailable={Boolean(process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY&&process.env.WEB_PUSH_VAPID_PUBLIC_KEY===process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY&&process.env.WEB_PUSH_VAPID_PRIVATE_KEY&&process.env.WEB_PUSH_VAPID_SUBJECT)} offer={offerSetup}/>
     {offerSetup&&<MessageOfTheDayEntry userId={userId}/>}
   </div> : null;

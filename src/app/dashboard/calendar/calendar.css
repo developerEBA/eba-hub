@@ -1013,3 +1013,29 @@
 .cal-personal > header > button { min-height:2.2rem; padding:.35rem .6rem; font-size:.75rem; }
 @media(max-width:40rem){.cal-private-event{grid-template-columns:minmax(0,1fr);gap:.25rem}.cal-month-picker__label{display:none}.cal-month-picker input{max-width:8rem}}
 @media(max-width:48rem){.cal-view-menu{display:inline-flex}.cal-layout-tabs{display:none!important}.cal-personal{display:flex;flex:none}.cal-personal > header > button{white-space:nowrap}}
+
+/* Month cells, private events and late-added detail controls share dark
+   calendar tokens; keep selected dates distinct without pale-on-gold dots. */
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] :is(
+  .cal-month-day, .cal-weekday, .cal-private-event, .cal-private-event strong,
+  .cal-private-event__time, .cal-selected-day > header, .cal-date-tile,
+  .cal-month-dots, .cal-details h3
+) { color: var(--eba-theme-text) !important; }
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-month-day[data-selected="true"] {
+  background: var(--eba-theme-accent) !important;
+  color: var(--eba-brand-forest) !important;
+  box-shadow: inset 0 0 0 2px var(--eba-theme-accent);
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-month-day[data-selected="true"] strong {
+  color: var(--eba-brand-forest) !important;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-month-day[data-today="true"]:not([data-selected="true"]) {
+  box-shadow: inset 0 0 0 2px var(--eba-theme-accent);
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-month-dots i:not([data-kind="private"]) { background: #74d5a2; }
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-month-day[data-selected="true"] .cal-month-dots i { background: var(--eba-brand-forest); }
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-month-day[data-selected="true"] .cal-month-dots i[data-kind="private"] { background: #805000; }
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-private-event .cal-event-badge--private {
+  background: #5b421d;
+  color: #f5dea0;
+}

@@ -22,3 +22,21 @@
 .saved h3 { margin: 0; }
 .saved a { flex: none; }
 .controls button:focus-visible, .assets button:focus-visible, .picker input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* Saved and draft reviewer feedback must remain legible in dark mode. */
+:global([data-theme="dark"]) .editor,
+:global([data-theme="dark"]) .saved,
+:global([data-theme="dark"]) .assets li {
+  color: var(--eba-theme-text);
+  border-color: var(--eba-theme-border);
+}
+:global([data-theme="dark"]) .assets li {
+  background: var(--eba-theme-panel-raised);
+}
+:global([data-theme="dark"]) .controls button,
+:global([data-theme="dark"]) .assets button,
+:global([data-theme="dark"]) .picker input::file-selector-button {
+  background: var(--eba-theme-panel);
+  color: var(--eba-theme-text);
+  border-color: var(--eba-theme-border);
+}

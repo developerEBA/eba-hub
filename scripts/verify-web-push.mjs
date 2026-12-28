@@ -114,7 +114,7 @@ test("Settings keeps browser alerts as an inline control without the desktop-not
   assert.match(files.settings,/cleanupPushBeforeLogout/);
   assert.match(files.settings,/localStorage\.getItem\(accountKey\)/);
   assert.match(files.shell,/PushAccountGuard userId=\{userId\}/);
-  assert.doesNotMatch(files.shell,/PwaInstallExperience/);
+  assert.match(files.shell,/\{section==="settings"&&<PwaInstallExperience settings\/>\}/);
   assert.match(files.shell,/AutomaticNotificationSetup userId=\{userId\}/);
   assert.match(files.shell,/MessageOfTheDayEntry userId=\{userId\}/);
   assert.match(files.settings,/previous===userId&&lastRegistration\?\.userId===userId/);
@@ -257,19 +257,22 @@ test("PWA install onboarding survives browser storage, captures the native event
   assert.match(files.install,/__ebaHubInstallPrompt/);
   assert.match(files.install,/eba-pwa-install-snoozed-until/);
   assert.match(files.install,/eba-pwa-install-snoozed-session/);
-  assert.match(files.install,/24\s*\*\s*60\s*\*\s*60\s*\*\s*1000/);
-  assert.match(files.install,/eba-pwa-install-snoozed-until:v2/);
-  assert.match(files.install,/eba-pwa-install-snoozed-session:v2/);
-  assert.match(files.install,/if \(!visible\)[\s\S]*?eba-install__compact[\s\S]*?setVisible\(true\); void install\(\)/);
-  assert.doesNotMatch(files.install,/eba-pwa-installed|count\s*>=\s*3/);
+  assert.match(files.install,/eba-pwa-install-confirmed:v1/);
+  assert.match(files.install,/eba-pwa-install-offer-dismissed:v1/);
+  assert.match(files.install,/setVisible\(!settings && !present && !offerDismissed\(\)\)/);
+  assert.match(files.install,/if \(!visible\) return notice[^;]*: null/);
+  assert.match(files.install,/getInstalledRelatedApps/);
+  assert.match(files.manifest,/related_applications: \[\{ platform: "webapp", url: "\/manifest\.webmanifest", id: "https:\/\/eba-hub\.vercel\.app\/dashboard" \}\]/);
+  assert.match(files.manifest,/prefer_related_applications: false/);
+  assert.doesNotMatch(files.install,/eba-install__compact|count\s*>=\s*3/);
   assert.match(files.install,/display-mode:\s*standalone/);
-  assert.match(files.install,/if \(installed\) return null/);
+  assert.match(files.install,/if \(installed\) return null;[\s\S]*?if \(settings\) return/);
   assert.match(files.install,/Install EBA Hub/);
   assert.match(files.install,/Maybe later/);
   assert.match(files.install,/Tap Share, then choose Add to Home Screen/);
   assert.match(files.install,/Android/i);
   assert.match(files.install,/Choose Install EBA Hub from the address bar or the Edge menu/);
-  assert.doesNotMatch(files.shell,/PwaInstallExperience/);
+  assert.match(files.shell,/\{section==="settings"&&<PwaInstallExperience settings\/>\}/);
 });
 
 test("real service-worker handler delivers native alerts, suppresses duplicate sound, badges silently, and focuses authorized pages",async()=>{
@@ -394,4 +397,60 @@ test("installed-device reconciliation waits for worker activation, repairs regis
   assert.equal(desktop.storage.get("eba-web-push-account"),"account-a","account changes on this device do not remove the separately registered desktop");
   await phone.api.clearCurrentSubscription();assert.equal(phone.storage.has("eba-web-push-account"),false);
   const denied=makeDevice({allow:false});await assert.rejects(denied.api.reconcileDeviceSubscription("account-a",key),/permission/);assert.equal(denied.calls.length,0);
+});
+
+test("Root install observer records real installs and standalone usage, even on non-install pages",()=>{
+  const script=files.layout.split("__html: "+String.fromCharCode(96))[1].split(String.fromCharCode(96))[0];
+  function run(standalone){
+    const storage=new Map(),session=new Map(),listeners=new Map();
+    const adapter=map=>({getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)});
+    const window={addEventListener:(name,fn)=>listeners.set(name,fn),dispatchEvent(){}};
+    vm.runInNewContext(script,{window,navigator:{standalone:false},matchMedia:query=>({matches:query==="(display-mode: standalone)"&&standalone}),localStorage:adapter(storage),sessionStorage:adapter(session),document:{documentElement:{dataset:{}}},Event:class{}});
+    return {storage,session,listeners,window};
+  }
+  const normal=run(false);
+  assert.equal(normal.storage.has("eba-pwa-install-confirmed:v1"),false);
+  normal.listeners.get("appinstalled")();
+  assert.equal(normal.storage.get("eba-pwa-install-confirmed:v1"),"true");
+  assert.equal(normal.storage.get("eba-pwa-install-offer-dismissed:v1"),"true");
+  assert.equal(normal.session.get("eba-pwa-install-confirmed:v1"),"true");
+  const opened=run(true);
+  assert.equal(opened.storage.get("eba-pwa-install-confirmed:v1"),"true");
+  assert.equal(opened.storage.get("eba-pwa-install-offer-dismissed:v1"),"true");
+});
+
+test("Install component keeps the first-time offer quiet after dismissal and after device installation",async()=>{
+  const js=ts.transpileModule(files.install,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
+  function harness({settings=false,storage=new Map(),related=[],standalone=false,nativePrompt}={}){
+    const values=[],effects=[],listeners=new Map(),session=new Map();
+    let cursor=0,first=true;
+    const adapter=map=>({getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)});
+    const media={matches:standalone,addEventListener(){},removeEventListener(){}};
+    const window={matchMedia:()=>media,__ebaHubInstallPrompt:nativePrompt,addEventListener:(n,f)=>listeners.set(n,f),removeEventListener:n=>listeners.delete(n)};
+    const jsx=(type,props)=>({type,props});
+    const react={useState(initial){const n=cursor++;if(values[n]===undefined)values[n]=initial;return [values[n],value=>{values[n]=value;}];},useEffect(fn){if(first)effects.push(fn);}};
+    const exports={};
+    vm.runInNewContext(js,{exports,require:name=>name==="react"?react:name==="react/jsx-runtime"?{jsx,jsxs:jsx}:()=>null,window,navigator:{standalone,serviceWorker:{register:async()=>({})},getInstalledRelatedApps:async()=>related},location:{protocol:"https:",hostname:"eba-hub.vercel.app",origin:"https://eba-hub.vercel.app"},localStorage:adapter(storage),sessionStorage:adapter(session),URL,setTimeout,clearTimeout});
+    const render=()=>{cursor=0;const output=exports.PwaInstallExperience({settings});first=false;return output;};
+    render();for(const effect of effects)effect();
+    return {render,storage,listeners,settle:()=>new Promise(resolve=>setImmediate(resolve))};
+  }
+  const first=harness();await first.settle();
+  const card=first.render();assert.equal(card.props.className,"eba-web-install__banner");
+  const close=card.props.children.find(child=>child?.props?.["aria-label"]==="Maybe later");
+  close.props.onClick();assert.equal(first.render(),null);assert.equal(first.storage.get("eba-pwa-install-offer-dismissed:v1"),"true");
+  const returned=harness({storage:first.storage});await returned.settle();assert.equal(returned.render(),null);
+  const manual=harness({settings:true,storage:first.storage});await manual.settle();assert.equal(manual.render().props.className,"eba-install-settings");
+  manual.listeners.get("appinstalled")();assert.equal(manual.render(),null);
+  const installed=harness({storage:first.storage});await installed.settle();assert.equal(installed.render(),null);
+  const installedSettings=harness({storage:first.storage,settings:true});await installedSettings.settle();assert.equal(installedSettings.render(),null);
+  const detected=harness({related:[{platform:"webapp",url:"https://eba-hub.vercel.app/manifest.webmanifest",id:"https://eba-hub.vercel.app/dashboard"}]});await detected.settle();assert.equal(detected.render(),null);assert.equal(detected.storage.get("eba-pwa-install-confirmed:v1"),"true");
+  const other=harness({related:[{platform:"webapp",url:"https://example.com/manifest.webmanifest",id:"https://example.com/dashboard"}]});await other.settle();assert.equal(other.render().props.className,"eba-web-install__banner");
+  const manualButton=other.render().props.children.find(child=>child?.props?.["aria-label"]==="Install EBA Hub");
+  await manualButton.props.onClick();assert.equal(other.storage.get("eba-pwa-install-offer-dismissed:v1"),"true");assert.equal(other.storage.has("eba-pwa-install-confirmed:v1"),false);
+  assert.equal(other.render().props.className,"eba-web-install__banner");
+  const revisited=harness({storage:other.storage});await revisited.settle();assert.equal(revisited.render(),null);
+
+  const reopened=harness({settings:true,storage:detected.storage,nativePrompt:{}});await reopened.settle();assert.equal(reopened.render().props.className,"eba-install-settings");
+  const stillQuiet=harness({storage:detected.storage});await stillQuiet.settle();assert.equal(stillQuiet.render(),null);
 });

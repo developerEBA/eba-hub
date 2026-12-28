@@ -1,0 +1,57 @@
+/* Shared dark Overview and approval content: apply foregrounds to the
+   actual text descendants (anchors alone do not override their colours). */
+[data-theme="dark"] .eba-dashboard .overview-meeting__details strong {
+  color: var(--eba-theme-text);
+}
+[data-theme="dark"] .eba-dashboard .overview-meeting__details:hover strong {
+  color: var(--eba-theme-accent);
+}
+[data-theme="dark"] .eba-dashboard .overview-meeting__details > span:not(.overview-meeting__sr),
+[data-theme="dark"] .eba-dashboard .overview-meeting__more,
+[data-theme="dark"] .eba-dashboard .overview-meeting__phase {
+  color: var(--eba-theme-secondary);
+}
+[data-theme="dark"] .eba-dashboard .overview-meeting__pending {
+  background: var(--eba-theme-panel-raised);
+  color: var(--eba-theme-text);
+}
+[data-theme="dark"] .eba-dashboard .overview-meeting__camera {
+  color: #74d5a2;
+}
+[data-theme="dark"] .eba-dashboard .overview-meeting__action[data-ready="false"] .overview-meeting__camera {
+  color: var(--eba-theme-secondary);
+}
+[data-theme="dark"] .eba-dashboard .overview-meetings-card > header,
+[data-theme="dark"] .eba-dashboard .overview-meeting {
+  border-color: var(--eba-theme-border);
+}
+[data-theme="dark"] .eba-dashboard .eba-approvals {
+  --approval-ink: var(--eba-theme-text);
+  --approval-muted: var(--eba-theme-secondary);
+  --approval-border: var(--eba-theme-border);
+}
+[data-theme="dark"] .eba-dashboard .eba-approvals__row-title strong {
+  color: var(--eba-theme-text);
+}
+/* Gold selection needs dark ink even on explicitly coloured nested metadata. */
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__list li a[aria-current] {
+  background: var(--eba-theme-accent) !important;
+  border-color: var(--eba-theme-accent) !important;
+}
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__list li a[aria-current] :is(.eba-approvals__row-title, strong),
+[data-theme="dark"] .eba-dashboard__main .eba-approvals__list li a[aria-current] > span:not(.eba-approvals__row-title) {
+  color: var(--eba-brand-forest) !important;
+}
+[data-theme="dark"] .eba-dashboard .eba-approvals__pages a {
+  background: var(--eba-theme-panel-raised);
+  border-color: var(--eba-theme-border);
+}
+[data-theme="dark"] .eba-dashboard .eba-overview__approval-meta > :not(.eba-overview__approval-status) {
+  color: var(--eba-theme-secondary) !important;
+}
+/* Shared dark surface rules also colour nested spans; do not mask the
+   row's selected background behind its title and other cell contents. */
+[data-theme="dark"] .eba-dashboard .eba-dashboard__main .eba-approvals .eba-approvals__list li a[aria-current="page"] > span.eba-approvals__row-title,
+[data-theme="dark"] .eba-dashboard .eba-dashboard__main .eba-approvals .eba-approvals__list li a[aria-current="page"] > span:not(.eba-approvals__row-title) {
+  background: transparent !important;
+}
