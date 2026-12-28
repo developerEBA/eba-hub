@@ -1,6 +1,6 @@
 /** Launch artwork is inline vector/CSS: no image, font, animation runtime,
  * additional request or minimum display timer is needed. */
-export const mobileLaunchMedia = "(max-width: 48rem) and (pointer: coarse), (max-width: 60rem) and (max-height: 32rem) and (pointer: coarse)";
+export const mobileLaunchMedia = "(max-width: 48rem) and (pointer: coarse), (max-width: 48rem) and (any-pointer: coarse), (max-width: 60rem) and (max-height: 32rem) and (pointer: coarse), (max-width: 60rem) and (max-height: 32rem) and (any-pointer: coarse)";
 
 export const mobileStartupStyles = `
 #eba-mobile-startup { display:none; }

@@ -56,3 +56,23 @@ test("manifest preserves standalone install identity and dashboard loading avoid
   assert.match(fallback,/<source media=\{mobileLaunchMedia\}/);
   assert.doesNotMatch(worker,/addEventListener\("fetch"|caches\.open/,"Never cache private dashboard responses");
 });
+
+
+test("installed Android launch metadata uses newly versioned brand icons and a matching background",()=>{
+  const path=new URL("../src/app/manifest.ts",import.meta.url);
+  const output={};
+  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:output});
+  const value=output.default();
+  assert.equal(value.id,"/dashboard");assert.equal(value.start_url,"/dashboard");
+  assert.equal(value.display,"standalone");assert.equal(value.background_color,"#052d24");assert.equal(value.theme_color,value.background_color);
+  for(const icon of value.icons){
+    assert.match(icon.src,/launch-(?:maskable-)?(?:192|512)-20261228\.png$/);
+    const image=fs.readFileSync(new URL("../public"+icon.src,import.meta.url));
+    const size=Number(icon.sizes.split("x")[0]);
+    assert.equal(image.readUInt32BE(16),size);assert.equal(image.readUInt32BE(20),size);
+    assert.ok(image.length<30000,"small native launch icon");
+  }
+  assert.equal(value.icons.filter(icon=>icon.purpose==="maskable").length,2);
+  const config=fs.readFileSync(new URL("../next.config.ts",import.meta.url),"utf8");
+  assert.match(config,/max-age=0, s-maxage=300, must-revalidate/);
+});

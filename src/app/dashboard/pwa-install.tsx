@@ -162,7 +162,7 @@ export function PwaInstallExperience({ settings = false }: { settings?: boolean 
   if (installed) return null;
 
   if (settings) return <section className="eba-install-settings" aria-labelledby="eba-install-settings-title">
-    <Image src="/eba-hub-icon-192-20261219.png" width={42} height={42} alt="" />
+    <Image src="/eba-hub-launch-192-20261228.png" width={42} height={42} alt="" />
     <div className="eba-install-settings__copy"><h2 id="eba-install-settings-title">Install EBA Hub</h2><p>Add your workspace to your home screen or desktop.</p>
       {notice && <p role="status">{notice}</p>}
       {showInstructions && <p className="eba-install-settings__instructions" role="status">{platformInstructions()}</p>}
@@ -172,7 +172,7 @@ export function PwaInstallExperience({ settings = false }: { settings?: boolean 
 
   if (!visible) return notice ? <p className="eba-install__notice" role="status">{notice}</p> : null;
   return <aside className="eba-web-install__banner" aria-labelledby="eba-web-install-title">
-    <Image src="/eba-hub-icon-192-20261219.png" width={34} height={34} alt="" />
+    <Image src="/eba-hub-launch-192-20261228.png" width={34} height={34} alt="" />
     <div className="eba-web-install__text"><h2 id="eba-web-install-title">EBA Hub</h2><p>Quick access on your device.</p></div>
     <button type="button" className="eba-web-install__action" aria-label="Install EBA Hub" onClick={() => void install()}>Install</button>
     <button type="button" className="eba-web-install__dismiss" aria-label="Maybe later" title="Maybe later" onClick={maybeLater}>×</button>

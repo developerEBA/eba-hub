@@ -12,12 +12,12 @@ export default function manifest(): MetadataRoute.Manifest {
     prefer_related_applications: false,
     orientation: "any",
     background_color: "#052d24",
-    theme_color: "#173f30",
+    theme_color: "#052d24",
     icons: [
-      { src: "/eba-hub-icon-192-20261219.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/eba-hub-icon-512-20261219.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/eba-hub-icon-192-20261219.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
-      { src: "/eba-hub-icon-512-20261219.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/eba-hub-launch-192-20261228.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/eba-hub-launch-512-20261228.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/eba-hub-launch-maskable-192-20261228.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+      { src: "/eba-hub-launch-maskable-512-20261228.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

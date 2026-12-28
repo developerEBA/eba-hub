@@ -227,15 +227,15 @@ test("badge updates serialize so delayed unread counts cannot override a later r
   assert.equal(stored.size,0,"logout removes the remembered badge account");
 });
 
-test("cache-versioned manifest, metadata, install and worker keep one PWA identity and icon family",()=>{
+test("revalidated install metadata keeps one PWA identity and branded icons",()=>{
   assert.match(files.manifest,/id:\s*"\/dashboard"/);
   assert.match(files.manifest,/start_url:\s*"\/dashboard"/);
   assert.match(files.manifest,/scope:\s*"\/"/);
   assert.match(files.manifest,/display:\s*"standalone"/);
-  assert.match(files.manifest,/eba-hub-icon-192-20261219\.png/);
-  assert.match(files.manifest,/eba-hub-icon-512-20261219\.png/);
+  assert.match(files.manifest,/eba-hub-launch-192-20261228\.png/);
+  assert.match(files.manifest,/eba-hub-launch-512-20261228\.png/);
   assert.match(files.nextConfig,/source:\s*"\/manifest\.webmanifest"/);
-  assert.match(files.nextConfig,/public, max-age=300, s-maxage=86400, stale-while-revalidate=604800/);
+  assert.match(files.nextConfig,/public, max-age=0, s-maxage=300, must-revalidate/);
   assert.doesNotMatch(files.worker,/addEventListener\("fetch"/);
   assert.match(files.frame,/fetchPriority="high"/);
   assert.doesNotMatch(files.assistant,/\bpriority\s*\/?\s*>/);
@@ -244,11 +244,11 @@ test("cache-versioned manifest, metadata, install and worker keep one PWA identi
   assert.match(files.layout,/eba-hub-icon-16-20261219\.png/);
   assert.match(files.layout,/eba-hub-icon-32-20261219\.png/);
   assert.match(files.layout,/eba-hub-icon-48-20261219\.png/);
-  assert.match(files.layout,/eba-hub-apple-touch-20261219\.png/);
+  assert.match(files.layout,/eba-hub-launch-apple-180-20261228\.png/);
   assert.match(files.install,/register\("\/sw\.js",\s*\{\s*scope:\s*"\/"/);
   assert.match(files.install,/updateViaCache:\s*"none"/);
   assert.match(files.settings,/updateViaCache:\s*"none"/);
-  assert.match(files.install,/eba-hub-icon-192-20261219\.png/);
+  assert.match(files.install,/eba-hub-launch-192-20261228\.png/);
   assert.match(files.worker,/eba-hub-icon-192-20261219\.png/);
 });
 

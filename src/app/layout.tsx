@@ -16,7 +16,7 @@ export const metadata: Metadata = {
       { url: "/eba-hub-icon-192-20261219.png", sizes: "192x192", type: "image/png" },
       { url: "/eba-hub-icon-512-20261219.png", sizes: "512x512", type: "image/png" },
     ],
-    apple: [{ url: "/eba-hub-apple-touch-20261219.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/eba-hub-launch-apple-180-20261228.png", sizes: "180x180", type: "image/png" }],
   },
 };
 
