@@ -25,15 +25,15 @@ type Query = Record<string, string | string[] | undefined>;
 const one = (value: string | string[] | undefined) => typeof value === "string" ? value : "";
 function getTab(value: string): Tab { return statusTabs.some(([key]) => key === value) ? value as Tab : "all"; }
 function safeSearch(value: string) { return value.trim().slice(0, 100).replace(/[\\%_]/g, ""); }
-function baseQuery(tab: Tab, search: string, type: string) {
-  return { tab, ...(search ? { q: search } : {}), ...(type ? { type } : {}) };
+function baseQuery(tab: Tab, search: string, type: string, review = false) {
+  return { tab, ...(search ? { q: search } : {}), ...(type ? { type } : {}), ...(review ? { view: "review" } : {}) };
 }
-function statusHref(tab: Tab, search: string, type: string) {
-  return { pathname: route, query: baseQuery(tab, search, type) };
+function statusHref(tab: Tab, search: string, type: string, review = false) {
+  return { pathname: route, query: baseQuery(tab, search, type, review) };
 }
-function RequestTabs({ counts, tab, search, type }: { counts: Record<Tab, number | null>; tab: Tab; search: string; type: string }) {
+function RequestTabs({ counts, tab, search, type, review = false }: { counts: Record<Tab, number | null>; tab: Tab; search: string; type: string; review?: boolean }) {
   return <nav aria-label="Request status" className="eba-approvals__tabs">
-    {statusTabs.map(([key, label]) => <Link key={key} href={statusHref(key, search, type)} aria-current={tab === key ? "page" : undefined}>
+    {statusTabs.map(([key, label]) => <Link key={key} href={statusHref(key, search, type, review)} aria-current={tab === key ? "page" : undefined}>
       {label}<span className="eba-approvals__tab-count">{counts[key] ?? "—"}</span>
     </Link>)}
   </nav>;
@@ -51,10 +51,10 @@ function RequestList({ rows, selected, href, role, error, empty, showRequester =
       </Link></li>)}</ul>}
   </section>;
 }
-function DetailPanel({ selected, error, request, canDecide, employee = false }: {
-  selected: string | null; error: boolean; request: RequestDetail | null; canDecide: boolean; employee?: boolean;
+function DetailPanel({ selected, error, request, canDecide, employee = false, backHref }: {
+  selected: string | null; error: boolean; request: RequestDetail | null; canDecide: boolean; employee?: boolean; backHref?: { pathname: string; query: Record<string, string | number> };
 }) {
-  const href = employee ? "/dashboard/requests" : route;
+  const href = backHref ?? (employee ? "/dashboard/requests" : route);
   return <section className="eba-approvals__detail" aria-label="Request details" id="request-details">
     {selected ? <>
       <Link className="eba-approvals__back" href={href}>← Back to requests</Link>
@@ -111,15 +111,15 @@ async function ProtectedApprovals({ searchParams }: { searchParams: Promise<Quer
       ownQuery.overrideTypes<RequestSummary[], { merge: false }>(), Promise.all(countQueries), detailQuery,
     ]);
     const counts = Object.fromEntries(countRows) as Record<Tab, number | null>;
-    const href = (id: string) => ({ pathname: route, query: { ...baseQuery(tab, search, type), ...(review ? { view: "review" } : {}), page, request: id } });
-    const pageHref = (n: number) => ({ pathname: route, query: { ...baseQuery(tab, search, type), ...(review ? { view: "review" } : {}), page: n } });
+    const href = (id: string) => ({ pathname: route, query: { ...baseQuery(tab, search, type, review), page, request: id } });
+    const pageHref = (n: number) => ({ pathname: route, query: { ...baseQuery(tab, search, type, review), page: n } });
     return <DashboardShell role="HOD" section="approvals"><section className="eba-approvals" aria-labelledby="approvals-title">
       <header className="eba-approvals__heading"><div><p className="eba-approvals__eyebrow">Requests and reviews</p><h1 id="approvals-title">Approvals</h1></div>
         <RequestSubmitDialog label="New request" mode="hod" departments={workspace.departments.map((id) => ({ id, label: departmentNames[id] ?? id }))} />
       </header>
       <nav className="eba-approvals__tabs" aria-label="Approval workspace"><Link href={route} aria-current={!review ? "page" : undefined}>My requests</Link><Link href={{ pathname: route, query: { view: "review" } }} aria-current={review ? "page" : undefined}>Assigned to me</Link></nav>
       <header className="eba-approvals__queue-heading"><h2>{review ? "Assigned to me" : "My requests"}</h2></header>
-      <RequestTabs counts={counts} tab={tab} search={search} type={type} />
+      <RequestTabs counts={counts} tab={tab} search={search} type={type} review={review} />
       <ApprovalMobileFilters search={search} type={type} tab={tab} review={review} types={approvalTypes}/>
       <form action={route} className="eba-approvals__filter"><input type="hidden" name="tab" value={tab} />{review && <input type="hidden" name="view" value="review" />}
         <label className="sr-only" htmlFor="approval-search-hod">Search requests</label><input id="approval-search-hod" name="q" type="search" maxLength={100} defaultValue={search} placeholder="Find a request" />
@@ -127,7 +127,7 @@ async function ProtectedApprovals({ searchParams }: { searchParams: Promise<Quer
       </form>
       <RequestList rows={own.data ?? []} selected={selected} href={href} role="HOD" showRequester={review} error={Boolean(own.error)} empty={review ? "No requests have been assigned to you." : "No requests match these filters."} />
       {(page > 1 || (own.count ?? 0) > offset + listSize) && <nav className="eba-approvals__pages" aria-label="Request pages">{page > 1 && <Link href={pageHref(page - 1)}>Previous</Link>}{(own.count ?? 0) > offset + listSize && <Link href={pageHref(page + 1)}>Next</Link>}</nav>}
-      {selected && <DetailPanel selected={selected} error={Boolean(detail?.error)} request={detail?.data ?? null} canDecide={review} />}
+      {selected && <DetailPanel selected={selected} error={Boolean(detail?.error)} request={detail?.data ?? null} canDecide={review} backHref={pageHref(page)} />}
     </section></DashboardShell>;
   }
   const { client, role } = await requireApprovalsAccess();
@@ -157,6 +157,6 @@ async function ProtectedApprovals({ searchParams }: { searchParams: Promise<Quer
     </form>
     <RequestList rows={result.data ?? []} selected={selected} href={href} role={role} error={Boolean(result.error)} empty="No requests match these filters." />
     {(page > 1 || (result.count ?? 0) > offset + listSize) && <nav className="eba-approvals__pages" aria-label="Request pages">{page > 1 && <Link href={pageHref(page - 1)}>Previous</Link>}{(result.count ?? 0) > offset + listSize && <Link href={pageHref(page + 1)}>Next</Link>}</nav>}
-    {selected && <DetailPanel selected={selected} error={Boolean(detail?.error)} request={detail?.data ?? null} canDecide />}
+    {selected && <DetailPanel selected={selected} error={Boolean(detail?.error)} request={detail?.data ?? null} canDecide backHref={pageHref(page)} />}
   </section></DashboardShell>;
 }

@@ -80,3 +80,17 @@ test("Submission forms remain dialog-only and preserve successful reset/retry be
   assert.match(dashboardCss, /\.eba-approvals__toast\[data-state="exiting"\]/);
   assert.doesNotMatch(dashboardCss, /\.eba-approvals__submission-success/);
 });
+
+test("HOD review status tabs, search, pages, details and back links preserve the review workspace", () => {
+  assert.match(management, /function baseQuery\(tab: Tab, search: string, type: string, review = false\)[\s\S]*?review \? \{ view: "review" \} : \{\}/);
+  assert.match(management, /function statusHref\(tab: Tab, search: string, type: string, review = false\)[\s\S]*?query: baseQuery\(tab, search, type, review\)/);
+  assert.match(management, /href=\{statusHref\(key, search, type, review\)\}/);
+  assert.match(management, /<RequestTabs[^>]*review=\{review\}/);
+  assert.match(management, /baseQuery\(tab, search, type, review\), page, request: id/);
+  assert.match(management, /baseQuery\(tab, search, type, review\), page: n/);
+  assert.match(management, /canDecide=\{review\} backHref=\{pageHref\(page\)\}/);
+  assert.match(management, /const href = backHref \?\?/);
+  assert.match(management, /review && <input type="hidden" name="view" value="review"/);
+  const mobile = read("src", "app", "dashboard", "approvals", "mobile-filters.tsx");
+  assert.match(mobile, /review&&<input type="hidden" name="view" value="review"/);
+});
