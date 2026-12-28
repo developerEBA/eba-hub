@@ -114,7 +114,8 @@ test("Settings keeps browser alerts as an inline control without the desktop-not
   assert.match(files.settings,/cleanupPushBeforeLogout/);
   assert.match(files.settings,/localStorage\.getItem\(accountKey\)/);
   assert.match(files.shell,/PushAccountGuard userId=\{userId\}/);
-  assert.match(files.shell,/PwaInstallExperience userId=\{userId\}/);
+  assert.doesNotMatch(files.shell,/PwaInstallExperience/);
+  assert.match(files.shell,/AutomaticNotificationSetup userId=\{userId\}/);
   assert.match(files.shell,/MessageOfTheDayEntry userId=\{userId\}/);
   assert.match(files.settings,/previous===userId&&lastRegistration\?\.userId===userId/);
   assert.match(files.settings,/navigator\.serviceWorker\.ready/);
@@ -262,13 +263,13 @@ test("PWA install onboarding survives browser storage, captures the native event
   assert.match(files.install,/if \(!visible\)[\s\S]*?eba-install__compact[\s\S]*?setVisible\(true\); void install\(\)/);
   assert.doesNotMatch(files.install,/eba-pwa-installed|count\s*>=\s*3/);
   assert.match(files.install,/display-mode:\s*standalone/);
-  assert.match(files.install,/settings\s*\?/);
+  assert.match(files.install,/if \(installed\) return null/);
   assert.match(files.install,/Install EBA Hub/);
   assert.match(files.install,/Maybe later/);
   assert.match(files.install,/Tap Share, then choose Add to Home Screen/);
   assert.match(files.install,/Android/i);
   assert.match(files.install,/Choose Install EBA Hub from the address bar or the Edge menu/);
-  assert.match(files.shell,/settings=\{section===\"settings\"\}/);
+  assert.doesNotMatch(files.shell,/PwaInstallExperience/);
 });
 
 test("real service-worker handler delivers native alerts, suppresses duplicate sound, badges silently, and focuses authorized pages",async()=>{

@@ -25,7 +25,8 @@ function platformInstructions() {
   return "Open your browser menu and choose Install this site as an app or Add to Home Screen.";
 }
 
-export function PwaInstallExperience({ userId, settings = false, offer = true }: { userId: string; settings?: boolean; offer?: boolean }) {
+// Render this installation offer only on the public welcome page.
+export function PwaInstallExperience() {
   const [visible, setVisible] = useState(false);
   const [ready, setReady] = useState(false);
   const [installed, setInstalled] = useState(false);
@@ -49,7 +50,7 @@ export function PwaInstallExperience({ userId, settings = false, offer = true }:
     }
 
     const canShowPrompt = () => {
-      if (!active || !offer || settings || isInstalled()) return;
+      if (!active || isInstalled()) return;
       let snoozedUntil = 0;
       try { if (sessionStorage.getItem(sessionSnoozeKey) === "true") return; } catch { /* Session storage can be unavailable in private browsing. */ }
       try { snoozedUntil = Number(localStorage.getItem(snoozeKey) ?? 0); } catch { /* Persistent storage can be unavailable in private browsing. */ }
@@ -85,7 +86,7 @@ export function PwaInstallExperience({ userId, settings = false, offer = true }:
       window.removeEventListener("appinstalled", onAppInstalled);
       displayMode.removeEventListener("change", onDisplayMode);
     };
-  }, [userId, settings, offer]);
+  }, []);
 
   async function install() {
     if (installed || isInstalled()) { setInstalled(true); setVisible(false); return; }
@@ -115,37 +116,16 @@ export function PwaInstallExperience({ userId, settings = false, offer = true }:
   }
 
   if (!ready) return null;
-  if (!offer && !settings) return null;
-  if (installed) return settings ? <p className="eba-install-settings__installed" role="status">EBA Hub is installed on this device.</p> : null;
-
-  if (settings) return <section className="eba-install-settings" aria-labelledby="eba-install-settings-title">
-    <Image src="/eba-hub-icon-192-20261219.png" width={42} height={42} alt="" />
-    <div className="eba-install-settings__copy"><h2 id="eba-install-settings-title">Install EBA Hub</h2><p>Add your workspace to your home screen or desktop for quick access.</p>
-      {showInstructions && <p className="eba-install-settings__instructions" role="status">{platformInstructions()}</p>}
-    </div>
-    <button type="button" className="eba-install-settings__button" onClick={() => void install()}>{promptEvent ? "Install EBA Hub" : showInstructions ? "Show install option" : "Install EBA Hub"}</button>
-  </section>;
+  if (installed) return null;
 
   if (!visible) return notice ? <p className="eba-install__notice" role="status">{notice}</p> : <div className="eba-install__compact">
     <button type="button" onClick={() => { setVisible(true); void install(); }}>Install EBA Hub</button>
   </div>;
-  if (userId === "public") return <aside className="eba-web-install__banner" aria-labelledby="eba-web-install-title">
+  return <aside className="eba-web-install__banner" aria-labelledby="eba-web-install-title">
     <Image src="/eba-hub-icon-192-20261219.png" width={34} height={34} alt="" />
     <div className="eba-web-install__text"><h2 id="eba-web-install-title">EBA Hub</h2><p>Quick access on your device.</p></div>
     <button type="button" className="eba-web-install__action" aria-label="Install EBA Hub" onClick={() => void install()}>Install</button>
     <button type="button" className="eba-web-install__dismiss" aria-label="Maybe later" title="Maybe later" onClick={maybeLater}>×</button>
     {showInstructions && <p className="eba-web-install__instructions" role="status">{platformInstructions()}</p>}
-  </aside>;
-  return <aside className="eba-install" aria-labelledby="eba-install-title" aria-describedby="eba-install-description">
-    <button className="eba-install__close" type="button" aria-label="Maybe later" onClick={maybeLater}>×</button>
-    <Image src="/eba-hub-icon-192-20261219.png" width={42} height={42} alt="" />
-    <div className="eba-install__copy"><h2 id="eba-install-title">Install EBA Hub</h2>
-      <p id="eba-install-description">Add the app to your home screen for one-tap access.</p>
-      {showInstructions && <p className="eba-install__instructions" role="status">{platformInstructions()}</p>}
-    </div>
-    <div className="eba-install__actions">
-      <button type="button" onClick={() => void install()}>Install EBA Hub</button>
-      <button type="button" className="eba-install__later" onClick={maybeLater}>Maybe later</button>
-    </div>
   </aside>;
 }

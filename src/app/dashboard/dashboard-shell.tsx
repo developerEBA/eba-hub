@@ -11,7 +11,6 @@ import { accountActor, profileAdmin, profilePhotoPath } from "../../lib/account-
 import { getEmployeeCalendarAccess } from "../../lib/staff-auth";
 import { LogoutControl } from "./logout-control";
 import { AutomaticNotificationSetup, PushAccountGuard } from "./settings/desktop-notifications";
-import { PwaInstallExperience } from "./pwa-install";
 import { MessageOfTheDayEntry } from "./good-vibes";
 
 type DashboardRole = "CEO" | "Admin" | "HOD" | "Employee";
@@ -79,7 +78,6 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
   }
   const offerSetup = section === "overview";
   const onboarding = userId ? <div className="eba-dashboard__onboarding">
-    <PwaInstallExperience userId={userId} settings={section==="settings"} offer={offerSetup}/>
     <AutomaticNotificationSetup userId={userId} publicKey={process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY??""} setupAvailable={Boolean(process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY&&process.env.WEB_PUSH_VAPID_PUBLIC_KEY===process.env.NEXT_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY&&process.env.WEB_PUSH_VAPID_PRIVATE_KEY&&process.env.WEB_PUSH_VAPID_SUBJECT)} offer={offerSetup}/>
     {offerSetup&&<MessageOfTheDayEntry userId={userId}/>}
   </div> : null;
