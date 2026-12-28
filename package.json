@@ -48,18 +48,22 @@
     "test:google": "node scripts/verify-google-organizer.cjs",
     "test:rendering": "node scripts/verify-rendering.cjs",
     "test:calendar:google": "node scripts/verify-calendar-google.cjs",
-    "test:calendar": "node scripts/verify-calendar.cjs"
+    "test:calendar": "node scripts/verify-calendar.cjs",
+    "test:all": "node scripts/run-regressions.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
+    "check:release": "npm run typecheck && npm run lint && npm run test:all && npm run build"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.0",
     "chess.js": "1.4.0",
-    "google-auth-library": "^10.5.0",
+    "google-auth-library": "10.9.1",
     "next": "16.4.5",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

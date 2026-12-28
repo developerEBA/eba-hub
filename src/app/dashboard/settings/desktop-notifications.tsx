@@ -14,7 +14,8 @@ function installedMode(){
     (navigator as Navigator&{standalone?:boolean}).standalone===true;
 }
 function dismissalKey(userId:string){return `eba-push-onboarding-dismissed:${userId}${installedMode()?":installed":""}`;}
-function supported(){return "serviceWorker" in navigator&&"PushManager" in window&&typeof Notification!=="undefined";}
+function appleMobile(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;}
+function supported(){return (!appleMobile()||installedMode())&&"serviceWorker" in navigator&&"PushManager" in window&&typeof Notification!=="undefined";}
 function owner(){try{return localStorage.getItem(accountKey)??"";}catch{return "";}}
 function serialize<T>(action:()=>Promise<T>):Promise<T>{
   const run=reconciliationQueue.then(async()=>{if(navigator.locks)return await navigator.locks.request("eba-web-push-device",action);return await action();});
@@ -85,12 +86,13 @@ export function BrowserAlertsPreference({userId,publicKey,setupAvailable}:{userI
   const [state,setState]=useState<State>({permission:"default",setup:"checking",busy:false});
   const [manageOpen,setManageOpen]=useState(false);
   const [standalone,setStandalone]=useState(false);
+  const [apple,setApple]=useState(false);
   const [testNotice,setTestNotice]=useState("");
   useEffect(()=>{
     let cancelled=false;
     const check=async()=>{
       if(cancelled)return;
-      setStandalone(installedMode());
+      setStandalone(installedMode());setApple(appleMobile());
       if(!supported()){setState(s=>({...s,permission:"unsupported",setup:"unsupported"}));return;}
       if(!setupAvailable){setState(s=>({...s,permission:Notification.permission,setup:"pending"}));return;}
       if(Notification.permission!=="granted"){setState(s=>({...s,permission:Notification.permission,setup:"ready"}));return;}
@@ -132,7 +134,7 @@ export function BrowserAlertsPreference({userId,publicKey,setupAvailable}:{userI
 
   const status=state.setup==="checking"?"Checking":state.setup==="enabled"&&state.permission==="granted"?"On":
     state.permission==="denied"?"Blocked":state.setup==="unsupported"?"Unsupported":state.setup==="failed"?"Setup failed":state.setup==="pending"?"Setup unavailable":"Off";
-  const permissionLabel=state.permission==="unsupported"?"Not supported":state.permission==="granted"?"Allowed":state.permission==="denied"?"Blocked in browser":"Not requested";
+  const permissionLabel=state.permission==="unsupported"?(apple&&!standalone?"Install app first":"Not supported"):state.permission==="granted"?"Allowed":state.permission==="denied"?"Blocked in browser":"Not requested";
   const subscriptionLabel=state.setup==="enabled"?"Active":state.setup==="unsupported"?"Not supported":state.setup==="checking"?"Checking":state.setup==="failed"?"Unavailable":state.setup==="pending"?"Not configured":"Not active";
 
   return <section className="eba-notification-control" aria-labelledby="browser-alerts-title">
@@ -140,7 +142,8 @@ export function BrowserAlertsPreference({userId,publicKey,setupAvailable}:{userI
     {state.setup==="enabled"||state.permission==="denied"?<button type="button" aria-expanded={manageOpen} aria-controls="browser-alerts-manage" onClick={()=>setManageOpen(value=>!value)}>Manage</button>:state.setup!=="unsupported"&&<button type="button" disabled={state.busy||state.setup==="checking"||!setupAvailable} onClick={enable}>{state.busy?"Enabling…":state.setup==="failed"?"Repair":"Enable"}</button>}</header>
     <dl className="eba-notification-control__details"><div><dt>Browser permission</dt><dd>{permissionLabel}</dd></div><div><dt>Push subscription</dt><dd>{subscriptionLabel}</dd></div></dl>
     <p className="eba-notification-control__help">Enable alerts on each device you use, including the installed phone app. Good Vibes quotes and work alerts arrive as device notifications.</p>
-    {(state.permission==="denied"||state.setup==="unsupported"||state.setup==="pending"||state.setup==="failed")&&<p className="eba-notification-control__help" role="status">{state.permission==="denied"?"Allow EBA Hub notifications in your browser or device notification settings, then reopen this app.":state.setup==="unsupported"?"Push alerts are not available in this browser. On supported phones, install EBA Hub on the Home Screen, open the installed app and enable notifications there.":state.setup==="pending"?"Push notifications are not configured for this workspace.":"This device could not be registered. Tap Repair to finish setting up alerts."}</p>}
+    {(state.permission==="denied"||state.setup==="unsupported"||state.setup==="pending"||state.setup==="failed")&&<p className="eba-notification-control__help" role="status">{state.permission==="denied"?(apple&&standalone?"Open iPhone or iPad Settings → Notifications → EBA Hub. Enable Allow Notifications, then reopen EBA Hub. Also check Focus and silent mode.":"Allow EBA Hub notifications in your browser or device notification settings, then reopen this app."):state.setup==="unsupported"?(apple&&!standalone?"On iPhone or iPad (iOS/iPadOS 16.4 or later), open EBA Hub in Safari, tap Share → Add to Home Screen, turn on Open as Web App if shown, then Add. Open the new EBA Hub icon, sign in and tap Enable in Settings. Notifications cannot be enabled from an ordinary browser tab.":"Push alerts are not available in this browser. Install EBA Hub on a supported device and enable notifications there."):state.setup==="pending"?"Push notifications are not configured for this workspace.":"This device could not be registered. Tap Repair to finish setting up alerts."}</p>}
+    {apple&&standalone&&state.setup==="unsupported"&&<p className="eba-notification-control__help">Web Push requires iOS/iPadOS 16.4 or later. Update your device if needed, and reopen EBA Hub from its Home Screen icon.</p>}
     {manageOpen&&<div id="browser-alerts-manage" className="eba-notification-control__help"><p>Allow alert sounds in this device’s notification settings. A device can silence alerts in Focus, Do Not Disturb or silent mode.</p>{state.setup==="enabled"&&<button type="button" disabled={state.busy} onClick={enable}>{state.busy?"Checking…":"Refresh device registration"}</button>}</div>}
     {state.setup==="enabled"&&<div className="eba-notification-control__help"><button type="button" onClick={()=>void testDeviceAlert()}>Test device alert</button>{testNotice&&<p role="status">{testNotice}</p>}</div>}
     <WorkNotificationSoundPreference userId={userId}/>

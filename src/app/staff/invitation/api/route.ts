@@ -1,5 +1,6 @@
 import {createSessionClient,clearStaffSession} from "../../../../lib/staff-auth";
 import {hashInvite,staffAdmin,staffHeaders,staffRPC,trustedOrigin} from "../../../../lib/staff-access/server";
+import {screenNewPassword,compromisedPasswordMessage,passwordCheckUnavailableMessage} from "../../../../lib/password-safety";
 const inviteCookie="eba-staff-invitation";
 export async function POST(request:Request){
  if(!trustedOrigin(request))return Response.json({error:"Request origin denied."},{status:403,headers:staffHeaders});
@@ -19,6 +20,12 @@ export async function POST(request:Request){
   if(new Date(invitation.data.expires_at).getTime()<=Date.now())return Response.json({error:"This invitation has expired. Sign in if you already have access, or ask an Admin for a new invitation."},{status:410,headers:staffHeaders});
   const info=await staffRPC("inspect",null,{token_hash:hash});
   if(info.new_account&&(typeof data.password!=="string"||data.password.length<12||data.password.length>128||data.password!==data.passwordConfirmation))return Response.json({error:"Choose and confirm a password of 12–128 characters."},{status:400,headers:staffHeaders});
+  // Reject a known breached new password before consuming the invitation OTP.
+  if(info.new_account){
+   const safety=await screenNewPassword(data.password);
+   if(safety==="compromised")return Response.json({error:compromisedPasswordMessage},{status:400,headers:staffHeaders});
+   if(safety==="unavailable")return Response.json({error:passwordCheckUnavailableMessage},{status:503,headers:staffHeaders});
+  }
   const verified=await client.auth.verifyOtp({token_hash:data.token_hash,type:data.type});
   if(verified.error||!verified.data.user?.email_confirmed_at)throw Error("Ownership verification failed");
 

@@ -1,6 +1,7 @@
 import { requireOverviewAccess } from "../../access";
 import { getActiveAccountRoleFresh } from "../../../../lib/staff-auth";
 import { isConversationId } from "../model";
+import { notificationSnapshot } from "../../notifications/snapshot";
 
 export async function GET(request: Request) {
   const { client, user } = await requireOverviewAccess();
@@ -84,7 +85,13 @@ export async function GET(request: Request) {
 
       notify("retry: 2000\n\n");
       channel.subscribe((status) => {
-        if (status === "SUBSCRIBED") notify("event: refresh\ndata: ready\n\n");
+        if (status === "SUBSCRIBED") {
+          if (room) notify("event: refresh\ndata: ready\n\n");
+          else void notificationSnapshot(client,user.id).then(snapshot=>{
+            if(snapshot)notify("event: notification-snapshot\ndata: "+JSON.stringify(snapshot)+"\n\n");
+            notify("event: refresh\ndata: ready\n\n");
+          }).catch(()=>notify("event: refresh\ndata: ready\n\n"));
+        }
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") stop?.();
       });
     },

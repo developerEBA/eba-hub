@@ -81,7 +81,7 @@ export function InvitationForm() {
               required
               disabled={pending || !ready}
             />
-            <small>12–128 characters. Never share your password.</small>
+            <small>12–128 characters. New passwords are checked for known breaches.</small>
           </label>
           <label>
             Confirm your account password

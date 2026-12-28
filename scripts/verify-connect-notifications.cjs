@@ -85,7 +85,7 @@ test("Bell and conversation views recover through realtime reconnect and polling
   assert.match(events, /channel\.on\("postgres_changes"[\s\S]*hub_notifications/);
   assert.match(events, /channel\.on\("postgres_changes"[\s\S]*connect_messages/);
   assert.match(read("src", "app", "dashboard", "notifications", "controls.tsx"), /setInterval\(\(\)=>poll\(\),20000\)/);
-  assert.match(read("src", "app", "dashboard", "notifications", "controls.tsx"), /source\.addEventListener\("error", onError\)/);
+  assert.match(read("src", "app", "dashboard", "notifications", "controls.tsx"), /source\.addEventListener\("error",\s*onError\)/);
   assert.match(chat, /setInterval\(\(\) => poll\(\), 20000\)/);
   assert.match(bell, /unreadNotifications/);
   assert.match(chat, /event\?\.data === "ready"/);

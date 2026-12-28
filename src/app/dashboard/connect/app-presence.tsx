@@ -13,8 +13,10 @@ export function AppPresenceHeartbeat({ userId }: { userId: string }) {
   useEffect(() => {
     const session = crypto.randomUUID();
     let denied = false;
+    let everActive = false;
     const send = async (active: boolean) => {
-      if (denied) return;
+      if (denied||(!active&&!everActive)) return;
+      if(active)everActive=true;
       const request = new AbortController();
       const timeout = setTimeout(() => request.abort(), 8000);
       try {

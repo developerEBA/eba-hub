@@ -1,4 +1,5 @@
 import { accountActor, accountHeaders } from "../../../../lib/account-profile/server";
+import { screenNewPassword, compromisedPasswordMessage, passwordCheckUnavailableMessage } from "../../../../lib/password-safety";
 import { trustedOrigin } from "../../../../lib/staff-access/server";
 
 const passwordLimits = { min: 12, max: 128 };
@@ -27,6 +28,10 @@ export async function POST(request: Request) {
     if (verified.error || verified.data.user?.id !== actor.user.id) {
       return Response.json({ error: "Current password could not be verified." }, { status: 400, headers: accountHeaders });
     }
+
+    const safety = await screenNewPassword(newPassword);
+    if (safety === "compromised") return Response.json({ error: compromisedPasswordMessage }, { status: 400, headers: accountHeaders });
+    if (safety === "unavailable") return Response.json({ error: passwordCheckUnavailableMessage }, { status: 503, headers: accountHeaders });
 
     const updated = await actor.client.auth.updateUser({ current_password: currentPassword, password: newPassword });
     if (updated.error) return Response.json({ error: "Password could not be changed. Check the new password requirements and retry." }, { status: 400, headers: accountHeaders });

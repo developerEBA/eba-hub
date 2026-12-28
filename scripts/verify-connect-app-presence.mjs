@@ -23,7 +23,7 @@ test("online presence is authenticated, private, per-tab and bounded",()=>{
   assert.match(route,/private, no-store/);
   assert.match(route,/payload.expectedUserId !== user.id/);
   assert.match(client,/expectedUserId: userId/);
-  assert.match(client,/if \(denied\) return/);
+  assert.match(client,/if \(denied\|\|\(!active&&!everActive\)\) return/);
   assert.match(client,/response\.status === 403/);
   assert.match(client,/if \(!response\.ok \|\| response\.redirected\) throw Error/);
   assert.doesNotMatch(route,/service_role|serviceRole|\.from\(/);

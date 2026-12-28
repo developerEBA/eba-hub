@@ -96,24 +96,25 @@ function notificationHarness({remountOnRefresh=true,initialReady=true}={}){
     addEventListener(name,callback){this.listeners.set(name,callback)}
     removeEventListener(name){this.listeners.delete(name)}
     emit(data){if(!this.closed)this.listeners.get('refresh')?.({data})}
+    snapshot(value={ids:[],unreadCount:0,unreadMessageCount:0}){if(!this.closed)this.listeners.get('notification-snapshot')?.({data:JSON.stringify(value)})}
     emitError(){if(!this.closed)this.listeners.get('error')?.({})}
     emitRevoked(){if(!this.closed)this.listeners.get('access-revoked')?.({})}
     close(){this.closed=true;this.listeners.clear()}
   }
   function eventTarget(extra={}){const listeners=new Map();return {...extra,addEventListener(name,callback){if(!listeners.has(name))listeners.set(name,new Set());listeners.get(name).add(callback)},removeEventListener(name,callback){listeners.get(name)?.delete(callback)},emit(name,event={}){for(const callback of [...(listeners.get(name)??[])])callback(event)}}}
   const fakeDocument=eventTarget({hidden:false,title:''});
-  const fakeWindow=eventTarget();
+  const fakeWindow=eventTarget();fakeWindow.dispatchEvent=event=>fakeWindow.emit(event.type,event);
   const fakeNavigator={serviceWorker:eventTarget({getRegistration:async()=>null})};
   const runtimeModule={exports:{}};
   const router={refresh(){refreshes++;if(remountOnRefresh){cleanup();mount()}}};
-  const sandbox={module:runtimeModule,exports:runtimeModule.exports,EventSource:Source,
+  const sandbox={module:runtimeModule,exports:runtimeModule.exports,EventSource:Source,Event,Date:class extends Date{static now(){return now;}},
     setTimeout(fn,delay){const id=++nextId;timers.set(id,{fn,at:now+delay});return id},clearTimeout(id){timers.delete(id)},
     setInterval(fn,delay){const id=++nextId;intervals.set(id,{fn,delay,at:now+delay});return id},clearInterval(id){intervals.delete(id)},
     document:fakeDocument,window:fakeWindow,navigator:fakeNavigator,
     require(name){if(name==='react')return {useEffect(fn){effects.push(fn)},useRef(value){return {current:value}}};if(name==='next/navigation')return {useRouter:()=>router};if(name==='./actions')return {markNotification(){}};if(name==='./notification-chime')return {NotificationChime:()=>null};if(name==='../connect/notification-delivery')return {acknowledgeNotificationDelivery:async()=>true};if(name==='react/jsx-runtime')return {jsx:()=>null};throw Error('Unexpected rendering-test dependency')},
   };
   vm.runInNewContext(compiled,sandbox,{filename});
-  function mount(){effects=[];runtimeModule.exports.NotificationUpdates({userId:'rendering-fixture',unreadNotifications:[]});const dispose=effects.map(effect=>effect()).filter(fn=>typeof fn==='function');cleanup=()=>dispose.reverse().forEach(fn=>fn());if(initialReady)sources.at(-1).emit('ready')}
+  function mount(){effects=[];runtimeModule.exports.NotificationUpdates({userId:'rendering-fixture',unreadCount:0,unreadNotifications:[]});const dispose=effects.map(effect=>effect()).filter(fn=>typeof fn==='function');cleanup=()=>dispose.reverse().forEach(fn=>fn());if(initialReady)sources.at(-1).emit('ready')}
   mount();
   return {get refreshes(){return refreshes},get source(){return sources.at(-1)},get timers(){return timers.size},focus(){fakeWindow.emit('focus')},visible(value){fakeDocument.hidden=!value;fakeDocument.emit('visibilitychange')},push(){fakeNavigator.serviceWorker.emit('message',{data:{type:'eba-push-refresh'}})},unmount(){cleanup()},tick(ms){const end=now+ms;let runs=0;for(;;){const one=[...timers].map(([id,timer])=>({id,timer,repeat:false}));const repeat=[...intervals].map(([id,timer])=>({id,timer,repeat:true}));const next=[...one,...repeat].filter(item=>item.timer.at<=end).sort((a,b)=>a.timer.at-b.timer.at)[0];if(!next)break;if(++runs>100)throw Error('Refresh/remount feedback loop');now=next.timer.at;if(next.repeat){if(intervals.has(next.id))intervals.get(next.id).at+=next.timer.delay}else timers.delete(next.id);next.timer.fn()}now=end}};
 }
@@ -136,6 +137,22 @@ test('Routine two-second stream reconnect only refreshes once, even across a fal
   h.unmount();assert.equal(h.timers,0);
 });
 
+test('69 idle stream rollovers use at most 12 bounded dashboard refreshes; changed snapshots remain immediate',()=>{
+  const h=notificationHarness({remountOnRefresh:false});
+  for(let i=0;i<69;i++){h.tick(50000);h.source.emitError();h.tick(2000);h.source.snapshot();h.source.emit('ready');h.tick(150);}
+  assert.ok(h.refreshes>=11&&h.refreshes<=12,'visible dashboard keeps eventual freshness without per-rollover refresh');
+  const idle=h.refreshes;
+  h.source.emitError();h.tick(2000);h.source.snapshot({ids:[8],unreadCount:1,unreadMessageCount:1});h.source.emit('ready');h.tick(150);
+  assert.equal(h.refreshes,idle+1);
+  h.unmount();
+});
+test('Focus and resume refresh only a stale visible dashboard; hidden time does not poll',()=>{
+  const h=notificationHarness({remountOnRefresh:false});
+  h.focus();h.tick(150);assert.equal(h.refreshes,0);
+  h.visible(false);h.tick(600000);assert.equal(h.refreshes,0);
+  h.visible(true);h.source.snapshot();h.source.emit('ready');h.tick(150);assert.equal(h.refreshes,1);
+  h.focus();h.tick(150);assert.equal(h.refreshes,1);h.unmount();
+});
 test('A longer outage still refreshes, polls, and catches up when streaming recovers',()=>{
   const h=notificationHarness({remountOnRefresh:false});
   h.source.emitError();h.tick(2000);h.source.emitError();h.tick(1999);assert.equal(h.refreshes,0);
@@ -155,7 +172,8 @@ test('Focus, visibility, service-worker push and realtime changes coalesce; back
   const h=notificationHarness({remountOnRefresh:false});
   h.visible(false);h.source.emitError();h.tick(20000);assert.equal(h.refreshes,0);
   h.visible(true);h.focus();h.push();h.source.emit('ready');h.source.emit('changed');h.tick(150);assert.equal(h.refreshes,1);
-  h.visible(false);h.source.emit('changed');h.push();h.tick(150);assert.equal(h.refreshes,2,'actual background alerts still update');
+  h.visible(false);assert.equal(h.source.closed,true);h.source.emit('changed');h.push();h.tick(150);assert.equal(h.refreshes,1,'hidden tabs do not rerender; device push remains independent');
+  h.visible(true);h.source.snapshot({ids:[7],unreadCount:1,unreadMessageCount:1});h.source.emit('ready');h.tick(150);assert.equal(h.refreshes,2,'resume catches missed changes');
   h.unmount();
 });
 

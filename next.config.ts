@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { appSecurityHeaders } from "./src/lib/http-security-headers";
 
 const nextConfig: NextConfig = {
 
@@ -14,6 +15,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["chess.js", "google-auth-library"],
   async headers() {
     return [
+      { source: "/:path*", headers: appSecurityHeaders },
       {
         source: "/manifest.webmanifest",
         headers: [

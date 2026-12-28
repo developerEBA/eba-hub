@@ -1,4 +1,6 @@
--- Rollback-only integration test for the current three monthly awards.
+-- HISTORICAL rollback-only integration fixture for the retired three-award workflow.
+-- Not an acceptance test for current EBA Hub: Teamwork and Most Improved
+-- nomination are retired and the legacy eight-argument RPC is revoked.
 -- Run only against the disposable local Supabase database (port 54322).
 begin;
 

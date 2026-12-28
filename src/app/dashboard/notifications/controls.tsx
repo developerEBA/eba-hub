@@ -5,9 +5,14 @@ import { useRouter } from "next/navigation";
 import { markNotification } from "./actions";
 import { NotificationChime } from "./notification-chime";
 import { acknowledgeNotificationDelivery } from "../connect/notification-delivery";
+import type { NotificationSnapshot } from "./snapshot";
 
-export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,unreadMessageCount=0}:{latestUnreadId?:number;unreadNotifications?:{id:number;conversationId:string|null}[];userId?:string;unreadMessageCount?:number}={}) {
+export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,unreadCount,unreadMessageCount=0}:{latestUnreadId?:number;unreadNotifications?:{id:number;conversationId:string|null}[];userId?:string;unreadCount?:number;unreadMessageCount?:number}={}) {
   const router = useRouter();
+  const expected = useRef<NotificationSnapshot | null>(null);
+  useEffect(()=>{
+    expected.current=unreadCount===undefined?null:{ids:(unreadNotifications??[]).map(item=>item.id),unreadCount,unreadMessageCount};
+  },[unreadNotifications,unreadCount,unreadMessageCount]);
   const received = useRef<{ userId?: string; ids: Set<number> }>({ ids: new Set() });
   useEffect(() => {
     if (!userId) return;
@@ -43,21 +48,33 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
     };
   }, [userId, unreadNotifications]);
   useEffect(() => {
-    const source = new EventSource("/dashboard/connect/events");
+    let source:EventSource|undefined;
     let connected=false;
     let initialHandshake=true;
+    let snapshotReceived=false;
     let stopped=false;
+    let lastFullRefresh=Date.now();
+    const dashboardStale=()=>Date.now()-lastFullRefresh>=300000;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     const refresh = (event?: MessageEvent<string>) => {
-      if (stopped || (event && event.data !== "ready" && event.data !== "changed")) return;
+      if (stopped || document.hidden || (event && event.data !== "ready" && event.data !== "changed")) return;
       // Coalesce notification updates, focus, visibility and push signals without
       // postponing the refresh indefinitely during a burst of notifications.
       if (refreshTimer !== undefined) return;
       refreshTimer = setTimeout(() => {
         refreshTimer = undefined;
-        if(!stopped) router.refresh();
+        if(!stopped&&!document.hidden){lastFullRefresh=Date.now();router.refresh();}
       }, 150);
+    };
+    const onSnapshot=(event:MessageEvent<string>)=>{
+      try {
+        const next=JSON.parse(event.data) as NotificationSnapshot;
+        if(!Array.isArray(next.ids)||!Number.isSafeInteger(next.unreadCount)||!Number.isSafeInteger(next.unreadMessageCount))return;
+        snapshotReceived=true;
+        const current=expected.current;
+        if(!current||next.unreadCount!==current.unreadCount||next.unreadMessageCount!==current.unreadMessageCount||next.ids.join(",")!==current.ids.join(",")){window.dispatchEvent(new Event("eba-notifications-changed"));refresh();}
+      } catch { /* Legacy/error fallback refreshes on ready. */ }
     };
     const onRealtime=(event:MessageEvent<string>)=>{
       if(event.data==="ready"){
@@ -65,9 +82,11 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
         connected=true;
         clearTimeout(reconnectTimer);
         reconnectTimer=undefined;
+        const hasSnapshot=snapshotReceived;snapshotReceived=false;
         if(initialHandshake){initialHandshake=false;return;}
-        if(alreadyConnected)return;
+        if(alreadyConnected||hasSnapshot)return;
       }
+      if(event.data==="changed")window.dispatchEvent(new Event("eba-notifications-changed"));
       refresh(event);
     };
     const onError=()=>{
@@ -86,17 +105,44 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
       stopped=true;
       clearTimeout(refreshTimer);
       clearTimeout(reconnectTimer);
-      source.close();
+      source?.close();
       router.refresh();
     };
-    source.addEventListener("refresh", onRealtime);
-    source.addEventListener("access-revoked",onAccessRevoked);
-    source.addEventListener("error", onError);
-    const poll=(force=false)=>{if(document.hidden||stopped||(!force&&(connected||reconnectTimer!==undefined)))return;refresh()};
+    const connect=()=>{
+      if(stopped||document.hidden||source)return;
+      source=new EventSource("/dashboard/connect/events");
+      source.addEventListener("notification-snapshot",onSnapshot);
+      source.addEventListener("refresh",onRealtime);
+      source.addEventListener("access-revoked",onAccessRevoked);
+      source.addEventListener("error",onError);
+    };
+    const pause=()=>{
+      source?.removeEventListener("notification-snapshot",onSnapshot);
+      source?.removeEventListener("refresh",onRealtime);
+      source?.removeEventListener("access-revoked",onAccessRevoked);
+      source?.removeEventListener("error",onError);
+      source?.close();source=undefined;connected=false;snapshotReceived=false;
+      clearTimeout(refreshTimer);refreshTimer=undefined;
+      clearTimeout(reconnectTimer);reconnectTimer=undefined;
+    };
+    connect();
+    const poll=(force=false)=>{
+      if(document.hidden||stopped)return;
+      // Other dashboard totals may change without a notification. A visible
+      // dashboard gets bounded eventual freshness, no idle hidden traffic.
+      if(dashboardStale()||force||(!connected&&reconnectTimer===undefined))refresh();
+    };
     const timer=setInterval(()=>poll(),20000);
-    const recover=()=>poll(true);
-    const recoverVisible=()=>{if(!document.hidden)poll(true)};
-    const pushMessage=(event:MessageEvent)=>{if(event.data?.type==="eba-push-refresh")refresh();};
+    const recover=()=>{
+      if(document.hidden||stopped)return;
+      if(!source){connect();if(dashboardStale())refresh();return;}
+      if(dashboardStale())refresh();
+    };
+    const recoverVisible=()=>{
+      if(document.hidden){pause();initialHandshake=false;}
+      else recover();
+    };
+    const pushMessage=(event:MessageEvent)=>{if(event.data?.type==="eba-push-refresh"){window.dispatchEvent(new Event("eba-notifications-changed"));refresh();}};
     navigator.serviceWorker?.addEventListener("message",pushMessage);
     window.addEventListener("focus",recover);
     document.addEventListener("visibilitychange",recoverVisible);
@@ -108,10 +154,7 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
       window.removeEventListener("focus",recover);
       document.removeEventListener("visibilitychange",recoverVisible);
       navigator.serviceWorker?.removeEventListener("message",pushMessage);
-      source.removeEventListener("refresh",onRealtime);
-      source.removeEventListener("access-revoked",onAccessRevoked);
-      source.removeEventListener("error",onError);
-      source.close();
+      pause();
     };
   }, [router,userId]);
   useEffect(()=>{

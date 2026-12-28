@@ -75,7 +75,7 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
   const latestUnreadId = Math.max(initialLatestId, ...initialUnreadNotifications.map((item) => item.id), 0);
   const visibleItems = items.filter((item) => matchesNotificationFilter(item, filter));
   return <div className="eba-notifications" ref={root}>
-    {!unreadCountError && <NotificationUpdates userId={userId} latestUnreadId={latestUnreadId} unreadNotifications={initialUnreadNotifications} unreadMessageCount={unreadMessageCount}/>}
+    {!unreadCountError && <NotificationUpdates userId={userId} latestUnreadId={latestUnreadId} unreadCount={initialCount} unreadNotifications={initialUnreadNotifications} unreadMessageCount={unreadMessageCount}/>}
     <button ref={button} type="button" className="eba-notifications__trigger" aria-label={unreadCountError ? "Notifications, count unavailable" : `Notifications, ${count} unread`} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen((value) => !value)}>
       <DashboardIcon path="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9m-8 12a2 2 0 0 0 4 0"/>
       {!unreadCountError && count > 0 && <span aria-hidden="true">{count > 99 ? "99+" : count}</span>}

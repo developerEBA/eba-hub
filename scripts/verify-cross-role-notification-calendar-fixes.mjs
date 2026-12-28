@@ -40,7 +40,7 @@ test("approval retry identity includes file contents and rejects changed payload
  assert.equal(same(saved,request),true);assert.equal(same(saved,{...request,message:"Changed"}),false);assert.equal(same(saved,{...request,attachmentNames:changedNames}),false);
  const employee=read("src/app/dashboard/requests/api/route.ts"),hod=read("src/app/dashboard/approvals/api/route.ts"),form=read("src/app/dashboard/approvals/hod-request-form.tsx");
  for(const source of [employee,hod]){assert.match(source,/sameApprovalSubmission/);assert.match(source,/stage: result\.stage, code: result\.code/);assert.match(source,/approval-request-files/);assert.doesNotMatch(source,/status:\s*"pending"/)}
- assert.match(form,/requestId\.current\?\?=crypto\.randomUUID\(\)/);assert.match(hod,/requester_id:\s*user\.id/);
+ assert.match(form,/requestId\.current\s*\?\?=\s*crypto\.randomUUID\(\)/);assert.match(hod,/requester_id:\s*user\.id/);
 });
 test("declined outgoing challenge is visible briefly, pauses in background, then persists per user and invite",()=>{
  const model=load("src/app/dashboard/games/challenge-model.ts");const pending={invited_by:"host",status:"pending"},declined={...pending,status:"declined"};

@@ -229,6 +229,7 @@ function acceptanceFixture() {
     },
   };
   const route = load("src/app/staff/invitation/api/route.ts", {
+    "../../../../lib/password-safety": { screenNewPassword: async () => "not-found" },
     "../../../../lib/staff-auth": {
       createSessionClient: async (cookie) => {
         assert.equal(cookie, "eba-staff-invitation");

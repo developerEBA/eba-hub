@@ -14,6 +14,7 @@ export function AnnouncementPrompt() {
   const dialog=useRef<HTMLDialogElement>(null); const restore=useRef<HTMLElement|null>(null); const busy=useRef(false);
   const itemRef=useRef<Item|null>(null);
   const viewed=useRef("");
+  const lastCheck=useRef(0);
   const recordView=useCallback((announcement:Item)=>{
     const key=`${announcement.id}:${announcement.revision}`;
     if(viewed.current===key)return;
@@ -22,7 +23,7 @@ export function AnnouncementPrompt() {
   },[]);
   const fetchNext=useCallback(async()=>{
     if(busy.current||document.visibilityState==="hidden")return;
-    busy.current=true;
+    busy.current=true;lastCheck.current=Date.now();
     try {
       const response=await fetch("/dashboard/announcements/api/next",{cache:"no-store",credentials:"same-origin"});
       if(!response.ok)throw new Error("unavailable");
@@ -36,12 +37,14 @@ export function AnnouncementPrompt() {
     finally {busy.current=false;}
   },[recordView]);
   useEffect(()=>{
-    const initial=window.setTimeout(()=>void fetchNext(),0); const interval=window.setInterval(()=>void fetchNext(),15000);
+    const initial=window.setTimeout(()=>void fetchNext(),0); const interval=window.setInterval(()=>void fetchNext(),60000);
     const check=()=>{if(itemRef.current&&!blocked()&&dialog.current&&!dialog.current.open){restore.current=document.activeElement instanceof HTMLElement?document.activeElement:null;dialog.current.showModal();recordView(itemRef.current);}};
-    const retry=()=>void fetchNext(); const free=()=>window.setTimeout(check,250);
-    document.addEventListener("visibilitychange",retry); window.addEventListener("focus",retry); document.addEventListener("focusout",free);
+    const retry=()=>{if(Date.now()-lastCheck.current>=10000)void fetchNext();};
+    let urgentTimer:ReturnType<typeof setTimeout>|undefined;
+    const urgent=()=>{if(document.hidden||urgentTimer!==undefined)return;urgentTimer=setTimeout(()=>{urgentTimer=undefined;void fetchNext();},Math.max(0,15000-(Date.now()-lastCheck.current)));}; const free=()=>window.setTimeout(check,250);
+    document.addEventListener("visibilitychange",retry); window.addEventListener("focus",retry); window.addEventListener("eba-notifications-changed",urgent); document.addEventListener("focusout",free);
     const observer=new MutationObserver(check); observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["open","data-announcement-block"]});
-    check(); return()=>{clearTimeout(initial);clearInterval(interval);document.removeEventListener("visibilitychange",retry);window.removeEventListener("focus",retry);document.removeEventListener("focusout",free);observer.disconnect();};
+    check(); return()=>{clearTimeout(initial);clearInterval(interval);clearTimeout(urgentTimer);document.removeEventListener("visibilitychange",retry);window.removeEventListener("focus",retry);window.removeEventListener("eba-notifications-changed",urgent);document.removeEventListener("focusout",free);observer.disconnect();};
   },[fetchNext,recordView]);
   async function acknowledge(){
     if(!item||saving)return;setSaving(true);setError("");

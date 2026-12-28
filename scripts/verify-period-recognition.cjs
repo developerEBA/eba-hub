@@ -190,14 +190,15 @@ test('forward SQL protects executive nominations and CEO-only publication for we
   assert.match(workflowFixture,/Retired category accepted a nomination/);
 });
 
-test('isolated PostgreSQL integration invokes the actual CEO nomination RPC when a local test database is configured', {
-  skip: !process.env.PERIOD_RECOGNITION_TEST_DATABASE_URL || spawnSync('psql',['--version'],{encoding:'utf8'}).status !== 0,
+test('historical PostgreSQL regression for retired three-award workflow (legacy-only database)', {
+  skip: !process.env.PERIOD_RECOGNITION_LEGACY_TEST_DATABASE_URL || spawnSync('psql',['--version'],{encoding:'utf8'}).status !== 0,
 }, () => {
-  const databaseUrl = new URL(process.env.PERIOD_RECOGNITION_TEST_DATABASE_URL);
+  const databaseUrl = new URL(process.env.PERIOD_RECOGNITION_LEGACY_TEST_DATABASE_URL);
   assert.ok(['localhost','127.0.0.1','::1'].includes(databaseUrl.hostname), 'database test URL must point to loopback only');
   assert.equal(databaseUrl.port,'54322','use the isolated local Supabase database port');
+  // Explicit historical fixture; never point this at the current schema.
   const sqlFile = path.join(root,'supabase/tests/monthly_recognition_workflow.sql');
-  const result = spawnSync('psql',[process.env.PERIOD_RECOGNITION_TEST_DATABASE_URL,'-X','-v','ON_ERROR_STOP=1','-f',sqlFile],{encoding:'utf8',timeout:30000});
+  const result = spawnSync('psql',[process.env.PERIOD_RECOGNITION_LEGACY_TEST_DATABASE_URL,'-X','-v','ON_ERROR_STOP=1','-f',sqlFile],{encoding:'utf8',timeout:30000});
   assert.equal(result.status,0,`PostgreSQL integration failed: ${result.stderr || result.stdout}`);
 });
 
