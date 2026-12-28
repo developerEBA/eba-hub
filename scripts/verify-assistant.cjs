@@ -81,3 +81,27 @@ test("Employee assistant only offers own Projects, own Requests and eligible inv
   const employeeHelp = ui.slice(employeeHelpStart, employeeHelpEnd);
   assert.doesNotMatch(employeeHelp, /monthly recognition|reviews remain private|Only Admin can change staff access/);
 });
+
+test("Assistant dialog owns an opaque contrast-safe palette outside DashboardFrame in dark and System dark mode", () => {
+  const shell = read("src", "app", "dashboard", "dashboard-shell.tsx");
+  const css = read("src", "app", "dashboard", "dashboard.css");
+  assert.ok(shell.indexOf("</DashboardFrame>") < shell.indexOf("<EbaAssistant role="), "assistant is outside the dashboard token scope");
+  const block = css.match(/\[data-theme="dark"\]\s+\.eba-assistant\s*\{([^}]+)\}/s)?.[1];
+  assert.ok(block, "dialog-local dark declaration exists");
+  const tokens = Object.fromEntries([...block.matchAll(/--assistant-([\w-]+):\s*(#[0-9a-f]{6})\s*;/gi)].map(m => [m[1], m[2]]));
+  for(const name of ["panel","raised","hover","header","text","muted","accent","border"]) assert.ok(tokens[name], `missing dialog token: ${name}`);
+  assert.match(block, /background:\s*var\(--assistant-panel,\s*#[0-9a-f]{6}\)/i);
+  assert.match(block, /color:\s*var\(--assistant-text,\s*#[0-9a-f]{6}\)/i);
+  assert.doesNotMatch(block, /var\(--eba-theme-/);
+  function contrast(a,b) {
+    const lum = color => color.slice(1).match(/../g).map(x => parseInt(x,16)/255).map(x => x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((v,x,i)=>v+x*[.2126,.7152,.0722][i],0);
+    const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+  }
+  for (const bg of ["panel","raised","hover","header"]) for (const fg of ["text","muted","accent"]) assert.ok(contrast(tokens[fg],tokens[bg])>=4.5, `${fg} on ${bg}`);
+  assert.ok(contrast(tokens.border,tokens.raised)>=3,"choice borders are distinguishable");
+  assert.match(css,/\[data-theme="dark"\] \.eba-assistant__notice\s*\{\s*background: #[0-9a-f]{6}/i);
+  assert.match(css,/\.eba-assistant\[open\]\s*\{\s*display:flex;\s*flex-direction:column/);
+  assert.match(css,/\.eba-assistant__body\s*\{[^}]*min-height:0[^}]*overflow:auto/);
+  assert.match(css,/\.eba-assistant__header-actions button\[aria-label="Close EBA Assistant"\]\s*\{[^}]*width:44px;\s*height:44px/);
+  assert.match(css,/\.eba-assistant-launcher:has\(\+ \.eba-assistant\[open\]\) \.eba-assistant-launcher__label\s*\{[^}]*visibility:hidden/);
+});

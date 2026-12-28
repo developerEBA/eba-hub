@@ -3250,12 +3250,15 @@ button.eba-connect__person:hover { text-decoration: underline; }
 @keyframes eba-assistant-float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
 @keyframes eba-assistant-wave { 0%,100% { transform:rotate(0); } 35% { transform:rotate(-3deg); } 70% { transform:rotate(2deg); } }
 .eba-assistant { position:fixed; inset:auto 22px 86px auto; margin:0; width:min(390px,calc(100vw - 32px)); max-width:none; max-height:min(620px,calc(100dvh - 120px)); padding:0; border:1px solid #dfe8df; border-radius:20px; background:#fffefa; color:#163e2d; box-shadow:0 20px 70px #063c2d38; font:400 14px/1.55 Arial,sans-serif; overflow:hidden; overscroll-behavior:contain; }
+.eba-assistant[open] { display:flex; flex-direction:column; }
 .eba-assistant::backdrop { background:#063c2d20; }
-.eba-assistant__header { display:flex; justify-content:space-between; align-items:center; padding:19px 21px 15px; background:#063c2d; color:#fff; }
+.eba-assistant__header { display:flex; flex:none; justify-content:space-between; align-items:center; padding:19px 21px 15px; background:#063c2d; color:#fff; }
+.eba-assistant__header > div:first-child { min-width:0; }
 .eba-assistant__header h2 { margin:3px 0 0; font-size:20px; line-height:1.2; letter-spacing:-.025em; }
 .eba-assistant__eyebrow { color:#e8eccc; font-size:9px; letter-spacing:.13em; }
-.eba-assistant__header>button { width:36px; height:36px; border:0; border-radius:50%; background:#ffffff1a; color:#fff; font-size:26px; line-height:1; cursor:pointer; }
-.eba-assistant__body { max-height:calc(min(620px,100dvh - 120px) - 117px); overflow:auto; padding:18px 21px 20px; }
+.eba-assistant__header-actions button[aria-label="Close EBA Assistant"] { display:grid; place-items:center; flex:none; width:36px; height:36px; padding:0; border:1px solid #ffffff45; border-radius:50%; background:#ffffff12; color:#fff; font:400 24px/1 Arial,sans-serif; cursor:pointer; }
+.eba-assistant__header-actions button[aria-label="Close EBA Assistant"]:is(:hover,:active) { background:#ffffff24; }
+.eba-assistant__body { min-height:0; min-width:0; flex:1 1 auto; max-height:calc(min(620px,100dvh - 120px) - 117px); overflow:auto; overflow-wrap:anywhere; padding:18px 21px 20px; }
 .eba-assistant__welcome { margin:1px 0 17px; font-size:19px; font-weight:700; letter-spacing:-.025em; }
 .eba-assistant__choices { display:grid; gap:8px; }
 .eba-assistant__choices button { display:flex; justify-content:space-between; align-items:center; min-height:48px; padding:10px 13px; border:1px solid #e0e8de; border-radius:10px; background:#fff; color:#123d2b; text-align:left; font:600 13px Arial,sans-serif; cursor:pointer; }
@@ -3276,15 +3279,17 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-assistant__help { display:grid; gap:9px; padding-left:19px; }
 .eba-assistant__notice { padding:12px; border:1px solid #eadfa8; border-radius:10px; background:#fff9d9; }
 .eba-assistant__notice p { margin:0 0 9px; }
-.eba-assistant__footer { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:11px 16px; border-top:1px solid #e8ede6; background:#fff; }
+.eba-assistant__footer { display:flex; flex:none; justify-content:space-between; align-items:center; gap:8px; padding:11px 16px; border-top:1px solid #e8ede6; background:#fff; }
 .eba-assistant__footer button { background:transparent; }
-.eba-assistant__footer span { color:#738076; font-size:10px; }
+.eba-assistant__footer span { color:#586a5b; font-size:10px; }
 @media(max-width:650px) {
   .eba-assistant-launcher { right:max(10px,env(safe-area-inset-right)); bottom:calc(10px + env(safe-area-inset-bottom)); width:76px; height:76px; }
   .eba-assistant-launcher__robot { width:64px; height:64px; }
   .eba-assistant { inset:auto 10px calc(74px + env(safe-area-inset-bottom)) 10px; width:auto; max-height:min(72dvh,650px); border-radius:18px; }
   .eba-assistant__body { max-height:calc(min(72dvh,650px) - 117px); padding:15px; }
-  .eba-assistant__header { padding:15px; }
+  .eba-assistant__header { padding:14px 14px 13px; gap:8px; }
+  .eba-assistant__header h2 { font-size:18px; }
+  .eba-assistant__header-actions button[aria-label="Close EBA Assistant"] { width:44px; height:44px; }
   .eba-assistant__footer { padding:9px 12px; }
 }
 @media(prefers-reduced-motion:reduce) {
@@ -4613,8 +4618,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
 [data-theme="dark"] .eba-notification-history,
 [data-theme="dark"] .eba-notification-history__list,
 [data-theme="dark"] .eba-notification-history__empty,
-[data-theme="dark"] .eba-notification-history__error,
-[data-theme="dark"] .eba-assistant {
+[data-theme="dark"] .eba-notification-history__error {
   background: var(--eba-theme-panel) !important;
   border-color: var(--eba-theme-border) !important;
   color: var(--eba-theme-text) !important;
@@ -4636,12 +4640,43 @@ button.eba-connect__person:hover { text-decoration: underline; }
   border-color: var(--eba-theme-border);
   color: var(--eba-theme-text);
 }
-[data-theme="dark"] .eba-assistant :is(p, small, span, h1, h2, h3, a, button) { color: var(--eba-theme-text); }
-[data-theme="dark"] .eba-assistant__header { background: var(--eba-brand-forest); }
-[data-theme="dark"] .eba-assistant__choices button,
-[data-theme="dark"] .eba-assistant__results li,
-[data-theme="dark"] .eba-assistant__pages li,
-[data-theme="dark"] .eba-assistant__footer { background: var(--eba-theme-panel-raised); border-color: var(--eba-theme-border); }
+/* The assistant is a sibling of DashboardFrame, not a descendant of
+   .eba-dashboard. Own the dark palette on the actual native dialog: relying
+   on dashboard-scoped variables leaves a transparent top-layer dialog with
+   black default text. These tokens also apply to resolved System dark mode. */
+[data-theme="dark"] .eba-assistant {
+  --assistant-panel: #17352B;
+  --assistant-raised: #203B32;
+  --assistant-hover: #294B3E;
+  --assistant-header: #061E17;
+  --assistant-text: #F5F7F5;
+  --assistant-muted: #C1D2CA;
+  --assistant-accent: #E9C574;
+  --assistant-border: #6B8C7F;
+  background: var(--assistant-panel, #17352B);
+  border-color: var(--assistant-border, #6B8C7F);
+  color: var(--assistant-text, #F5F7F5);
+  color-scheme: dark;
+  box-shadow: 0 16px 48px rgb(0 0 0 / 45%);
+}
+[data-theme="dark"] .eba-assistant::backdrop { background: rgb(3 18 13 / 42%); }
+[data-theme="dark"] .eba-assistant__header { background: var(--assistant-header); color: var(--assistant-text); border-bottom: 1px solid var(--assistant-border); }
+[data-theme="dark"] .eba-assistant__eyebrow { color: var(--assistant-accent); }
+[data-theme="dark"] .eba-assistant__header-actions button { border-color: var(--assistant-border); color: var(--assistant-text); }
+[data-theme="dark"] .eba-assistant__body :is(p,h3,strong,li) { color: var(--assistant-text); }
+[data-theme="dark"] .eba-assistant :is(.eba-assistant__choices button,.eba-assistant__results li,.eba-assistant__pages li,.eba-assistant__back,.eba-assistant__refresh,.eba-assistant__footer button,.eba-assistant__notice button) {
+  background: var(--assistant-raised); border-color: var(--assistant-border); color: var(--assistant-text);
+}
+[data-theme="dark"] .eba-assistant :is(.eba-assistant__results a,.eba-assistant__pages a) { color: var(--assistant-text); }
+[data-theme="dark"] .eba-assistant :is(.eba-assistant__results span,.eba-assistant__pages span,.eba-assistant__hint,.eba-assistant__help,.eba-assistant__help li,.eba-assistant__footer span) { color: var(--assistant-muted); }
+[data-theme="dark"] .eba-assistant :is(.eba-assistant__choices button span,.eba-assistant__text-link) { color: var(--assistant-accent); }
+[data-theme="dark"] .eba-assistant :is(.eba-assistant__choices button,.eba-assistant__results a,.eba-assistant__pages a,.eba-assistant__back,.eba-assistant__refresh,.eba-assistant__footer button,.eba-assistant__notice button):is(:hover,:active) {
+  background: var(--assistant-hover); border-color: var(--assistant-accent); color: var(--assistant-text);
+}
+[data-theme="dark"] .eba-assistant__notice { background: #4B371C; border-color: #A98447; color: #FDE9AA; }
+[data-theme="dark"] .eba-assistant__notice p { color: #FDE9AA; }
+[data-theme="dark"] .eba-assistant__footer { background: var(--assistant-header); border-color: var(--assistant-border); }
+[data-theme="dark"] .eba-assistant :is(button,a):focus-visible { outline-color: var(--assistant-accent); }
 
 /* Native and custom form surfaces keep readable labels, options and borders. */
 [data-theme="dark"] .eba-dashboard__main :is(input, textarea, select, option, button:not([class*="__primary"]):not([class*="-primary"]), [role="menu"], [role="listbox"]) {
@@ -5543,7 +5578,8 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-assistant-launcher__label::after { right:14px; top:auto; bottom:-4px; transform:rotate(45deg); }
 .eba-assistant-launcher:hover .eba-assistant-launcher__label,
 .eba-assistant-launcher:focus-visible .eba-assistant-launcher__label { transform:translateY(0); }
-.eba-assistant__header-actions { display:flex; align-items:center; gap:.45rem; }
+.eba-assistant-launcher:has(+ .eba-assistant[open]) .eba-assistant-launcher__label { opacity:0; visibility:hidden; }
+.eba-assistant__header-actions { display:flex; flex:none; align-items:center; gap:.45rem; }
 .eba-assistant__header-actions .eba-assistant__reset-position { width:auto; height:2.25rem; padding:0 .7rem; border:1px solid #ffffff55; border-radius:.55rem; background:transparent; color:#fff; font:inherit; font-size:.78rem; cursor:pointer; }
 .eba-assistant__header-actions .eba-assistant__reset-position:hover { background:#ffffff18; }
 @media (max-width:48rem) {
