@@ -476,26 +476,21 @@ body {
   }
 }
 
-/* Shared web install offer: inline, dismissible and never over the sign-in or dashboard controls. */
-.eba-web-install .eba-install { position:relative; display:grid; grid-template-columns:42px minmax(0,1fr); align-items:center; gap:9px; box-sizing:border-box; width:100%; min-width:0; padding:13px; border:1px solid var(--eba-theme-border,#d7e1d8); border-radius:16px; background:var(--eba-theme-panel,#fffefa); box-shadow:0 4px 16px rgb(14 46 32 / 8%); color:var(--eba-theme-text,#173f30); }
-.eba-web-install .eba-install > img { width:38px; height:38px; border-radius:10px; }
-.eba-web-install .eba-install__close { position:absolute; top:4px; right:7px; width:25px; height:25px; padding:0; border:0; border-radius:50%; background:transparent; color:#52645a; font-size:20px; line-height:1; cursor:pointer; }
-.eba-web-install .eba-install__copy { min-width:0; padding-right:17px; }
-.eba-web-install .eba-install__copy h2 { margin:0; font-size:.9rem; line-height:1.25; }
-.eba-web-install .eba-install__copy p { margin:3px 0 0; color:var(--eba-theme-secondary,#5f6f64); font-size:.72rem; line-height:1.4; }
-.eba-web-install .eba-install__copy .eba-install__instructions { margin-top:.5rem; padding:.55rem .65rem; border-inline-start:3px solid var(--eba-theme-accent,#c49b3c); border-radius:.35rem; background:var(--eba-theme-panel-raised,#f5f7f5); color:var(--eba-theme-text,#173f30); }
-.eba-web-install .eba-install__actions { grid-column:1 / -1; display:flex; gap:7px; }
-.eba-web-install .eba-install__actions button,.eba-web-install .eba-install__actions a { flex:1; display:grid; place-items:center; min-height:38px; padding:6px 10px; border:1px solid var(--eba-theme-primary,#173f30); border-radius:9px; background:var(--eba-theme-primary,#173f30); color:#fff; font:inherit; font-size:.76rem; font-weight:700; text-decoration:none; cursor:pointer; }
-.eba-web-install .eba-install__actions .eba-install__later { background:transparent; color:var(--eba-theme-text,#173f30); }
-.eba-web-install .eba-install button:focus-visible { outline:3px solid #c49b3c; outline-offset:2px; }
-.eba-web-install .eba-install__notice { box-sizing:border-box; width:100%; margin:0; padding:.7rem .9rem; border:1px solid var(--eba-theme-border); border-radius:.7rem; background:var(--eba-theme-panel); color:var(--eba-theme-text); font-size:.8rem; }
+/* An unobtrusive web-only install notice. The welcome hero remains centered. */
 .eba-install__compact { display:flex; justify-content:center; min-width:0; }
 .eba-install__compact button { min-height:44px; padding:.35rem .8rem; border:1px solid var(--eba-theme-border,#a2b5a8); border-radius:.55rem; background:var(--eba-theme-panel,#fffefa); color:var(--eba-theme-text,#173f30); font:inherit; font-size:.78rem; font-weight:700; cursor:pointer; }
 .eba-install__compact button:focus-visible { outline:3px solid var(--eba-theme-accent,#c49b3c); outline-offset:2px; }
-.eba-web-install { width:min(100%,22rem); margin:1rem auto 0; min-width:0; text-align:start; --eba-theme-panel:#203b32; --eba-theme-panel-raised:#173027; --eba-theme-text:#f5f7f5; --eba-theme-secondary:#c1d2ca; --eba-theme-border:#587165; --eba-theme-primary:#146c43; --eba-theme-accent:#e9c574; }
+.eba-web-install { width:min(100%,21rem); margin:.85rem auto 0; min-width:0; text-align:start; }
 .eba-web-install:empty { display:none; }
-.eba-web-install .eba-install__copy p { margin:3px 0 0; color:var(--eba-theme-secondary); }
-.eba-web-install .eba-install__copy .eba-install__instructions { color:var(--eba-theme-text); }
-.eba-web-install .eba-install__close { color:var(--eba-theme-secondary); }
-.eba-web-install .eba-install__actions button { min-height:44px; }
-@media (max-width:30rem) { .eba-web-install { margin-top:.75rem; } }
+.eba-home > .eba-web-install { grid-row:1; justify-self:center; align-self:start; margin:.1rem 0 .75rem; }
+.eba-web-install__banner { box-sizing:border-box; display:grid; grid-template-columns:34px minmax(0,1fr) auto 36px; align-items:center; gap:.5rem; padding:.45rem .4rem .45rem .65rem; width:100%; border:1px solid rgb(232 193 124 / 33%); border-radius:.8rem; background:rgb(12 34 26 / 90%); box-shadow:0 .4rem 1.6rem rgb(0 0 0 / 20%); color:#fff5e4; }
+.eba-web-install__banner > img { width:34px; height:34px; border-radius:.5rem; }
+.eba-web-install__text { min-width:0; }
+.eba-web-install__text h2 { margin:0; font-size:.82rem; font-weight:700; line-height:1.25; color:#fff5e4; }
+.eba-web-install__text p { margin:.15rem 0 0; font-size:.68rem; color:#d3dcd4; line-height:1.35; }
+.eba-web-install__action { box-sizing:border-box; min-height:44px; padding:.35rem .65rem; border:0; border-radius:.45rem; background:#e8c17c; color:#17231b; font:inherit; font-size:.75rem; font-weight:700; cursor:pointer; }
+.eba-web-install__dismiss { display:grid; place-items:center; width:36px; min-height:44px; padding:0; border:0; border-radius:.45rem; background:transparent; color:#e5dfd2; font:inherit; font-size:1.25rem; cursor:pointer; }
+.eba-web-install__instructions { grid-column:1/-1; margin:.2rem 0 0; padding:.45rem .55rem; border-inline-start:2px solid #e8c17c; color:#fff5e4; font-size:.75rem; line-height:1.45; background:rgb(255 255 255 / 5%); overflow-wrap:anywhere; }
+.eba-web-install .eba-install__notice { margin:0; padding:.55rem .75rem; border:1px solid rgb(232 193 124 / 33%); border-radius:.7rem; background:#143126; color:#fff5e4; font-size:.75rem; line-height:1.4; }
+.eba-web-install .eba-install__compact button { border:1px solid rgb(232 193 124 / 45%); border-radius:2rem; background:rgb(12 34 26 / 85%); color:#e8c17c; padding:.35rem .9rem; }
+@media (max-width:24rem) { .eba-web-install__banner { grid-template-columns:30px minmax(0,1fr) auto 32px; gap:.35rem; padding:.35rem .3rem .35rem .5rem; } .eba-web-install__banner > img { width:30px;height:30px; } .eba-web-install__action { padding:.35rem .45rem; } .eba-web-install__dismiss { width:32px; } }

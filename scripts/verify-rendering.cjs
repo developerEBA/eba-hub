@@ -171,7 +171,14 @@ test('Web entry pages offer install before authentication without covering contr
   const login=fs.readFileSync(path.join(root,'src/app/sign-in/page.tsx'),'utf8');
   for(const page of [home,login])assert.match(page,/<div className="eba-web-install"><PwaInstallExperience userId="public" \/><\/div>/);
   assert.match(login,/<StaffSignInForm \/>[\s\S]*?<PwaInstallExperience/);
+  assert.match(home,/<main className="eba-home eba-office">\s*<div className="eba-web-install">[\s\S]*?<div className="eba-home__content">/);
+  const install=fs.readFileSync(path.join(root,'src/app/dashboard/pwa-install.tsx'),'utf8');
+  assert.match(install,/if \(userId === "public"\) return <aside className="eba-web-install__banner"/);
+  assert.match(install,/className="eba-web-install__action" aria-label="Install EBA Hub"/);
+  assert.match(install,/className="eba-web-install__dismiss" aria-label="Maybe later"/);
   const globals=fs.readFileSync(path.join(root,'src/app/globals.css'),'utf8');
   assert.match(globals,/\.eba-web-install:empty\s*\{\s*display:none/);
+  assert.match(globals,/\.eba-home > \.eba-web-install\s*\{\s*grid-row:1;[^}]*align-self:start/);
+  assert.match(globals,/\.eba-web-install__action\s*\{[^}]*min-height:44px/);
   assert.doesNotMatch(globals.match(/\.eba-web-install \s*\{([^}]+)\}/)?.[1]??'',/position\s*:\s*(?:fixed|absolute)/);
 });

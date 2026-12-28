@@ -129,6 +129,13 @@ export function PwaInstallExperience({ userId, settings = false, offer = true }:
   if (!visible) return notice ? <p className="eba-install__notice" role="status">{notice}</p> : <div className="eba-install__compact">
     <button type="button" onClick={() => { setVisible(true); void install(); }}>Install EBA Hub</button>
   </div>;
+  if (userId === "public") return <aside className="eba-web-install__banner" aria-labelledby="eba-web-install-title">
+    <Image src="/eba-hub-icon-192-20261219.png" width={34} height={34} alt="" />
+    <div className="eba-web-install__text"><h2 id="eba-web-install-title">EBA Hub</h2><p>Quick access on your device.</p></div>
+    <button type="button" className="eba-web-install__action" aria-label="Install EBA Hub" onClick={() => void install()}>Install</button>
+    <button type="button" className="eba-web-install__dismiss" aria-label="Maybe later" title="Maybe later" onClick={maybeLater}>×</button>
+    {showInstructions && <p className="eba-web-install__instructions" role="status">{platformInstructions()}</p>}
+  </aside>;
   return <aside className="eba-install" aria-labelledby="eba-install-title" aria-describedby="eba-install-description">
     <button className="eba-install__close" type="button" aria-label="Maybe later" onClick={maybeLater}>×</button>
     <Image src="/eba-hub-icon-192-20261219.png" width={42} height={42} alt="" />

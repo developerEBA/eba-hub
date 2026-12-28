@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <main className="eba-home eba-office">
+      <div className="eba-web-install"><PwaInstallExperience userId="public" /></div>
       <div className="eba-home__content">
         <EbaWordmark animated />
         <p className="eba-home__brand"><EbaAnimatedText text="ENI BRAND ARCHITECT" /></p>
@@ -24,7 +25,6 @@ export default function Home() {
             </svg>
           </Link>
         </nav>
-        <div className="eba-web-install"><PwaInstallExperience userId="public" /></div>
       </div>
 
       <footer className="eba-home__footer">
