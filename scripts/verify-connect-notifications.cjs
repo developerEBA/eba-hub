@@ -68,7 +68,11 @@ test("Currently viewed chat is marked read and does not create an unread alert o
   assert.match(migration, /last_active_at > statement_timestamp\(\) - interval '45 seconds'[\s\S]*?connect_user_can_read\(v\.user_id, new\.conversation_id\)/);
   assert.match(actions, /client\.rpc\("connect_set_active_chat"/);
   assert.match(chat, /new EventSource/);
-  assert.match(chime, /sessionStorage\.setItem\(scopedKey, String\(latestUnreadId\)\)/);
+  // Sound deduplication now shares a per-account high-water mark across tabs.
+  assert.match(chime, /eba-notification-last-sound:/);
+  assert.match(chime, /if\(latestUnreadId<=shared\)return;/);
+  assert.match(chime, /localStorage\.setItem\(key,String\(latestUnreadId\)\)/);
+  assert.match(chime, /locks\.request\("eba-hub-notification-sound",playOnce\)/);
   assert.equal(isActivelyViewingNotifiedConversation("room-a", "room-a", true, true), true);
   assert.equal(isActivelyViewingNotifiedConversation("room-a", "room-b", true, true), false);
   assert.equal(isActivelyViewingNotifiedConversation("room-a", "room-a", false, true), false);

@@ -11,34 +11,64 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
     const source = new EventSource("/dashboard/connect/events");
     let connected=false;
     let initialHandshake=true;
+    let stopped=false;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+    let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     const refresh = (event?: MessageEvent<string>) => {
-      if (event && event.data !== "ready" && event.data !== "changed") return;
-      clearTimeout(refreshTimer);
-      refreshTimer = setTimeout(() => router.refresh(), 150);
+      if (stopped || (event && event.data !== "ready" && event.data !== "changed")) return;
+      // Coalesce notification updates, focus, visibility and push signals without
+      // postponing the refresh indefinitely during a burst of notifications.
+      if (refreshTimer !== undefined) return;
+      refreshTimer = setTimeout(() => {
+        refreshTimer = undefined;
+        if(!stopped) router.refresh();
+      }, 150);
     };
     const onRealtime=(event:MessageEvent<string>)=>{
       if(event.data==="ready"){
+        const alreadyConnected=connected;
         connected=true;
+        clearTimeout(reconnectTimer);
+        reconnectTimer=undefined;
         if(initialHandshake){initialHandshake=false;return;}
+        if(alreadyConnected)return;
       }
       refresh(event);
     };
-    const onError=()=>{connected=false;refresh()};
-    const onAccessRevoked=()=>{source.close();router.refresh()};
+    const onError=()=>{
+      if(stopped||(!connected&&!initialHandshake))return;
+      connected=false;
+      initialHandshake=false;
+      // The server intentionally closes streams after 50s and the client
+      // reconnects after 2s. Let the ready event catch up once instead of
+      // refreshing the whole dashboard on both error and ready.
+      reconnectTimer=setTimeout(()=>{
+        reconnectTimer=undefined;
+        if(!connected&&!document.hidden)refresh();
+      },4000);
+    };
+    const onAccessRevoked=()=>{
+      stopped=true;
+      clearTimeout(refreshTimer);
+      clearTimeout(reconnectTimer);
+      source.close();
+      router.refresh();
+    };
     source.addEventListener("refresh", onRealtime);
     source.addEventListener("access-revoked",onAccessRevoked);
     source.addEventListener("error", onError);
-    const poll=(force=false)=>{if(document.hidden||(!force&&connected))return;router.refresh()};
+    const poll=(force=false)=>{if(document.hidden||stopped||(!force&&(connected||reconnectTimer!==undefined)))return;refresh()};
     const timer=setInterval(()=>poll(),20000);
     const recover=()=>poll(true);
     const recoverVisible=()=>{if(!document.hidden)poll(true)};
-    const pushMessage=()=>{router.refresh();};
+    const pushMessage=()=>{refresh();};
     navigator.serviceWorker?.addEventListener("message",pushMessage);
     window.addEventListener("focus",recover);
     document.addEventListener("visibilitychange",recoverVisible);
     return () => {
+      stopped=true;
       clearTimeout(refreshTimer);
+      clearTimeout(reconnectTimer);
       clearInterval(timer);
       window.removeEventListener("focus",recover);
       document.removeEventListener("visibilitychange",recoverVisible);
