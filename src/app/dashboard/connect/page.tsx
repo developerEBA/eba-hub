@@ -3,6 +3,7 @@ import DashboardLoading from "../loading";
 import Link from "next/link";
 import { requireOverviewAccess } from "../access";
 import { DashboardShell } from "../dashboard-shell";
+import { DashboardIcon } from "../navigation";
 import { Members } from "./chat-controls";
 import { MediaComposer } from "./media-composer";
 import { ChatEditing } from "./chat-editing";
@@ -203,9 +204,10 @@ async function ProtectedConnect({
                       <Link
                         className="eba-connect__header-back"
                         aria-label="Back to Messages"
+                        title="Back to Messages"
                         href={route}
                       >
-                        ←
+                        <DashboardIcon path="M19 12H5m6-6-6 6 6 6" />
                       </Link>
 
                       <div className="eba-connect__header-info">
