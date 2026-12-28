@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { clearNotificationBadge } from "../notifications/badge";
 import { WorkNotificationSoundPreference } from "../notifications/notification-chime";
 
@@ -8,12 +9,25 @@ type State={permission:NotificationPermission|"unsupported";setup:SetupState;bus
 const accountKey="eba-web-push-account";
 let reconciliationQueue: Promise<unknown> = Promise.resolve();
 let lastRegistration:{userId:string;endpoint:string;at:number}|null=null;
+let lastWorkerCheck=0;
+const dismissedThisDocument=new Set<string>();
 
 function installedMode(){
   return window.matchMedia("(display-mode: standalone)").matches||
     (navigator as Navigator&{standalone?:boolean}).standalone===true;
 }
 function dismissalKey(userId:string){return `eba-push-onboarding-dismissed:${userId}${installedMode()?":installed":""}`;}
+function wasDismissed(userId:string){
+  const key=dismissalKey(userId);
+  if(dismissedThisDocument.has(key))return true;
+  try{if(localStorage.getItem(key)==="true")return true;}catch{}
+  try{return sessionStorage.getItem(key)==="true";}catch{return false;}
+}
+function rememberDismissal(userId:string){
+  const key=dismissalKey(userId);dismissedThisDocument.add(key);
+  try{localStorage.setItem(key,"true");}catch{}
+  try{sessionStorage.setItem(key,"true");}catch{}
+}
 function appleMobile(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1;}
 function supported(){return (!appleMobile()||installedMode())&&"serviceWorker" in navigator&&"PushManager" in window&&typeof Notification!=="undefined";}
 function owner(){try{return localStorage.getItem(accountKey)??"";}catch{return "";}}
@@ -23,7 +37,12 @@ function serialize<T>(action:()=>Promise<T>):Promise<T>{
   return run;
 }
 async function activeRegistration(){
+  // Reuse an active worker during route/focus bursts. Check for a new worker
+  // on the next five-minute reconciliation (and browser lifecycle updates).
+  const current=await navigator.serviceWorker.getRegistration("/").catch(()=>undefined);
+  if(current?.active&&Date.now()-lastWorkerCheck<300000)return current;
   const registration=await navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"});
+  lastWorkerCheck=Date.now();
   if(registration.active)return registration;
   // register() can resolve before the first service worker has activated.
   // PushManager.subscribe() requires an active worker (especially on mobile).
@@ -62,7 +81,7 @@ function reconcileDeviceSubscription(userId:string,publicKey:string,force=false)
     // Never skip registration for a changed device endpoint or account. Avoid
     // repeated writes on routine dashboard refreshes, but repair on reopen.
     if(!force&&previous===userId&&lastRegistration?.userId===userId&&lastRegistration.endpoint===subscription.endpoint&&Date.now()-lastRegistration.at<300000)return;
-    const response=await fetch("/api/web-push/subscriptions",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(subscription),credentials:"same-origin"});
+    const response=await fetch("/api/web-push/subscriptions",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...subscription.toJSON(),expectedUserId:userId}),credentials:"same-origin"});
     if(response?.ok){
       try{localStorage.setItem(accountKey,userId);}catch{}
       lastRegistration={userId,endpoint:subscription.endpoint,at:Date.now()};return;
@@ -168,27 +187,38 @@ export function PushAccountGuard({userId}:{userId:string}){
   return null;
 }
 
+type EnrollmentMode="enable"|"repair"|"blocked"|"install"|"unsupported";
 export function AutomaticNotificationSetup({userId,publicKey,setupAvailable,offer=true}:{userId:string;publicKey:string;setupAvailable:boolean;offer?:boolean}){
-  const [showPrompt,setShowPrompt]=useState(false);
-  const [blocked,setBlocked]=useState(false);
-  const [failed,setFailed]=useState(false);
+  const router=useRouter();
+  const [mode,setMode]=useState<EnrollmentMode|null>(null);
   const [busy,setBusy]=useState(false);
   useEffect(()=>{
-    let cancelled=false;
-    if(!supported())return;
+    let cancelled=false,checking=false;
+    const show=(next:EnrollmentMode|null)=>{if(!cancelled)setMode(next&&!wasDismissed(userId)?next:null);};
     const reconcile=async()=>{
+      if(cancelled||checking||document.hidden)return;
+      checking=true;
       try{
-        if(!setupAvailable||cancelled){await activeRegistration();return;}
-        if(Notification.permission==="denied"){setBlocked(true);setShowPrompt(false);return;}
-        setBlocked(false);
-        if(Notification.permission!=="granted"){
-          await activeRegistration();
-          let dismissed=false;try{dismissed=localStorage.getItem(dismissalKey(userId))==="true";}catch{}
-          if(!cancelled){setFailed(false);setShowPrompt(!dismissed);}return;
+        if(!setupAvailable){if(supported())await activeRegistration();show(null);return;}
+        if(!supported()){
+          // Ordinary iPhone Safari tabs cannot request Web Push; provide the
+          // one-time inline route to Settings, never trigger a permission prompt.
+          show(appleMobile()?(installedMode()?"unsupported":"install"):null);
+          return;
         }
+        if(Notification.permission==="denied"){show("blocked");return;}
+        if(Notification.permission!=="granted"){
+          // Registration first means the subsequent user-initiated enable
+          // action starts from an active service worker where possible.
+          await activeRegistration();
+          show("enable");return;
+        }
+        // Still repair an already granted device after a previous dismissal.
+        // Dismissing an invitation never disables existing subscriptions.
         await reconcileDeviceSubscription(userId,publicKey);
-        if(!cancelled){setFailed(false);setShowPrompt(false);}
-      }catch{if(!cancelled&&setupAvailable){setFailed(Notification.permission==="granted");setShowPrompt(Notification.permission!=="denied");}}
+        show(null);
+      }catch{show(typeof Notification!=="undefined"&&Notification.permission==="granted"?"repair":"enable");}
+      finally{checking=false;}
     };
     const recover=()=>{if(!document.hidden)void reconcile();};
     void reconcile();
@@ -201,15 +231,21 @@ export function AutomaticNotificationSetup({userId,publicKey,setupAvailable,offe
     setBusy(true);
     try{
       const permission=Notification.permission==="granted"?"granted":await Notification.requestPermission();
-      if(permission==="granted"){await reconcileDeviceSubscription(userId,publicKey,true);setFailed(false);setShowPrompt(false);}
-      else if(permission==="denied"){setBlocked(true);setShowPrompt(false);}
-      else{try{localStorage.setItem(dismissalKey(userId),"true");}catch{};setShowPrompt(false);}
-    }catch{setFailed(true);setShowPrompt(true);}
+      if(permission==="granted"){await reconcileDeviceSubscription(userId,publicKey,true);setMode(null);}
+      else if(permission==="denied"){setMode("blocked");}
+      else{rememberDismissal(userId);setMode(null);}
+    }catch{setMode("repair");}
     finally{setBusy(false);}
   }
-  // Reconcile subscriptions on reopen/focus, but keep prompts away from work controls.
-  if(!offer)return null;
-  if(blocked)return <aside className="eba-push-onboarding" role="status"><strong>Notifications are blocked</strong><span>Allow notifications for EBA Hub in your browser or device settings, then reopen the app.</span><div className="eba-push-onboarding__actions"><button type="button" onClick={()=>setBlocked(false)} aria-label="Dismiss notification setup">Dismiss</button></div></aside>;
-  if(!showPrompt)return null;
-  return <aside className="eba-push-onboarding" aria-label="Enable EBA Hub notifications"><strong>{failed?"Finish setting up device alerts":"Stay up to date"}</strong><span>{failed?"Notification permission was granted, but this device could not be registered.":"Enable notifications for messages, approvals, tasks, meeting reminders and Good Vibes quotes on this device."}</span><div className="eba-push-onboarding__actions"><button type="button" disabled={busy} onClick={()=>void enable()}>{busy?"Enabling…":failed?"Repair":"Enable"}</button><button type="button" onClick={()=>{setShowPrompt(false);try{localStorage.setItem(dismissalKey(userId),"true");}catch{}}}>Later</button></div></aside>;
+  function dismiss(){rememberDismissal(userId);setMode(null);}
+  // One existing inline Overview card only; Settings is the permanent manual
+  // recovery path. A user's "Later" remains respected on focus and navigation.
+  if(!offer||!mode)return null;
+  const direct=mode==="enable"||mode==="repair";
+  const title=mode==="repair"?"Finish setting up device alerts":mode==="blocked"?"Notifications are blocked":mode==="install"?"Get alerts on your iPhone or iPad":mode==="unsupported"?"Device alerts need setup":"Stay up to date";
+  const message=mode==="repair"?"Notification permission was granted, but this device could not be registered.":mode==="blocked"?"Allow EBA Hub notifications in device settings, then reopen the app.":mode==="install"?"Add EBA Hub to your Home Screen as a web app, open its icon and enable alerts.":mode==="unsupported"?"Web Push requires iOS/iPadOS 16.4 or later. Check your device settings.":"Enable notifications for messages, approvals, tasks, meetings and Good Vibes quotes on this device.";
+  return <aside className="eba-push-onboarding" aria-label="Enable EBA Hub notifications"><strong>{title}</strong><span>{message}</span><div className="eba-push-onboarding__actions">
+    {direct?<button type="button" disabled={busy} onClick={()=>void enable()}>{busy?"Enabling…":mode==="repair"?"Repair":"Enable"}</button>:<button type="button" onClick={()=>router.push("/dashboard/settings?section=notifications#browser-alerts-title")}>Notification settings</button>}
+    <button type="button" disabled={busy} onClick={dismiss}>Later</button>
+  </div></aside>;
 }

@@ -1,0 +1,29 @@
+# Free-plan security rollout
+
+Review date: 29 December 2026 (Africa/Lagos). The company project stays on its existing Free plan. Native paid backups, provider-wide leaked-password checks and paid organization-level MFA enforcement are deliberately deferred until the owner makes a separate 2027 decision. Do not upgrade billing, rerun historical migrations, or export staff records to a personal account.
+
+## Account protection and TOTP pilot
+
+Supabase [TOTP authenticator MFA](https://supabase.com/docs/guides/auth/auth-mfa/totp) is available at no charge. The hosted aggregate inventory found zero active staff with a verified factor; no staff account was changed. This differs from personal Supabase dashboard-account MFA (which an owner sets up directly) and paid organization-wide enforcement.
+
+**Do not simply add an enrollment button.** An authenticator must actually be required when a participating account accesses the app. Current server routes and database functions have role/ownership checks but no assurance-level gate; adding a prompt alone would leave a password-only session able to use authorized Data API routes. The existing password-change reauthentication also creates a fresh password-only session, so it needs a deliberate MFA-aware flow before rollout.
+
+Pilot acceptance, before revealing enrollment in production:
+
+1. Arrange a synthetic, authorized company test account and an accountable recovery owner; do not use live staff credentials or an unrelated Supabase project. Agree that verified-factor enrollment signs out other sessions. Establish a second authenticator factor on a separate device before relying on MFA: Supabase Auth does not supply end-user recovery codes. Do not send authenticator QR codes, secrets or six-digit codes in chat or store them in logs.
+2. Offer a compact opt-in Settings > Security enrollment action. Perform password reauthentication without replacing an already verified session, render the trusted provider QR only for the current actor, validate the six-digit code through the provider, remove abandoned unverified factors, keep errors generic and return private/no-store responses. Never mark MFA enabled before a verified factor exists.
+3. On subsequent password, invitation, magic-link or resumed-session login, verify identity and assurance level; route enrolled accounts with AAL1 to an accessible authenticator challenge. Allow unenrolled accounts to sign in as before. Verify the cookie update and AAL2 before opening dashboard routes; prevent direct navigation/API access while a challenge is pending. Keep sign-out available and avoid redirect loops.
+4. Enforce the opt-in condition server-side on every actor helper, including staff-admin/service-role-backed actions, calendar, Connect, notifications, profile and games. In the database, use a restrictive RLS guard for enrolled users on authorized application and Storage access and guard every public SECURITY DEFINER RPC (or prove it reaches the shared actor guard). Review GraphQL and Realtime separately: a PostgREST pre-request hook alone does not apply to them. Preserve service-role scheduled workers and all existing role/ownership predicates; do not trust user-editable metadata or add blanket permission grants. Confirm no new cross-role access and no AAL1 bypass.
+5. Test current/next assurance level, no-factor login, incorrect/expired code, correct code, replay/redirect safety, two devices, revoked/deactivated account, password change, invitation, reset/recovery, sign-out, storage and receipt subscriptions, approvals and scheduled worker paths. Test both enrolled and unenrolled roles with synthetic records. Confirm the user's own device before optional staff rollout. Have a reviewed, narrow rollback procedure that does not disable MFA for unrelated accounts. Do not automatically unenroll a factor or reset password if someone loses their device.
+
+The [Supabase MFA guide](https://supabase.com/docs/guides/auth/auth-mfa) explains assurance-level enforcement and [API security guide](https://supabase.com/docs/guides/api/securing-your-api) explains product boundaries. This is a readiness runbook, not a deployed MFA implementation or claim of end-to-end protection.
+
+## Recovery schedulers and request costs
+
+The 24-hour audit found about 8,614 ten-second work-push recovery executions (mean 8 ms), 2,876 thirty-second task-reminder recoveries (mean 5 ms), and 1,440 one-minute Good Vibes recovery executions (mean 41 ms), with zero failures. Combined execution time is approximately 143 seconds per day. The schedules are conditional safety nets: normal work events wake the worker promptly, recovery checks due work before waking Vercel, and deadline/quote schedules depend on due times. Do not weaken recovery just to reduce the number in Cron history. Compare matched post-release usage and observed notification latency; retain the recovery budget unless evidence supports a change.
+
+## Device enrollment and live acceptance
+
+Browser push requires the person to allow notifications on their device. On iPhone use Safari, Add to Home Screen, then open the installed web app (iOS 16.4+); in Settings > Notifications enable device alerts. For Android and desktop, allow notifications in the device/browser and verify OS sound/Focus controls. Use the compact enrollment control and the existing test-device-alert action. A provider-accepted push or registered endpoint does not prove vibration, sound or display.
+
+Check one authorized synthetic work event and one scheduled Good Vibes delivery on each device, app closed and locked. Confirm badge and message status/read receipts after opening; verify quote mute does not mute work messages. Repeat for all roles using authorized test accounts. Do not send unsolicited tests to staff or claim phone delivery from job status.

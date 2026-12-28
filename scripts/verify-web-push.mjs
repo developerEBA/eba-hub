@@ -347,7 +347,9 @@ test("VAPID payload encryption and request headers execute with a mocked push tr
   process.env.WEB_PUSH_VAPID_SUBJECT="mailto:push@example.test";
   globalThis.fetch=async(_url,options)=>{captured=options;return {status:201};};
   try{
-    const sandbox={module:senderModule,exports:senderModule.exports,require:(name)=>name==="server-only"?{}:require(name),Buffer,URL,AbortSignal,process,fetch:globalThis.fetch,console};
+    const endpointSource=await readFile(path.join(root,"src/lib/web-push/endpoint.ts"),"utf8");
+    const endpoints={exports:{}};vm.runInNewContext(ts.transpileModule(endpointSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,{module:endpoints,exports:endpoints.exports,require,Buffer,URL,TextDecoder});
+    const sandbox={module:senderModule,exports:senderModule.exports,require:(name)=>name==="server-only"?{}:name==="./endpoint"?endpoints.exports:require(name),Buffer,URL,AbortSignal,process,fetch:globalThis.fetch,console};
     vm.runInNewContext(js,sandbox);
     const status=await senderModule.exports.sendWebPush({outbox_id:42,endpoint:"https://fcm.googleapis.com/fcm/send/mock",p256dh:client.getPublicKey().toString("base64url"),auth_key:Buffer.alloc(16,7).toString("base64url"),kind:"message",title:"EBA Hub",body:"You have a new message",target_path:"/dashboard/connect",unread_messages:4});
     assert.equal(status,201);
@@ -383,6 +385,8 @@ test("installed-device reconciliation waits for worker activation, repairs regis
   assert.equal(phone.storage.get("eba-web-push-account"),"account-a");
   assert.equal(desktop.storage.get("eba-web-push-account"),"account-a");
   assert.notEqual(phone.calls[1][2].endpoint,desktop.calls[1][2].endpoint);
+  assert.equal(phone.calls[1][2].expectedUserId,"account-a");
+  assert.equal(desktop.calls[1][2].expectedUserId,"account-a");
   await phone.api.reconcileDeviceSubscription("account-a",key);
   assert.equal(phone.calls.length,2,"routine route refresh does not write duplicate registration");
   phone.fail(true);
@@ -394,6 +398,7 @@ test("installed-device reconciliation waits for worker activation, repairs regis
   const oldCleanup=phone.calls.find(item=>Array.isArray(item)&&item[0]==="DELETE");
   assert.equal(oldCleanup[2].ownerId,"account-a");assert.ok(phone.calls.includes("unsubscribe"));
   assert.equal(phone.storage.get("eba-web-push-account"),"account-b");
+  assert.equal(phone.calls.filter(item=>Array.isArray(item)&&item[0]==="POST").at(-1)[2].expectedUserId,"account-b");
   assert.equal(desktop.storage.get("eba-web-push-account"),"account-a","account changes on this device do not remove the separately registered desktop");
   await phone.api.clearCurrentSubscription();assert.equal(phone.storage.has("eba-web-push-account"),false);
   const denied=makeDevice({allow:false});await assert.rejects(denied.api.reconcileDeviceSubscription("account-a",key),/permission/);assert.equal(denied.calls.length,0);

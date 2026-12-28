@@ -71,7 +71,7 @@ test('Setup and daily greeting cards stay in the Overview flow instead of coveri
   assert.match(shell,/\{offerSetup&&<MessageOfTheDayEntry userId=\{userId\}\/>\}/);
   assert.match(shell,/<DashboardFrame[\s\S]*?\{offerSetup&&onboarding\}[\s\S]*?\{children\}[\s\S]*?\{!offerSetup&&onboarding\}[\s\S]*?<\/DashboardFrame>/);
   assert.match(install,/if \(installed\) return null/);
-  assert.match(notifications,/await reconcileDeviceSubscription\(userId,publicKey\);[\s\S]*?if\(!offer\)return null/);
+  assert.match(notifications,/await reconcileDeviceSubscription\(userId,publicKey\);[\s\S]*?if\(!offer\|\|!mode\)return null/);
   assert.match(css,/\.eba-dashboard__onboarding:empty\s*\{\s*display:none/);
   for(const selector of ['.eba-web-install__banner','.eba-install__compact','.eba-good-vibes','.eba-push-onboarding']){
     const rule=css.match(new RegExp('\\'+selector+'\\s*\\{([^}]+)\\}'))?.[1];

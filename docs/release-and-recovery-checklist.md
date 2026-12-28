@@ -16,7 +16,7 @@
 
 ## Account security
 - Existing sign-ins are unchanged. Only setting or changing a password through EBA Hub calls the Pwned Passwords range API with an anonymous five-hex-character hash prefix and padded responses. No user identifiers, raw password or full hash are sent or stored; if unavailable the app asks users to retry before consuming an invitation. This is an app-level check, not a replacement for provider-level leaked-password protection for direct Auth API calls.
-- Provider-level leaked-password protection may require a paid Supabase plan. Never enable billing automatically. Management MFA requires an agreed enrollment/recovery plan and a tested sign-in experience before enforcement.
+- Provider-level leaked-password protection may require a paid Supabase plan. Never enable billing automatically. Management MFA requires an agreed enrollment/recovery plan and a tested sign-in experience before enforcement. See the [Free-plan security rollout runbook](free-plan-security-rollout.md) for the verified scope and pilot gates.
 - Baseline response headers deny framing and plugin objects, prevent MIME sniffing/referrer leakage, and keep microphone/camera permitted for this origin. A stricter nonce-based script/content policy needs a separately tested rollout for Next.js streaming/prerendering, web push, Google integration and attachments.
 
 ## Backup and recovery
