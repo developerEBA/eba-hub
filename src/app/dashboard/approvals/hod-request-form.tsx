@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { requiredApprovalChoice } from "./compact-choice";
 import { ApprovalRequestFields, type ApprovalDepartment } from "./request-fields";
 
 export function HodRequestForm({ departments, onSubmitted, sender = "hod" }: {
@@ -19,10 +20,12 @@ export function HodRequestForm({ departments, onSubmitted, sender = "hod" }: {
     event.preventDefault();
     if(pending)return;
     const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const missing = requiredApprovalChoice(form);
+    if (missing) { setMessage(missing.message); formElement.querySelector<HTMLButtonElement>(`[data-approval-field="${missing.name}"]`)?.focus(); return; }
     setPending(true); setMessage("");
     try {
       requestId.current ??= crypto.randomUUID();
-      const form = new FormData(formElement);
       form.set("requestId", requestId.current);
       const response = await fetch("/dashboard/approvals/api", { method: "POST", body: form, credentials: "same-origin" });
       const result = await response.json();
@@ -39,7 +42,7 @@ export function HodRequestForm({ departments, onSubmitted, sender = "hod" }: {
 
   return <form className="eba-hod-request" onSubmit={submit}>
     <ApprovalRequestFields key={formVersion} departments={departments} sender={sender} busy={pending} />
-    {message && <p role="alert">{message}</p>}
-    <button type="submit" disabled={pending || departments.length===0}>{pending?"Submitting…":"Submit request"}</button>
+    <footer className="eba-approval-request-footer">{message && <p role="alert">{message}</p>}
+      <button type="submit" disabled={pending || departments.length===0}>{pending?"Submitting…":"Submit request"}</button></footer>
   </form>;
 }

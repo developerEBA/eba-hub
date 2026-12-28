@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { requiredApprovalChoice } from "../approvals/compact-choice";
 import { ApprovalRequestFields, type ApprovalDepartment } from "../approvals/request-fields";
 
 export function EmployeeRequestForm({ departments, onSubmitted }: {
@@ -19,11 +20,13 @@ export function EmployeeRequestForm({ departments, onSubmitted }: {
     event.preventDefault();
     if (busy) return;
     const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const missing = requiredApprovalChoice(form);
+    if (missing) { setError(missing.message); formElement.querySelector<HTMLButtonElement>(`[data-approval-field="${missing.name}"]`)?.focus(); return; }
     setBusy(true);
     setError("");
     try {
       requestId.current ??= crypto.randomUUID();
-      const form = new FormData(formElement);
       form.set("requestId", requestId.current);
       const response = await fetch("/dashboard/requests/api", { method: "POST", body: form, credentials: "same-origin" });
       const result = await response.json();
@@ -40,7 +43,7 @@ export function EmployeeRequestForm({ departments, onSubmitted }: {
 
   return <form className="eba-hod-request" onSubmit={submit}>
     <ApprovalRequestFields key={formVersion} departments={departments} sender="employee" busy={busy} />
-    {error && <p role="alert">{error}</p>}
-    <button type="submit" disabled={busy || departments.length === 0}>{busy ? "Submitting…" : "Submit request"}</button>
+    <footer className="eba-approval-request-footer">{error && <p role="alert">{error}</p>}
+      <button type="submit" disabled={busy || departments.length === 0}>{busy ? "Submitting…" : "Submit request"}</button></footer>
   </form>;
 }

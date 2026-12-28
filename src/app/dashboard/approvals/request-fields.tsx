@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CompactChoice } from "./compact-choice";
 import { departmentApprovalOptions, generalApprovalTypes } from "./department-approval-types";
 
 export type ApprovalDepartment = { id: string; label: string };
@@ -58,48 +59,38 @@ export function ApprovalRequestFields({ departments, sender, busy }: {
 
   return <fieldset disabled={busy} className="eba-approval-request-fields">
     <legend className="sr-only">Approval request details</legend>
-    <label>Department
-      <select name="department" required value={department} onChange={event => changeDepartment(event.target.value)}>
-        <option value="" disabled>Select a department</option>
-        {departments.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-      </select>
-    </label>
-    <label>Approval type
-      <select name="requestType" value={type} required onChange={event => setType(event.target.value)}>
-        <option value="" disabled>{department ? "Select approval type" : "Choose a department first"}</option>
-        {types.length > 0 && <optgroup label={departments.find(item => item.id === department)?.label ?? "Department"}>
-          {types.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </optgroup>}
-        {department && <optgroup label="General staff requests">
-          {Object.entries(generalApprovalTypes).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </optgroup>}
-      </select>
-    </label>
-    <label>Send to
-      <select name="assignedReviewerId" value={reviewer} required onChange={event => setReviewer(event.target.value)}>
-        <option value="" disabled>{reviewerState === "loading" ? "Loading approvers…" : !department ? "Choose a department first" : "Choose who should approve"}</option>
-        {approverRoles.map(role => {
-          const people = reviewers.filter(item => item.role === role);
-          return people.length > 0 ? <optgroup key={role} label={role}>
-            {people.map(person => <option key={person.id} value={person.id}>{person.name} · {person.role}</option>)}
-          </optgroup> : null;
-        })}
-      </select>
-    </label>
+    <div className="eba-approval-request-fields__choices">
+      <CompactChoice name="department" label="Department" value={department} placeholder="Select department"
+        groups={[{ options: departments.map(item => ({ value: item.id, label: item.label })) }]} onChange={changeDepartment} disabled={busy} />
+      <CompactChoice name="requestType" label="Approval type" value={type} placeholder={department ? "Select approval type" : "Choose department first"}
+        groups={[
+          { label: departments.find(item => item.id === department)?.label ?? "Department", options: types.map(([value, label]) => ({ value, label })) },
+          { label: "General staff requests", options: department ? Object.entries(generalApprovalTypes).map(([value, label]) => ({ value, label })) : [] },
+        ]} onChange={setType} disabled={busy || !department} />
+      <CompactChoice name="assignedReviewerId" label="Send to" value={reviewer}
+        placeholder={reviewerState === "loading" ? "Loading approvers…" : !department ? "Choose department first" : "Choose approver"}
+        groups={approverRoles.map(role => ({ label: role, options: reviewers.filter(item => item.role === role).map(person => ({ value: person.id, label: person.name, detail: person.role })) }))}
+        onChange={setReviewer} disabled={busy || reviewerState !== "ready"} />
+    </div>
     {reviewerState === "failed" && <div role="alert">Approvers could not be loaded. <button type="button" onClick={() => void loadReviewers(department)}>Retry</button></div>}
     {reviewerState === "ready" && reviewers.length === 0 && <p role="status">No eligible approver is available for this department. Contact Administration.</p>}
     <label>{type === "other" ? "What do you need approval for?" : "Title"}
       <input name="title" maxLength={160} required placeholder={type === "other" ? "Type what you need approved" : "Short request title"} />
     </label>
-    <label>Details<textarea name="message" maxLength={5000} rows={5} required placeholder="Explain what you need approval for." /></label>
-    <label>Supporting HTTPS link (optional)<input name="externalUrl" type="url" inputMode="url" placeholder="https://…" /></label>
+    <label>Details<textarea name="message" maxLength={5000} rows={3} required placeholder="Explain what you need approval for." /></label>
     {isDateRequest && <div className="eba-hod-request__dates">
       <label>Start date<input name="startDate" type="date" required /></label>
       <label>End date<input name="endDate" type="date" required /></label>
     </div>}
-    {type === "leave" && <p>Leave requests require a supporting document. Only you and authorized reviewers can access it.</p>}
-    <label>Supporting files {type === "leave" && <span> · Required</span>}
-      <input type="file" name="files" multiple required={type === "leave"} accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
-    </label>
+    {type === "leave" && <p className="eba-approval-request-fields__hint">Leave requests require a supporting document. Only you and authorized reviewers can access it.</p>}
+    <details className="eba-approval-request-fields__extras" open={type === "leave" ? true : undefined} onInvalid={event => { event.currentTarget.open = true; }}>
+      <summary>Add link or files {type === "leave" ? "(file required)" : "(optional)"}</summary>
+      <div>
+        <label>Supporting HTTPS link<input name="externalUrl" type="url" inputMode="url" placeholder="https://…" /></label>
+        <label>Supporting files {type === "leave" && <span> · Required</span>}
+          <input type="file" name="files" multiple required={type === "leave"} accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+        </label>
+      </div>
+    </details>
   </fieldset>;
 }

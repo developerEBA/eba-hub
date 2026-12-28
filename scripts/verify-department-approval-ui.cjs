@@ -19,7 +19,7 @@ function walk(node, fn){
   walk(node.props?.children,fn);
 }
 function find(node,predicate){let match;walk(node,c=>{if(!match&&predicate(c))match=c;});return match;}
-function options(node){const values=[];walk(node,c=>{if(c.type==="option"&&c.props.value)values.push(c.props.value);});return values;}
+function options(node){return Array.from(node.props.groups.flatMap(group=>group.options.map(option=>option.value)));}
 const uuid=(n)=>`10000000-0000-4000-8000-${String(n).padStart(12,"0")}`;
 const available=[{id:uuid(1),name:"Department head",role:"HOD"},{id:uuid(2),name:"Administrator",role:"Admin"},{id:uuid(3),name:"Executive",role:"CEO"}];
 function harness(sender){
@@ -33,10 +33,10 @@ function harness(sender){
   const jsx=(type,props)=>({type,props});
   const exports={};
   const fetch=(url,config)=>new Promise(resolve=>requests.push({url,config,resolve}));
-  vm.runInNewContext(fieldsCode,{exports,require:name=>name==="react"?react:name==="react/jsx-runtime"?{jsx,jsxs:jsx}:name==="./department-approval-types"?model:undefined,fetch,AbortController});
+  vm.runInNewContext(fieldsCode,{exports,require:name=>name==="react"?react:name==="react/jsx-runtime"?{jsx,jsxs:jsx}:name==="./department-approval-types"?model:name==="./compact-choice"?{CompactChoice:"CompactChoice"}:undefined,fetch,AbortController});
   const render=()=>{s=0;r=0;return exports.ApprovalRequestFields({departments,sender,busy:false});};
   const control=name=>find(render(),el=>el.props?.name===name);
-  const selectDepartment=department=>control("department").props.onChange({target:{value:department}});
+  const selectDepartment=department=>control("department").props.onChange(department);
   const tick=()=>new Promise(resolve=>setImmediate(resolve));
   return {render,control,selectDepartment,requests,tick};
 }
@@ -71,10 +71,10 @@ test("sender role limits visible recipients and Others gives a custom title; sta
     assert.deepEqual(options(h.control("requestType")).slice(0,6),Array.from(model.departmentApprovalOptions("events"),a=>a[0]));
     if(sender==="admin")assert.equal(h.control("assignedReviewerId").props.value,uuid(3));
     else assert.equal(h.control("assignedReviewerId").props.value,"");
-    h.control("requestType").props.onChange({target:{value:"other"}});
+    h.control("requestType").props.onChange("other");
     assert.ok(find(h.render(),el=>el.type==="label"&&Array.isArray(el.props.children)&&el.props.children.includes("What do you need approval for?")));
     assert.equal(h.control("title").props.required,true);
-    h.control("requestType").props.onChange({target:{value:"leave"}});
+    h.control("requestType").props.onChange("leave");
     assert.equal(h.control("startDate").props.required,true);
     assert.equal(h.control("endDate").props.required,true);
     assert.equal(h.control("files").props.required,true);
