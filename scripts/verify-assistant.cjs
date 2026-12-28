@@ -23,7 +23,7 @@ test("same floating read-only helper is mounted in the shared shell for every ro
   assert.match(ui, /data-section=\{section\}/);
   assert.match(ui, /preferredPosition = useRef/);
   assert.match(ui, /preferredPosition\.current = preferred/);
-  assert.match(ui, /eba-assistant-robot\.webp/);
+  assert.match(ui, /eba-assistant-robot-176\.webp/);
   assert.match(ui, /eba-assistant-position:\$\{userId/);
   assert.match(ui, /setPointerCapture/);
   assert.match(ui, /requestAnimationFrame/);

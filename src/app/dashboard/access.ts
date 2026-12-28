@@ -1,16 +1,14 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { createStaffClient, getEmployeeDashboardAccess, getHodDashboardAccess, getStaffRole } from "../../lib/staff-auth";
+import { getVerifiedStaffSession, getEmployeeDashboardAccess, getHodDashboardAccess, getStaffRole } from "../../lib/staff-auth";
 
 
 export async function requireDashboardAccess() {
   await connection();
 
-  const client = await createStaffClient();
-  if (!client) redirect("/sign-in");
-
-  const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/sign-in");
+  const session = await getVerifiedStaffSession();
+  if (!session) redirect("/sign-in");
+  const { client, data } = session;
 
   const role = await getStaffRole(client, data.user);
   if (!role) redirect("/sign-in");
@@ -22,10 +20,9 @@ export async function requireDashboardAccess() {
 
 export async function requireHodDashboardAccess() {
   await connection();
-  const client = await createStaffClient();
-  if (!client) redirect("/sign-in");
-  const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/sign-in");
+  const session = await getVerifiedStaffSession();
+  if (!session) redirect("/sign-in");
+  const { client, data } = session;
   const executiveRole = await getStaffRole(client, data.user);
   if (executiveRole) return { client, role: executiveRole, user: data.user, departments: [] as string[] };
   const hod = await getHodDashboardAccess(client, data.user);
@@ -35,10 +32,9 @@ export async function requireHodDashboardAccess() {
 
 export async function requireOverviewAccess() {
   await connection();
-  const client = await createStaffClient();
-  if (!client) redirect("/sign-in");
-  const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/sign-in");
+  const session = await getVerifiedStaffSession();
+  if (!session) redirect("/sign-in");
+  const { client, data } = session;
   const executiveRole = await getStaffRole(client, data.user);
   if (executiveRole) return { client, role: executiveRole, user: data.user, departments: [] as string[] };
   const hod = await getHodDashboardAccess(client, data.user);
@@ -50,10 +46,9 @@ export async function requireOverviewAccess() {
 
 export async function requireEmployeeDashboardAccess() {
   await connection();
-  const client = await createStaffClient();
-  if (!client) redirect("/sign-in");
-  const { data, error } = await client.auth.getUser();
-  if (error || !data.user) redirect("/sign-in");
+  const session = await getVerifiedStaffSession();
+  if (!session) redirect("/sign-in");
+  const { client, data } = session;
   const role = await getEmployeeDashboardAccess(client, data.user);
   if (!role) redirect("/sign-in");
   return { client, role, user: data.user };

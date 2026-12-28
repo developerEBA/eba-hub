@@ -17,7 +17,7 @@ export type OverviewMetricItem = {
 
 export function OverviewMetrics({ items, label = "Workspace summary", columns = 4 }: { items: OverviewMetricItem[]; label?: string; columns?: 3 | 4 }) {
   return <section className="eba-overview__tiles" data-columns={columns} aria-label={label}>
-    {items.map((item) => <Link className="eba-overview__tile" data-accent={item.accent} href={item.href} key={item.label}>
+    {items.map((item) => <Link className="eba-overview__tile" data-accent={item.accent} href={item.href} prefetch={false} key={item.label}>
       <DashboardIcon path={item.icon}/>
       <div><h2>{item.label}</h2><p className="eba-overview__count">{item.value}</p></div>
     </Link>)}

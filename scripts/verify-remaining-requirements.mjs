@@ -169,7 +169,7 @@ test('deactivation is rechecked during existing Connect and Games realtime strea
   const auth = await read('../src/lib/staff-auth.ts');
   const sql = await read('../supabase/migrations/20261218001000_private_personal_calendar_entries.sql');
   assert.match(auth, /\.eq\("status", "active"\)/);
-  assert.match(connect, /getActiveAccountRole\(client, user\)/);
+  assert.match(connect, /getActiveAccountRoleFresh\(client, user\)/);
   assert.match(connect, /access-revoked/);
   assert.match(games, /getActiveAccountRole/);
   assert.match(games, /access-revoked/);

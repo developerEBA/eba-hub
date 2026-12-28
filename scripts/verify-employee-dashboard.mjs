@@ -183,7 +183,7 @@ test("Employee shell exposes account settings and logout without executive widge
   assert.match(shell, /<EbaAssistant role=\{role\} userId=\{userId\} section=\{section\} employeeCalendarAvailable=\{employeeCalendarAvailable\}\/>/);
   assert.match(shell, /className="eba-dashboard__logout-form"><LogoutControl\s*\/>/);
   assert.match(read("src", "app", "dashboard", "logout-control.tsx"), /aria-label="Sign out"/);
-  assert.match(shell, /sidebarAccount=\{<DashboardAccount role=\{role\} actor=/);
+  assert.match(shell, /sidebarAccount=\{<Suspense[\s\S]*?<DashboardAccount role=\{role\} actor=/);
   assert.match(read("src", "app", "sign-in", "actions.ts"), /export async function signOutStaff\(\)[\s\S]*?clearStaffSession\(client\)[\s\S]*?redirect\("\/sign-in"\)/);
   assert.match(settings, /const personalSections: SettingsSection\[\] = \["profile", "appearance", "security", "notifications"\]/);
   assert.match(settings, /const sections = canManageWorkspace \? \[\.\.\.personalSections, "integrations", "staff"\] as SettingsSection\[\] : personalSections/);
@@ -196,7 +196,7 @@ test("Employee shell exposes account settings and logout without executive widge
 
 test("existing executive and HOD role mapping and dashboard gates remain intact", () => {
   assert.match(auth, /ceo: "CEO", admin: "Admin", staff: "Employee", hod: "HOD"/);
-  assert.match(auth, /data\?\.role !== "ceo" && data\?\.role !== "admin"/);
+  assert.match(auth, /role === "CEO" \|\| role === "Admin" \? role : null/);
   assert.match(access, /export async function requireHodDashboardAccess\(\)/);
   assert.match(access, /export async function requireDashboardAccess\(\)/);
   assert.match(overview, /if \(role === "HOD"\)/);

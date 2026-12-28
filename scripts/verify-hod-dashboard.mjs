@@ -22,7 +22,7 @@ const verification = read("supabase", "checks", "hod_dashboard_verification.sql"
 
 test("HOD access requires a verified company account, active HOD membership, and real assignments", () => {
   assert.match(auth, /user\.email_confirmed_at/);
-  assert.match(auth, /role", "hod"\)\s*\.eq\("status", "active"\)/);
+  assert.match(auth, /getActiveAccountRole\(client, user\) !== "HOD"/);
   assert.match(auth, /staff_department_assignments/);
   assert.match(auth, /departments\.length === 0/);
   assert.match(gate, /getHodDashboardAccess/);
@@ -30,7 +30,7 @@ test("HOD access requires a verified company account, active HOD membership, and
 });
 
 test("Employee-only routes stay protected while HODs can open Insights", () => {
-  assert.match(auth, /data\?\.role !== "ceo" && data\?\.role !== "admin"/);
+  assert.match(auth, /role === "CEO" \|\| role === "Admin" \? role : null/);
   assert.match(nav, /\{ key: "clients", label: "Clients"/);
   assert.match(nav, /\{ key: "insights", label: "Recognition"/);
   assert.match(nav, /if \(role !== "HOD"\) return dashboardNavigation/);

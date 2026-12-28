@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
-import { navigationForRole, type DashboardSection } from "./navigation";
+import { DashboardIcon, navigationForRole, type DashboardSection } from "./navigation";
 import { DashboardFrame } from "./dashboard-frame";
 import { OfficeQuote } from "./office-quote";
 import { NotificationBell } from "./notifications/bell";
@@ -93,8 +93,15 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
       links={navigationForRole(role, employeeCalendarAvailable)}
       fullScreen={fullScreen}
       brand={<Image className="eba-dashboard__wordmark eba-dashboard__wordmark--sidebar" src="/images/eba-hub-wordmark.webp" alt="EBA Hub" width={480} height={182} sizes="160px" unoptimized loading="eager" />}
-      account={<NotificationBell role={role} unreadMessageCount={unreadMessageCount} actor={actor?.role === role ? actor : null}/>}
-      sidebarAccount={<DashboardAccount role={role} actor={actor?.role === role ? actor : null}/>}
+      account={<Suspense fallback={<button type="button" className="eba-notifications__trigger" disabled aria-label="Loading notifications"><DashboardIcon path="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></button>}>
+        <NotificationBell role={role} unreadMessageCount={unreadMessageCount} actor={actor?.role === role ? actor : null}/>
+      </Suspense>}
+      sidebarAccount={<Suspense fallback={<>
+        <Link className="eba-dashboard__identity" href="/dashboard/settings" prefetch={false} aria-label="Account settings"><span className="eba-dashboard__avatar eba-dashboard__avatar--initials" aria-hidden="true">…</span><span className="eba-dashboard__identity-labels"><span className="eba-dashboard__role">{role}</span></span></Link>
+        <div className="eba-dashboard__logout-form"><LogoutControl/></div>
+      </>}>
+        <DashboardAccount role={role} actor={actor?.role === role ? actor : null}/>
+      </Suspense>}
       banner={banner}
       greeting={greeting ?? <><h1 id="dashboard-welcome">Welcome to EBA Hub</h1><OfficeQuote /></>}
       focus={focus}

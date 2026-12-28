@@ -89,11 +89,11 @@ export async function countMeetingsToday(client: StaffClient,userId: string,role
     return {count:null,error};
   }
 }
-export async function loadOverviewMeetings(client:StaffClient,userId:string,role:CalendarRole) {
+export async function loadOverviewMeetings(client:StaffClient,userId:string,role:CalendarRole,sharedFocus?:ReturnType<typeof loadTodayFocusMeetings>) {
   if (role === "HOD") {
     const [result, today, departmentResult] = await Promise.all([
       loadMeetings(client,userId,"upcoming",200,role),
-      loadTodayFocusMeetings(client,userId,role),
+      sharedFocus ?? loadTodayFocusMeetings(client,userId,role),
       client.from("staff_department_assignments").select("department").eq("user_id",userId),
     ]);
     const departments = new Set((departmentResult.data ?? []).map((row) => row.department));

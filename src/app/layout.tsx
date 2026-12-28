@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { MobileStartupSplash, mobileStartupScript, mobileStartupStyles } from "./mobile-startup";
 
 export const metadata: Metadata = {
   title: "EBA Hub",
@@ -30,9 +31,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased" suppressHydrationWarning>
       <head>
+        <style dangerouslySetInnerHTML={{__html: mobileStartupStyles}}/>
+        <script dangerouslySetInnerHTML={{__html: mobileStartupScript}}/>
         <script dangerouslySetInnerHTML={{ __html: `(()=>{try{const t=localStorage.getItem('eba-theme')||'system';document.documentElement.dataset.theme=t==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t}catch{document.documentElement.dataset.theme='light'}})();(()=>{const installed=()=>{try{localStorage.setItem('eba-pwa-install-confirmed:v1','true');localStorage.setItem('eba-pwa-install-offer-dismissed:v1','true')}catch{}try{sessionStorage.setItem('eba-pwa-install-confirmed:v1','true');sessionStorage.setItem('eba-pwa-install-offer-dismissed:v1','true')}catch{}window.__ebaHubInstallPrompt=undefined};if(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true)installed();window.addEventListener('appinstalled',installed);window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();window.__ebaHubInstallPrompt=event;window.dispatchEvent(new Event('eba-hub-install-prompt'))})})()` }} />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col"><MobileStartupSplash/>{children}</body>
     </html>
   );
 }

@@ -1,14 +1,13 @@
 import "server-only";
-import { createStaffClient, getActiveAccountRole, type ActiveAccountRole } from "../staff-auth";
+import { getVerifiedStaffSession, getActiveAccountRole, type ActiveAccountRole } from "../staff-auth";
 import { staffAdmin } from "../staff-access/server";
 
 export const accountHeaders = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };
 
 export async function accountActor() {
-  const client = await createStaffClient();
-  if (!client) return null;
-  const { data, error } = await client.auth.getUser();
-  if (error || !data.user) return null;
+  const session = await getVerifiedStaffSession();
+  if (!session) return null;
+  const { client, data } = session;
   const role: ActiveAccountRole | null = await getActiveAccountRole(client, data.user);
   if (role === "Employee" && !data.user.email_confirmed_at) return null;
   return role ? { client, user: data.user, role } : null;

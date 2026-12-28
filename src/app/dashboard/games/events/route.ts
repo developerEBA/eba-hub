@@ -1,5 +1,5 @@
 import { gamesAuth, noStore } from "../server";
-import { getActiveAccountRole } from "../../../../lib/staff-auth";
+import { getActiveAccountRoleFresh } from "../../../../lib/staff-auth";
 import { uuidPattern } from "../catalog";
 
 export async function GET(request: Request) {
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
         stop?.();
       };
       const authorized = async () => {
-        if (!(await getActiveAccountRole(auth.client, auth.user))) { revoke(); return false; }
+        if (!(await getActiveAccountRoleFresh(auth.client, auth.user))) { revoke(); return false; }
         if (room) {
           const { data: currentRoom, error } = await auth.client.from("game_rooms").select("id").eq("id", room).maybeSingle();
           if (error || !currentRoom) { revoke(); return false; }

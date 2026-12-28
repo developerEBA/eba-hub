@@ -142,17 +142,17 @@ async function ProtectedOverview() {
         </OverviewCard>
       </section>
       <div className="eba-overview__grid">
-        <OverviewCard title="Approvals" action={<Link href="/dashboard/approvals?view=review">View all</Link>}>{approvals.error ? <p>Requests could not be loaded.</p> : !approvals.data.length ? <p>No requests awaiting review.</p> : <ul className="eba-overview__records">{approvals.data.map((request) => <li key={request.id}><Link href={{pathname:"/dashboard/approvals",query:{view:"review",request:request.id}}}>{request.title}<span className="eba-overview__approval-meta"><OverviewApprovalStatus status="pending" />{request.department}</span></Link></li>)}</ul>}</OverviewCard>
+        <OverviewCard title="Approvals" action={<Link prefetch={false} href="/dashboard/approvals?view=review">View all</Link>}>{approvals.error ? <p>Requests could not be loaded.</p> : !approvals.data.length ? <p>No requests awaiting review.</p> : <ul className="eba-overview__records">{approvals.data.map((request) => <li key={request.id}><Link prefetch={false} href={{pathname:"/dashboard/approvals",query:{view:"review",request:request.id}}}>{request.title}<span className="eba-overview__approval-meta"><OverviewApprovalStatus status="pending" />{request.department}</span></Link></li>)}</ul>}</OverviewCard>
         <OverviewRecognition
           awards={recognition.awards}
           profiles={recognition.profiles}
           unavailable={recognition.unavailable}
-          action={<Link href="/dashboard/insights">See all</Link>}
+          action={<Link prefetch={false} href="/dashboard/insights">See all</Link>}
         />
         <GamesOverview />
         <OverviewCard
           title="Submitted department plans"
-          action={<Link href="/dashboard/projects?tab=department-plans">View plans</Link>}
+          action={<Link prefetch={false} href="/dashboard/projects?tab=department-plans">View plans</Link>}
         >
           {plans.error ? (
             <p>Department plans could not be loaded.</p>
@@ -164,7 +164,7 @@ async function ProtectedOverview() {
               <ul className="eba-overview__records">
                 {plans.data.map((plan) => (
                   <li key={plan.id}>
-                    <Link
+                    <Link prefetch={false}
                       href={{
                         pathname: "/dashboard/projects",
                         query: {
@@ -203,12 +203,22 @@ async function EmployeeOverview({
   client: Awaited<ReturnType<typeof requireOverviewAccess>>["client"];
   user: Awaited<ReturnType<typeof requireOverviewAccess>>["user"];
 }) {
-  const [taskResult, requestResult, calendarRole, recognition, unread, attentionResult] = await Promise.all([
+  const calendarAccess = getEmployeeCalendarAccess(client, user);
+  // Start calendar calls as soon as their own authorization prerequisite
+  // resolves, even if task, recognition, or unread requests are still slow.
+  const calendarData = calendarAccess.then(async role => ({
+    role,
+    results: await Promise.all([
+      role ? loadOverviewMeetings(client,user.id,"Employee") : null,
+      role ? loadTodayFocusMeetings(client,user.id,"Employee") : null,
+    ]),
+  }));
+  const [taskResult, requestResult, calendar, recognition, unread, attentionResult] = await Promise.all([
     client.rpc("employee_project_list"),
     client.from("approval_requests").select("id,title,status,submitted_at", { count: "exact" })
       .eq("requester_id", user.id).order("submitted_at", { ascending: false }).limit(3)
       .overrideTypes<EmployeeOverviewRequest[], { merge: false }>(),
-    getEmployeeCalendarAccess(client, user),
+    calendarData,
     loadRecognitionOverview(client),
     client.rpc("connect_unread_counts"),
     client.rpc("employee_overview_open_tasks"),
@@ -218,10 +228,7 @@ async function EmployeeOverview({
   const attentionRows = Array.isArray(attentionResult.data) ? attentionResult.data as FocusTask[] : [];
   const { assignedToEmployee: tasks, priorityWork } = employeeOverviewTaskBuckets(projectRows, attentionRows, user.id, lagosToday());
   const overviewTasks = tasks;
-  const [meetings, focusMeetings] = await Promise.all([
-    calendarRole ? loadOverviewMeetings(client, user.id, "Employee") : null,
-    calendarRole ? loadTodayFocusMeetings(client,user.id,"Employee") : null,
-  ]);
+  const { role: calendarRole, results: [meetings, focusMeetings] } = calendar;
   const rawName = user.user_metadata?.full_name ?? user.user_metadata?.name;
   const name = typeof rawName === "string" ? rawName.trim().split(/\s+/)[0] : "";
   const metricDescription = taskError ? "Project summary unavailable." : "Assigned to you.";
@@ -244,7 +251,7 @@ async function EmployeeOverview({
       </OverviewCard>
     </section>
     <div className="eba-overview__grid">
-      <OverviewCard title="Approvals" action={<Link href="/dashboard/approvals">View all</Link>}>
+      <OverviewCard title="Approvals" action={<Link prefetch={false} href="/dashboard/approvals">View all</Link>}>
         {requestResult.error ? <p role="status">Your requests could not be loaded.</p> : !requestResult.data?.length ? <p>You have not submitted a request yet.</p> : <ul className="eba-overview__records">{requestResult.data.map((request) => <li key={request.id}><Link href={{ pathname: "/dashboard/approvals", query: { request: request.id } }} prefetch={false}>{request.title}<span className="eba-overview__approval-meta"><OverviewApprovalStatus status={request.status} /><time dateTime={request.submitted_at}>{formatTimestamp(request.submitted_at)} WAT</time></span></Link></li>)}</ul>}
       </OverviewCard>
       <OverviewRecognition awards={recognition.awards} profiles={recognition.profiles} unavailable={recognition.unavailable} />
@@ -260,12 +267,13 @@ async function HodOverview({
   client: Awaited<ReturnType<typeof requireHodDashboardAccess>>["client"];
   userId: string;
 }) {
+  const sharedFocus = loadTodayFocusMeetings(client,userId,"HOD");
   const [unread, meetings, recognition, taskListResult, focusMeetings, attentionResult, reviewQueue, announcementResult, activeProjectsResult] = await Promise.all([
     client.rpc("connect_unread_counts"),
-    loadOverviewMeetings(client, userId, "HOD"),
+    loadOverviewMeetings(client, userId, "HOD", sharedFocus),
     loadRecognitionOverview(client),
     client.rpc("employee_project_list"),
-    loadTodayFocusMeetings(client,userId,"HOD"),
+    sharedFocus,
     client.rpc("employee_overview_open_tasks"),
     client.from("approval_requests").select("id,title,request_type,department,requester_name,submitted_at,status", { count: "exact" })
       .eq("assigned_reviewer_id", userId).eq("status", "pending")
@@ -329,14 +337,14 @@ async function HodOverview({
         </OverviewCard>
       </section>
       <div className="eba-overview__grid">
-        <OverviewCard title="Announcements" action={<Link href="/dashboard/announcements">View all</Link>}>
+        <OverviewCard title="Announcements" action={<Link prefetch={false} href="/dashboard/announcements">View all</Link>}>
           <AnnouncementHistoryPreview entries={announcements} error={Boolean(announcementResult.error)} />
         </OverviewCard>
         <OverviewRecognition
           awards={recognition.awards}
           profiles={recognition.profiles}
           unavailable={recognition.unavailable}
-          action={<Link href="/dashboard/insights">Vote in Insights</Link>}
+          action={<Link prefetch={false} href="/dashboard/insights">Vote in Insights</Link>}
         />
         <GamesOverview />
       </div>

@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     related_applications: [{ platform: "webapp", url: "/manifest.webmanifest", id: "https://eba-hub.vercel.app/dashboard" }],
     prefer_related_applications: false,
     orientation: "any",
-    background_color: "#f7f6f0",
+    background_color: "#052d24",
     theme_color: "#173f30",
     icons: [
       { src: "/eba-hub-icon-192-20261219.png", sizes: "192x192", type: "image/png", purpose: "any" },

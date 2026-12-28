@@ -1,5 +1,5 @@
 import { requireOverviewAccess } from "../../access";
-import { getActiveAccountRole } from "../../../../lib/staff-auth";
+import { getActiveAccountRoleFresh } from "../../../../lib/staff-auth";
 import { isConversationId } from "../model";
 
 export async function GET(request: Request) {
@@ -31,7 +31,7 @@ export async function GET(request: Request) {
         stop?.();
       };
       const authorized = async () => {
-        if (!(await getActiveAccountRole(client, user))) { revoke(); return false; }
+        if (!(await getActiveAccountRoleFresh(client, user))) { revoke(); return false; }
         if (room) {
           const { data, error } = await client.from("connect_conversations").select("id").eq("id", room).maybeSingle();
           if (error || !data) { revoke(); return false; }

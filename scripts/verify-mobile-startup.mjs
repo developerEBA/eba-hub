@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import fs from "node:fs";
+import vm from "node:vm";
+import ts from "typescript";
+import React from "react";
+import { createRequire } from "node:module";
+import { renderToStaticMarkup } from "react-dom/server";
+const require=createRequire(import.meta.url);
+const source=fs.readFileSync(new URL("../src/app/mobile-startup.tsx",import.meta.url),"utf8");
+const exports={};
+vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,{exports,require});
+const {MobileStartupSplash,mobileStartupScript,mobileStartupStyles,mobileLaunchMedia}=exports;
+
+function browser({mobile=true,path="/dashboard",ready=false}={}){
+  let marked=ready,obs,raf,timeout,disconnected=false,timeoutMs;
+  const root={dataset:{}},events=new Map();
+  const document={documentElement:root,readyState:"loading",querySelectorAll:()=>marked?[{closest:()=>null,getClientRects:()=>[{}]}]:[],querySelector:()=>null,addEventListener:(type,fn)=>events.set(type,fn),removeEventListener:type=>events.delete(type)};
+  const window={addEventListener:(type,fn)=>events.set(type,fn),removeEventListener:type=>events.delete(type)};
+  const ctx={document,window,matchMedia:q=>({matches:mobile&&q===mobileLaunchMedia}),location:{pathname:path},MutationObserver:class{constructor(fn){obs=fn}observe(){}disconnect(){disconnected=true}},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame:()=>{raf=null},setTimeout:(fn,ms)=>{timeout=fn;timeoutMs=ms;return 2},clearTimeout:()=>{timeout=null}};
+  vm.runInNewContext(mobileStartupScript,ctx);
+  return {root,events,get timeoutMs(){return timeoutMs},get disconnected(){return disconnected},frame(){const f=raf;raf=null;f?.()},ready(){marked=true;obs?.()},failOpen(){timeout?.()}};
+}
+test("desktop and unrelated routes never enable the mobile startup overlay",()=>{
+  for(const b of [browser({mobile:false}),browser({path:"/api/private"}),browser({path:"/client"})])assert.equal(b.root.dataset.ebaLaunch,undefined);
+});
+test("actual startup script releases immediately on core shell readiness, without minimum timer",()=>{
+  const b=browser();assert.equal(b.root.dataset.ebaLaunch,"loading");
+  b.frame();assert.equal(b.root.dataset.ebaLaunch,"loading");
+  b.ready();b.frame();assert.equal(b.root.dataset.ebaLaunch,undefined);assert.equal(b.disconnected,true);
+  assert.equal(b.timeoutMs,8000,"only a fail-open guard, never a minimum delay");
+});
+test("already available screen never waits on loader; bfcache and timeout clear overlay",()=>{
+  const quick=browser({ready:true});quick.frame();assert.equal(quick.root.dataset.ebaLaunch,undefined);
+  const delayed=browser();delayed.failOpen();assert.equal(delayed.root.dataset.ebaLaunch,undefined);
+  const replay=browser();replay.events.get("pageshow")({persisted:true});assert.equal(replay.root.dataset.ebaLaunch,undefined);
+});
+test("launch art is vector-only, brand yellow, reduced motion and mobile guarded",()=>{
+  const markup=renderToStaticMarkup(React.createElement(MobileStartupSplash));
+  assert.match(markup,/id="eba-mobile-startup"/);
+  assert.match(markup,/aria-label="Loading EBA Hub"/);
+  assert.match(markup,/eba-startup__track/);
+  assert.doesNotMatch(markup,/<img|<video|https?:\/\/[^"]+\.(?:webp|png|gif)/);
+  assert.match(mobileStartupStyles,/#E9C574/);
+  assert.match(mobileStartupStyles,/prefers-reduced-motion:reduce/);
+  assert.match(mobileStartupStyles,/pointer: coarse/);
+  assert.ok(Buffer.byteLength(markup+mobileStartupStyles+mobileStartupScript)<10000);
+});
+test("manifest preserves standalone install identity and dashboard loading avoids the robot asset on mobile",()=>{
+  const manifest=fs.readFileSync(new URL("../src/app/manifest.ts",import.meta.url),"utf8");
+  const root=fs.readFileSync(new URL("../src/app/layout.tsx",import.meta.url),"utf8");
+  const fallback=fs.readFileSync(new URL("../src/app/dashboard/loading.tsx",import.meta.url),"utf8");
+  const worker=fs.readFileSync(new URL("../public/sw.js",import.meta.url),"utf8");
+  assert.match(manifest,/id: "\/dashboard"/);assert.match(manifest,/start_url: "\/dashboard"/);assert.match(manifest,/display: "standalone"/);assert.match(manifest,/background_color: "#052d24"/);
+  assert.match(root,/<MobileStartupSplash\/>\{children\}/);
+  assert.match(fallback,/<source media=\{mobileLaunchMedia\}/);
+  assert.doesNotMatch(worker,/addEventListener\("fetch"|caches\.open/,"Never cache private dashboard responses");
+});

@@ -360,13 +360,14 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable 
         >
           <Image
             className="eba-assistant-launcher__robot"
-            src="/images/eba-assistant-robot.webp"
+            src="/images/eba-assistant-robot-176.webp"
             alt=""
             aria-hidden="true"
-            width={352}
-            height={352}
+            width={176}
+            height={176}
             unoptimized
-            loading="eager"
+            loading="lazy"
+            fetchPriority="low"
           />
           <span className="eba-assistant-launcher__label" aria-hidden="true">
             EBA Assistant
