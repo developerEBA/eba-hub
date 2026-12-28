@@ -621,7 +621,10 @@ test("Deactivation cleanup attempts Auth ban, both push queues, scheduler state 
 
 test("Reactivation restores prior Auth ban before membership and preserves second-level remaining duration", async () => {
   const source = fs.readFileSync(root + "/src/lib/staff-access/server.ts", "utf8");
-  const branch = source.slice(source.indexOf('if (action === "reactivate")'), source.indexOf('if (\n    !["update"'));
+  const start = source.indexOf('if (action === "reactivate")');
+  const end = source.indexOf('if (action === "deactivate"', start);
+  assert.ok(start >= 0 && end > start, "Reactivation branch must be present");
+  const branch = source.slice(start, end);
   assert.ok(branch.indexOf("updateUserById") < branch.indexOf('staffRPC("reactivate"'), "Auth failure leaves membership inactive for safe retry");
   assert.match(branch, /deactivation_prior_ban/);
   assert.match(branch, /remainingSeconds/);
@@ -632,6 +635,7 @@ test("Reactivation restores prior Auth ban before membership and preserves secon
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://fixture.invalid";
   process.env.SUPABASE_SECRET_KEY = "fixture";
   let prior = new Date(Date.now() + 15 * 60_000).toISOString();
+  let authError = null;
   const calls = [];
   const db = {
     from(table) {
@@ -644,7 +648,7 @@ test("Reactivation restores prior Auth ban before membership and preserves secon
         } };
       } };
     },
-    auth: { admin: { updateUserById: async (userId, update) => { calls.push(["auth", userId, update]); return { error: null }; } } },
+    auth: { admin: { updateUserById: async (userId, update) => { calls.push(["auth", userId, update]); return { error: authError }; } } },
     rpc: (name, args) => ({ abortSignal: async () => { calls.push(["rpc", name, args]); return { data: { ok: true }, error: null }; } }),
   };
   const service = load("src/lib/staff-access/server.ts", {
@@ -660,6 +664,10 @@ test("Reactivation restores prior Auth ban before membership and preserves secon
     await service.manageStaff("reactivate", "admin", { id, version: 4 });
     assert.equal(calls[0][2].ban_duration, "none");
     assert.equal(calls[1][0], "rpc");
+    calls.length = 0;
+    authError = { message: "fixture Auth failure" };
+    await assert.rejects(service.manageStaff("reactivate", "admin", { id, version: 5 }), /Hub membership is still inactive/);
+    assert.deepEqual(calls.map(call => call[0]), ["auth"], "Membership must not be restored if Auth restoration fails");
   } finally {
     for (const [key, value] of Object.entries({ NEXT_PUBLIC_SUPABASE_URL: before.url, SUPABASE_SECRET_KEY: before.key })) {
       if (value === undefined) delete process.env[key]; else process.env[key] = value;
