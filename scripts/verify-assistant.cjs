@@ -24,13 +24,15 @@ test("same floating read-only helper is mounted in the shared shell for every ro
   assert.match(ui, /data-assistant-blocked=\{blocked\|\|undefined\}/);
   assert.doesNotMatch(ui, /\{!blocked && \(\s*<button/);
   assert.match(ui, /preferredPosition = useRef/);
-  assert.match(ui, /preferredPosition\.current = preferred/);
+  assert.match(ui, /preferredPosition\.current = stored/);
+  assert.match(ui, /preferredPosition\.current \?\? defaultPosition\(\)/);
+  assert.match(ui, /localStorage\.removeItem\(positionKey\)/);
   assert.match(ui, /eba-assistant-robot-176\.webp/);
   assert.match(ui, /eba-assistant-position:\$\{userId/);
   assert.match(ui, /setPointerCapture/);
   assert.match(ui, /requestAnimationFrame/);
   assert.match(ui, /data-dragging/);
-  assert.match(ui, /positionKey = userId \? `eba-assistant-position:\$\{userId\}` : null/);
+  assert.match(ui, /positionKey = userId \? `eba-assistant-position:\$\{userId\}:v2` : null/);
   assert.match(ui, /section === "connect"[\s\S]*?\.eba-connect__compose-box/);
   assert.match(ui, /new MutationObserver\(reconcile\)/);
   assert.match(ui, /querySelectorAll<HTMLElement>\("\.eba-install"\)/);
@@ -106,4 +108,15 @@ test("Assistant dialog owns an opaque contrast-safe palette outside DashboardFra
   assert.match(css,/\.eba-assistant__body\s*\{[^}]*min-height:0[^}]*overflow:auto/);
   assert.match(css,/\.eba-assistant__header-actions button\[aria-label="Close EBA Assistant"\]\s*\{[^}]*width:44px;\s*height:44px/);
   assert.match(css,/\.eba-assistant-launcher:has\(\+ \.eba-assistant\[open\]\) \.eba-assistant-launcher__label\s*\{[^}]*visibility:hidden/);
+});
+
+test("robot pixels are embedded byte-for-byte; a failed network image cannot show a broken placeholder",()=>{
+  const source=read("src","app","dashboard","assistant","robot-image.ts");
+  const ui=read("src","app","dashboard","assistant","assistant.tsx");
+  const match=source.match(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/);
+  assert.ok(match);
+  const asset=fs.readFileSync(path.join(root,"public","images","eba-assistant-robot-176.webp"));
+  assert.deepEqual(Buffer.from(match[1],"base64"),asset);
+  assert.ok(asset.length<10000);
+  assert.match(ui,/src=\{assistantRobotImage\}/);
 });

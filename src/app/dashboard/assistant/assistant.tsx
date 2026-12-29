@@ -8,6 +8,7 @@ import { approvalTypes as approvalLabels } from "../approvals/department-approva
 import { navigationForRole, type DashboardSection } from "../navigation";
 import { tourSteps } from "./tour/model";
 import { GuideTour, saveTour } from "./tour/tour";
+import { assistantRobotImage } from "./robot-image"; // identical eba-assistant-robot-176.webp artwork
 
 type Kind = "welcome" | "approvals" | "meetings" | "projects" | "requests" | "pages" | "help" | "guide";
 type Approval = {
@@ -125,7 +126,7 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable:
   const preferredPosition = useRef<{ x: number; y: number } | null>(null);
   const drag = useRef<{ pointerId: number; startX: number; startY: number; originX: number; originY: number; moved: boolean; next?: { x: number; y: number }; frame?: number } | null>(null);
   const dragged = useRef(false);
-  const positionKey = userId ? `eba-assistant-position:${userId}` : null;
+  const positionKey = userId ? `eba-assistant-position:${userId}:v2` : null;
 
   const clampPosition = useCallback((x: number, y: number) => {
     const node = launcher.current;
@@ -178,21 +179,21 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable:
       try { localStorage.setItem(positionKey, JSON.stringify(safe)); } catch { /* Storage may be disabled. */ }
     }
   }, [clampPosition, positionKey]);
-  const resetPosition = useCallback(() => {
-    const node = launcher.current;
-    const width = node?.offsetWidth || (window.innerWidth<=704?56:104);
-    const height = node?.offsetHeight || (window.innerWidth<=704?56:104);
-    const viewport = window.visualViewport;
-    const preferred = {
-      x: Math.max(0, (viewport?.width ?? window.innerWidth) - width - 18),
-      y: Math.max(0, (viewport?.height ?? window.innerHeight) - height - 18),
+  const defaultPosition = useCallback(() => {
+    const node = launcher.current, viewport=window.visualViewport;
+    const phone=window.innerWidth<=704, margin=phone?10:18;
+    const width=node?.offsetWidth||(phone?56:104),height=node?.offsetHeight||(phone?56:104);
+    return {
+      x:Math.max(0,Math.min(window.innerWidth,viewport?.width??window.innerWidth)-width-margin),
+      y:Math.max(0,Math.min(window.innerHeight,viewport?.height??window.innerHeight)-height-margin),
     };
-    preferredPosition.current = preferred;
-    setPosition(clampPosition(preferred.x, preferred.y));
-    if (positionKey) {
-      try { localStorage.setItem(positionKey, JSON.stringify(preferred)); } catch { /* Storage may be disabled. */ }
-    }
-  }, [clampPosition, positionKey]);
+  },[]);
+  const resetPosition = useCallback(() => {
+    preferredPosition.current = null;
+    const preferred=defaultPosition();
+    setPosition(clampPosition(preferred.x,preferred.y));
+    if(positionKey){try { localStorage.removeItem(positionKey); } catch { /* Storage may be disabled. */ }}
+  },[clampPosition,defaultPosition,positionKey]);
 
   useEffect(() => {
     const node = launcher.current;
@@ -205,15 +206,16 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable:
         if (typeof value === "object" && value !== null && "x" in value && "y" in value && typeof value.x === "number" && Number.isFinite(value.x) && typeof value.y === "number" && Number.isFinite(value.y)) stored = { x: value.x, y: value.y };
       }
     } catch { /* Start at the CSS default if storage is unavailable. */ }
-    const rect = node.getBoundingClientRect();
-    const preferred = stored ?? preferredPosition.current ?? { x: rect.left, y: rect.top };
-    preferredPosition.current = preferred;
-    const safe = clampPosition(preferred.x, preferred.y);
+    preferredPosition.current = stored;
+    const preferred = stored ?? defaultPosition();
+    const safe=clampPosition(preferred.x,preferred.y);
     setPosition(safe);
     const reconcile = () => {
       setPosition((current) => {
-        const rect = node.getBoundingClientRect();
-        const base = preferredPosition.current ?? current ?? { x: rect.left, y: rect.top };
+        // Default anchoring follows the visual viewport; only an explicit drag
+        // can persist an absolute position. Keyboard/orientation changes can't
+        // leave the robot stranded halfway down the dashboard.
+        const base = preferredPosition.current ?? defaultPosition();
         const next = clampPosition(base.x, base.y);
         if (current && Math.abs(next.x - current.x) < 0.5 && Math.abs(next.y - current.y) < 0.5) return current;
         return next;
@@ -230,7 +232,7 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable:
       window.removeEventListener("orientationchange", reconcile);
       window.visualViewport?.removeEventListener("resize", reconcile);
     };
-  }, [clampPosition, positionKey]);
+  }, [clampPosition, defaultPosition, positionKey]);
 
   const dismissTour=useCallback(()=>{
     setTourReturning(true);setTourActive(false);setTourPosition(null);
@@ -447,7 +449,7 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable:
         >
           <Image
             className="eba-assistant-launcher__robot"
-            src="/images/eba-assistant-robot-176.webp"
+            src={assistantRobotImage}
             alt=""
             aria-hidden="true"
             width={176}
