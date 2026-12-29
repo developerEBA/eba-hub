@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, use, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { DashboardIcon, type DashboardSection } from "./navigation";
 import { NavigationLink } from "./navigation-link";
@@ -10,8 +10,21 @@ import { useThemePreference, setThemePreference } from "./theme-preference";
 type Role = "CEO" | "Admin" | "HOD" | "Employee";
 type NavItem = { key: string; label: string; href: string; icon: string };
 
+function UnreadBadge({count}:{count:number}) {
+  return count>0?<span className="eba-dashboard__nav-unread" aria-label={`${count} unread messages`}>{count>99?"99+":count}</span>:null;
+}
+function DeferredUnreadBadge({count}:{count:Promise<number>}) { return <UnreadBadge count={use(count)}/>; }
+function UnreadTitle({count}:{count:number}) {
+  useEffect(()=>{document.title=count>0?`(${count}) EBA Hub`:"EBA Hub";},[count]);
+  return null;
+}
+function DeferredUnreadTitle({count}:{count:Promise<number>}) { return <UnreadTitle count={use(count)}/>; }
+function DeferredCalendarNav({eligibility,children}:{eligibility:Promise<boolean>;children:ReactNode}) {
+  return use(eligibility)?children:null;
+}
+
 export function DashboardFrame({
-  role, section, links, brand, account, sidebarAccount, banner, greeting, focus, fullScreen, unreadMessageCount=0, children,
+  role, section, links, brand, account, sidebarAccount, banner, greeting, focus, fullScreen, unreadMessageCount=0, unreadMessageCountPromise, employeeCalendarAvailablePromise, children,
 }: {
   role: Role;
   section: DashboardSection;
@@ -24,6 +37,8 @@ export function DashboardFrame({
   focus?: ReactNode;
   fullScreen?: boolean;
   unreadMessageCount?: number;
+  unreadMessageCountPromise?:Promise<number>;
+  employeeCalendarAvailablePromise?:Promise<boolean>;
   children: ReactNode;
 }) {
   const [sidebar, setSidebar] = useState({ collapsed: false, drawerOpen: false });
@@ -54,10 +69,6 @@ export function DashboardFrame({
     };
   }, []);
 
-  useEffect(() => {
-    const title=unreadMessageCount>0?`(${unreadMessageCount}) EBA Hub`:"EBA Hub";
-    document.title=title;
-  },[unreadMessageCount]);
 
   useEffect(() => {
     if (!drawerMode || !drawerOpen) return;
@@ -143,6 +154,7 @@ export function DashboardFrame({
       data-drawer-open={drawerOpen || undefined}
       data-mobile-open={viewport.phone && drawerOpen || undefined}
     >
+      {unreadMessageCountPromise ? <Suspense fallback={<UnreadTitle count={0}/>}><DeferredUnreadTitle count={unreadMessageCountPromise}/></Suspense> : <UnreadTitle count={unreadMessageCount}/>}
       <aside ref={sidebarRef} id="dashboard-sidebar" className="eba-dashboard__sidebar" aria-label="Dashboard navigation" role={drawerOpen ? "dialog" : undefined} aria-modal={drawerOpen ? true : undefined}>
         <div className="eba-dashboard__brand">
           <div className="eba-dashboard__brand-content">{brand}</div>
@@ -154,8 +166,8 @@ export function DashboardFrame({
           </button>
         </div>
         <nav aria-label="Dashboard">
-          {links.map(({ key, label, href, icon }) => (
-            <NavigationLink
+          {links.map(({ key, label, href, icon }) => {
+            const link=<NavigationLink
               key={key}
               className="eba-dashboard__overview"
               href={href}
@@ -167,9 +179,12 @@ export function DashboardFrame({
             >
               <DashboardIcon path={icon} />
               <span className="eba-dashboard__nav-label">{label}</span>
-              {key==="connect"&&unreadMessageCount>0&&<span className="eba-dashboard__nav-unread" aria-label={`${unreadMessageCount} unread messages`}>{unreadMessageCount>99?"99+":unreadMessageCount}</span>}
-            </NavigationLink>
-          ))}
+              {key==="connect"&&(unreadMessageCountPromise?<Suspense fallback={null}><DeferredUnreadBadge count={unreadMessageCountPromise}/></Suspense>:<UnreadBadge count={unreadMessageCount}/>)}
+            </NavigationLink>;
+            return role==="Employee"&&key==="calendar"&&employeeCalendarAvailablePromise
+              ? <Suspense key={key} fallback={null}><DeferredCalendarNav eligibility={employeeCalendarAvailablePromise}>{link}</DeferredCalendarNav></Suspense>
+              : link;
+          })}
         </nav>
         <div className="eba-dashboard__sidebar-account" aria-label="Account controls">{sidebarAccount}</div>
       </aside>

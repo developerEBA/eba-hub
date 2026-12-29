@@ -10,7 +10,7 @@ const read = (...parts) => fs.readFileSync(path.join(root, ...parts), "utf8");
 test("same floating read-only helper is mounted in the shared shell for every role", () => {
   const shell = read("src", "app", "dashboard", "dashboard-shell.tsx");
   const ui = read("src", "app", "dashboard", "assistant", "assistant.tsx");
-  assert.match(shell, /<EbaAssistant role=\{role\} userId=\{userId\} section=\{section\} employeeCalendarAvailable=\{employeeCalendarAvailable\}\/\>/);
+  assert.match(shell, /<EbaAssistant role=\{role\} userId=\{userId\} section=\{section\} employeeCalendarAvailable=\{employeeCalendarAvailable\} employeeCalendarAvailablePromise=\{employeeCalendarAvailablePromise\}\/\>/);
   assert.match(shell, /<AnnouncementPrompt\s*\/>/);
   assert.match(ui, /aria-label="EBA Assistant"/);
   assert.match(ui, /data-announcement-block/);
@@ -21,6 +21,8 @@ test("same floating read-only helper is mounted in the shared shell for every ro
   assert.match(ui, /role: "CEO" \| "Admin" \| "HOD" \| "Employee"/);
   assert.match(ui, /className="eba-assistant-launcher"/);
   assert.match(ui, /data-section=\{section\}/);
+  assert.match(ui, /data-assistant-blocked=\{blocked\|\|undefined\}/);
+  assert.doesNotMatch(ui, /\{!blocked && \(\s*<button/);
   assert.match(ui, /preferredPosition = useRef/);
   assert.match(ui, /preferredPosition\.current = preferred/);
   assert.match(ui, /eba-assistant-robot-176\.webp/);

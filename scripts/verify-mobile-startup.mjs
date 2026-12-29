@@ -47,6 +47,8 @@ test("launch art is vector-only, brand yellow, reduced motion and mobile guarded
   assert.match(mobileStartupStyles,/#E9C574/);
   assert.match(mobileStartupStyles,/prefers-reduced-motion:reduce/);
   assert.match(mobileStartupStyles,/pointer: coarse/);
+  assert.match(mobileStartupStyles,/ebaStartupFailOpen 3s step-end forwards/);
+  assert.match(mobileStartupStyles,/@keyframes ebaStartupFailOpen.*visibility:hidden;pointer-events:none/);
   assert.ok(Buffer.byteLength(markup+mobileStartupStyles+mobileStartupScript)<10000);
 });
 test("manifest preserves standalone install identity and the normal robot loader is unchanged",()=>{

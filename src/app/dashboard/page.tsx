@@ -112,8 +112,7 @@ async function ProtectedOverview() {
     client.rpc("employee_overview_open_tasks"),
     loadActiveAssignedProjects(client, user.id, role),
   ]));
-  const unread = await unreadPromise;
-  const unreadMessageCount = unread.error ? null : (Array.isArray(unread.data) ? unread.data as UnreadConversation[] : []).reduce((total, row) => total + Number(row.unread_count), 0);
+  const unreadMessageCountPromise = startOverview(unreadPromise.then(unread=>unread.error ? 0 : (Array.isArray(unread.data) ? unread.data as UnreadConversation[] : []).reduce((total,row)=>total+Number(row.unread_count),0),()=>0));
   async function renderExecutiveFocus() {
     const [taskListResult, focusMeetings] = await Promise.all([taskListPromise, focusPromise]);
     const taskRows = Array.isArray(taskListResult.data) ? taskListResult.data as (FocusTask & { is_assignee?: boolean; assignee_user_id?: string | null })[] : [];
@@ -226,7 +225,7 @@ async function ProtectedOverview() {
       </div>
     </>;
   }
-  return <DashboardShell role={role} section="overview" unreadMessageCount={unreadMessageCount} focus={<Suspense fallback={<FocusPending />}><StreamedOverviewSection content={startOverview(renderExecutiveFocus())} /></Suspense>}>
+  return <DashboardShell role={role} section="overview" unreadMessageCount={null} unreadMessageCountPromise={unreadMessageCountPromise} focus={<Suspense fallback={<FocusPending />}><StreamedOverviewSection content={startOverview(renderExecutiveFocus())} /></Suspense>}>
     <Suspense fallback={<OverviewPending role={role} />}><StreamedOverviewSection content={startOverview(renderExecutiveContent())} /></Suspense>
   </DashboardShell>;
 }
@@ -264,8 +263,8 @@ async function EmployeeOverview({
     unreadPromise,
     client.rpc("employee_overview_open_tasks"),
   ]));
-  const [unread, calendarRole] = await Promise.all([unreadPromise, calendarAccess]);
-  const unreadMessageCount = unread.error ? null : (Array.isArray(unread.data) ? unread.data as UnreadConversation[] : []).reduce((total, row) => total + Number(row.unread_count), 0);
+  const unreadMessageCountPromise = startOverview(unreadPromise.then(unread=>unread.error ? 0 : (Array.isArray(unread.data) ? unread.data as UnreadConversation[] : []).reduce((total,row)=>total+Number(row.unread_count),0),()=>0));
+  const employeeCalendarAvailablePromise = startOverview(calendarAccess.then(role=>Boolean(role),()=>false));
   const rawName = user.user_metadata?.full_name ?? user.user_metadata?.name;
   const name = typeof rawName === "string" ? rawName.trim().split(/\s+/)[0] : "";
   async function renderEmployeeFocus() {
@@ -316,7 +315,7 @@ async function EmployeeOverview({
     </div>
     </>;
   }
-  return <DashboardShell role="Employee" section="overview" unreadMessageCount={unreadMessageCount} employeeCalendarAvailable={Boolean(calendarRole)} greeting={<h1 id="dashboard-welcome">Welcome{name ? `, ${name}` : ""}</h1>} focus={<Suspense fallback={<FocusPending />}><StreamedOverviewSection content={startOverview(renderEmployeeFocus())} /></Suspense>}>
+  return <DashboardShell role="Employee" section="overview" unreadMessageCount={null} unreadMessageCountPromise={unreadMessageCountPromise} employeeCalendarAvailablePromise={employeeCalendarAvailablePromise} greeting={<h1 id="dashboard-welcome">Welcome{name ? `, ${name}` : ""}</h1>} focus={<Suspense fallback={<FocusPending />}><StreamedOverviewSection content={startOverview(renderEmployeeFocus())} /></Suspense>}>
     <Suspense fallback={<OverviewPending role="Employee" />}><StreamedOverviewSection content={startOverview(renderEmployeeContent())} /></Suspense>
   </DashboardShell>;
 }
@@ -343,8 +342,7 @@ async function HodOverview({
       .order("submitted_at", { ascending: false }).order("id").limit(3),
     loadActiveAssignedProjects(client, userId, "HOD"),
   ]));
-  const unread = await unreadPromise;
-  const unreadMessageCount = unread.error ? null : (Array.isArray(unread.data) ? unread.data as UnreadConversation[] : []).reduce((n, row) => n + Number(row.unread_count), 0);
+  const unreadMessageCountPromise = startOverview(unreadPromise.then(unread=>unread.error ? 0 : (Array.isArray(unread.data) ? unread.data as UnreadConversation[] : []).reduce((total,row)=>total+Number(row.unread_count),0),()=>0));
   async function renderHodFocus() {
     const [taskListResult, focusMeetings] = await Promise.all([taskListPromise, sharedFocus]);
     const rows = Array.isArray(taskListResult.data) ? taskListResult.data as (FocusTask & { is_assignee?: boolean; assignee_user_id?: string | null })[] : [];
@@ -426,7 +424,7 @@ async function HodOverview({
       </div>
     </>;
   }
-  return <DashboardShell role="HOD" section="overview" unreadMessageCount={unreadMessageCount} greeting={<h1 id="dashboard-welcome">Welcome to EBA Hub</h1>} focus={<Suspense fallback={<FocusPending />}><StreamedOverviewSection content={startOverview(renderHodFocus())} /></Suspense>}>
+  return <DashboardShell role="HOD" section="overview" unreadMessageCount={null} unreadMessageCountPromise={unreadMessageCountPromise} greeting={<h1 id="dashboard-welcome">Welcome to EBA Hub</h1>} focus={<Suspense fallback={<FocusPending />}><StreamedOverviewSection content={startOverview(renderHodFocus())} /></Suspense>}>
     <Suspense fallback={<OverviewPending role="HOD" />}><StreamedOverviewSection content={startOverview(renderHodContent())} /></Suspense>
   </DashboardShell>;
 }

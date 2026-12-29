@@ -5,7 +5,7 @@ import { placeTour, type Rect, type TourStep } from "./model";
 import "./tour.css";
 
 export async function saveTour(action:"claim"|"completed"|"skipped"){
-  const response=await fetch("/dashboard/assistant/tour",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action}),signal:AbortSignal.timeout(12000)});
+  const response=await fetch("/dashboard/assistant/tour",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action}),keepalive:action!=="claim",signal:AbortSignal.timeout(12000)});
   if(!response.ok) throw Error("Could not save tour progress. Please retry.");
   return await response.json() as {start?:boolean;saved?:boolean};
 }
@@ -18,13 +18,23 @@ export function GuideTour({steps,paused,onMove,onFinish,onDismiss}:{steps:TourSt
   const step=steps[index];
   useLayoutEffect(()=>{
     if(paused||!step)return;
-    const target=document.querySelector<HTMLElement>(step.target), bubble=panel.current;
-    if(!target||!bubble)return;
+    const bubble=panel.current;
+    if(!bubble)return;
+    let target:HTMLElement|null=null;
     const viewport=()=>({width:Math.min(window.innerWidth,window.visualViewport?.width??window.innerWidth),height:Math.min(window.innerHeight,window.visualViewport?.height??window.innerHeight)});
     const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame=0, aligned=false, focusFrame=0;
+    const resize=new ResizeObserver(()=>queue());resize.observe(bubble);
     const measure=()=>{
-      const size=viewport(), b=bubble.getBoundingClientRect(), real=target.getBoundingClientRect();
+      const size=viewport(), b=bubble.getBoundingClientRect();
+      const nextTarget=document.querySelector<HTMLElement>(step.target);
+      if(nextTarget!==target){if(target)resize.unobserve(target);target=nextTarget;aligned=false;if(target)resize.observe(target);}
+      const real=target?.getBoundingClientRect();
+      if(!target||!real||real.width<1||real.height<1||target.closest("[hidden]")){
+        // Streaming, refresh or a failed data request may remove a card. Never
+        // leave an invisible shield or inert dashboard behind while waiting.
+        setLayout(null);onMove({x:Math.max(12,size.width-b.width-12)+8,y:Math.max(12,size.height-b.height-12)+5});return;
+      }
       // If a card is taller than the phone, keep its heading and top content visible.
       const maxHeight=Math.max(55,size.height-b.height-110);
       const compact=size.width<700||real.width+b.width+36>size.width;
@@ -48,18 +58,21 @@ export function GuideTour({steps,paused,onMove,onFinish,onDismiss}:{steps:TourSt
       }
     };
     const queue=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;measure();});};
-    const resize=new ResizeObserver(queue);resize.observe(target);resize.observe(bubble);
+    const mutations=new MutationObserver(queue);
+    const dashboard=document.querySelector(".eba-dashboard");
+    if(dashboard)mutations.observe(dashboard,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","class","data-tour-target"]});
     window.addEventListener("scroll",queue,true);window.addEventListener("resize",queue);window.visualViewport?.addEventListener("resize",queue);
     queue();
-    return ()=>{if(frame)cancelAnimationFrame(frame);if(focusFrame)cancelAnimationFrame(focusFrame);resize.disconnect();window.removeEventListener("scroll",queue,true);window.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("resize",queue);};
+    return ()=>{if(frame)cancelAnimationFrame(frame);if(focusFrame)cancelAnimationFrame(focusFrame);resize.disconnect();mutations.disconnect();window.removeEventListener("scroll",queue,true);window.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("resize",queue);};
   },[step,paused,onMove]);
+  const ready=Boolean(!paused&&layout&&layout.spotlight.width>0&&layout.spotlight.height>0);
   useEffect(()=>{
-    if(paused)return;
+    if(!ready)return;
     const dashboard=document.querySelector<HTMLElement>(".eba-dashboard");
     if(!dashboard)return;
     const before=dashboard.inert;dashboard.inert=true;
     return ()=>{dashboard.inert=before;};
-  },[paused]);
+  },[ready]);
   async function finish(state:"completed"|"skipped"){
     if(lock.current)return;
     lock.current=true;setSaving(true);setError("");
@@ -69,14 +82,14 @@ export function GuideTour({steps,paused,onMove,onFinish,onDismiss}:{steps:TourSt
   }
   if(paused||!step)return null;
   const rect=layout?.spotlight;
-  const style:CSSProperties=layout?{left:layout.panel.x,top:layout.panel.y}:{left:"50%",top:"50%",visibility:"hidden"};
+  const style:CSSProperties=layout?{left:layout.panel.x,top:layout.panel.y}:{right:12,bottom:12};
   return <div className="eba-guide-tour" data-eba-tour>
-    <div className="eba-guide-tour__shield" aria-hidden="true"/>
+    {ready&&<div className="eba-guide-tour__shield" aria-hidden="true"/>}
     {rect&&<div className="eba-guide-tour__spotlight" aria-hidden="true" style={{left:rect.x,top:rect.y,width:rect.width,height:rect.height}}/>}
-    <div className="eba-guide-tour__bubble" ref={panel} style={style} role="dialog" data-eba-tour-dialog aria-modal="true" aria-labelledby="eba-guide-title" aria-describedby="eba-guide-copy"
+    <div className="eba-guide-tour__bubble" ref={panel} style={style} role="dialog" data-eba-tour-dialog aria-modal={ready||undefined} aria-labelledby="eba-guide-title" aria-describedby="eba-guide-copy"
       onKeyDown={event=>{
         if(event.key==="Escape"){event.preventDefault();void finish("skipped");}
-        if(event.key==="Tab"){
+        if(event.key==="Tab"&&ready){
           const controls=Array.from(panel.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")??[]);
           if(!controls.length){event.preventDefault();return;}
           const first=controls[0],last=controls.at(-1);
@@ -89,6 +102,7 @@ export function GuideTour({steps,paused,onMove,onFinish,onDismiss}:{steps:TourSt
         <button type="button" className="eba-guide-tour__skip" disabled={saving} onClick={()=>void finish("skipped")}>Skip</button>
       </div>
       <p id="eba-guide-copy" aria-live="polite">{step.description}</p>
+      {!ready&&<p className="eba-guide-tour__waiting" role="status">Waiting for this card. You can continue or skip.</p>}
       {error&&<div role="alert" className="eba-guide-tour__error"><p>{error}</p><button type="button" onClick={onDismiss}>Close for now</button></div>}
       <div className="eba-guide-tour__foot">
         <button type="button" disabled={index===0||saving} onClick={()=>{setError("");setIndex(i=>i-1);}}>Back</button>

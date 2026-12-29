@@ -73,3 +73,14 @@ test("tour endpoint derives identity from verified account, rejects other origin
   fail=true;assert.equal((await post("completed")).status,503);
   available=false;assert.equal((await post("claim")).status,503);
 });
+
+test("tour never leaves an invisible shield or locks the dashboard while finishing",()=>{
+  const overlay=fs.readFileSync(new URL("../src/app/dashboard/assistant/tour/tour.tsx",import.meta.url),"utf8");
+  const assistant=fs.readFileSync(new URL("../src/app/dashboard/assistant/assistant.tsx",import.meta.url),"utf8");
+  assert.match(overlay,/if\(!target\|\|!real[\s\S]*?setLayout\(null\)/);
+  assert.match(overlay,/\{ready&&<div className="eba-guide-tour__shield"/);
+  assert.match(overlay,/if\(!ready\)return;[\s\S]*?dashboard\.inert=true/);
+  assert.match(overlay,/return \(\)=>\{dashboard\.inert=before;\}/);
+  assert.match(overlay,/right:12,bottom:12/);
+  assert.match(assistant,/dismissTour\(\);void persistTour\(state\);/);
+});

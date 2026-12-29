@@ -46,7 +46,7 @@ async function DashboardAccount({ role, actor }: { role: DashboardRole; actor: D
   </>;
 }
 
-export async function DashboardShell({ role, section, banner, focus, fullScreen, greeting, unreadMessageCount: providedUnreadMessageCount, employeeCalendarAvailable: providedCalendarAvailable, children }: {
+export async function DashboardShell({ role, section, banner, focus, fullScreen, greeting, unreadMessageCount: providedUnreadMessageCount, unreadMessageCountPromise, employeeCalendarAvailable: providedCalendarAvailable, employeeCalendarAvailablePromise, children }: {
   role: "CEO" | "Admin" | "HOD" | "Employee";
   section: DashboardSection;
   banner?: ReactNode;
@@ -54,7 +54,9 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
   fullScreen?: boolean;
   greeting?: ReactNode;
   unreadMessageCount?: number | null;
+  unreadMessageCountPromise?: Promise<number>;
   employeeCalendarAvailable?: boolean;
+  employeeCalendarAvailablePromise?: Promise<boolean>;
   children: ReactNode;
 }) {
   let employeeCalendarAvailable = providedCalendarAvailable ?? false;
@@ -66,12 +68,15 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
       const { client, user } = actor;
       userId = user.id;
       if (providedUnreadMessageCount === undefined) {
-        const { data } = await client.rpc("connect_unread_counts");
-        unreadMessageCount = ((data ?? []) as { unread_count: number }[]).reduce((sum: number, row: { unread_count: number }) => sum + Number(row.unread_count || 0), 0);
+        // Overview passes its shared query separately, so it never waits here.
+        if (!unreadMessageCountPromise) {
+          const { data } = await client.rpc("connect_unread_counts");
+          unreadMessageCount = ((data ?? []) as { unread_count: number }[]).reduce((sum: number, row: { unread_count: number }) => sum + Number(row.unread_count || 0), 0);
+        }
       }
     }
   } catch { unreadMessageCount = 0; }
-  if (role === "Employee" && providedCalendarAvailable === undefined) {
+  if (role === "Employee" && providedCalendarAvailable === undefined && !employeeCalendarAvailablePromise) {
     try {
       if (actor?.role === role) employeeCalendarAvailable = (await getEmployeeCalendarAccess(actor.client, actor.user)) === "Employee";
     } catch {
@@ -89,12 +94,14 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
     <DashboardFrame
       role={role}
       unreadMessageCount={unreadMessageCount}
+      unreadMessageCountPromise={unreadMessageCountPromise}
+      employeeCalendarAvailablePromise={employeeCalendarAvailablePromise}
       section={section}
-      links={navigationForRole(role, employeeCalendarAvailable)}
+      links={navigationForRole(role, employeeCalendarAvailablePromise ? true : employeeCalendarAvailable)}
       fullScreen={fullScreen}
       brand={<Image className="eba-dashboard__wordmark eba-dashboard__wordmark--sidebar" src="/images/eba-hub-wordmark.webp" alt="EBA Hub" width={480} height={182} sizes="160px" unoptimized loading="eager" />}
       account={<Suspense fallback={<button type="button" className="eba-notifications__trigger" disabled aria-label="Loading notifications"><DashboardIcon path="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></button>}>
-        <NotificationBell role={role} unreadMessageCount={unreadMessageCount} actor={actor?.role === role ? actor : null}/>
+        <NotificationBell role={role} unreadMessageCount={unreadMessageCount} actor={actor?.role === role ? actor : null} unreadMessageCountPromise={unreadMessageCountPromise}/>
       </Suspense>}
       sidebarAccount={<Suspense fallback={<>
         <Link className="eba-dashboard__identity" href="/dashboard/settings" prefetch={false} aria-label="Account settings"><span className="eba-dashboard__avatar eba-dashboard__avatar--initials" aria-hidden="true">…</span><span className="eba-dashboard__identity-labels"><span className="eba-dashboard__role">{role}</span></span></Link>
@@ -113,6 +120,6 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
     <AnnouncementPrompt />
     {userId&&<PushAccountGuard userId={userId}/>}
     {userId&&<AppPresenceHeartbeat userId={userId}/>}
-    <EbaAssistant role={role} userId={userId} section={section} employeeCalendarAvailable={employeeCalendarAvailable}/>
+    <EbaAssistant role={role} userId={userId} section={section} employeeCalendarAvailable={employeeCalendarAvailable} employeeCalendarAvailablePromise={employeeCalendarAvailablePromise}/>
   </>;
 }

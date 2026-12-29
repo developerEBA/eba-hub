@@ -32,7 +32,12 @@ function fixture(role,{eligible=true,denied=false}={}){
    return wait(gate,data,name).then(resolve,reject);
   }};
  }};
- const shell=({role,focus,children,unreadMessageCount,employeeCalendarAvailable})=>React.createElement('div',{'data-verified-shell':role,'data-unread':unreadMessageCount,'data-calendar':employeeCalendarAvailable},focus,children);
+ const frameExports={};
+ const frameSource=ts.transpileModule(read("src/app/dashboard/dashboard-frame.tsx"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
+ const frameImports={'react':React,'react/jsx-runtime':require('react/jsx-runtime'),'next/image':{__esModule:true,default:()=>React.createElement('span')},'./navigation':{DashboardIcon:()=>React.createElement('span')},'./navigation-link':{NavigationLink:({children,...props})=>React.createElement('a',props,children)},'./dashboard-sidebar-state':{},'./theme-preference':{useThemePreference:()=>'light',setThemePreference(){}}};
+ vm.runInNewContext(frameSource,{exports:frameExports,require:name=>{if(!Object.hasOwn(frameImports,name))throw Error('Unexpected frame import '+name);return frameImports[name]},console});
+ const links=[{key:'overview',label:'Overview',href:'/dashboard',icon:'x'},{key:'connect',label:'Messages',href:'/dashboard/connect',icon:'x'},{key:'calendar',label:'Calendar',href:'/dashboard/calendar',icon:'x'}];
+ const shell=({role,focus,children,unreadMessageCount,unreadMessageCountPromise,employeeCalendarAvailablePromise})=>React.createElement('div',{'data-verified-shell':role},React.createElement(frameExports.DashboardFrame,{role,section:'overview',links,unreadMessageCount,unreadMessageCountPromise,employeeCalendarAvailablePromise,brand:'EBA',account:'Account',sidebarAccount:'Profile',focus},children));
  const card=({title,children})=>React.createElement('section',null,React.createElement('h2',null,title),children);
  const comp=(label)=>function FixtureComponent(){return React.createElement('div',null,label)};
  const imports={
@@ -56,8 +61,15 @@ for(const role of ['CEO','Admin','HOD','Employee'])test(`${role}: authenticated 
  try{
   await new Promise(r=>setTimeout(r,25));assert.equal(f.calls.length,0,'no queries before access');
   f.gates.auth.resolve();await waitFor(()=>f.calls.includes('connect_unread_counts'),'authenticated unread');
-  f.gates.unread.resolve();if(role==='Employee')f.gates.calendarAuth.resolve();
+  // Authenticated navigation must paint before either optional count or
+  // Employee calendar eligibility is available.
   await waitFor(()=>html.includes(`data-verified-shell="${role}"`),'usable dashboard shell');
+  assert.match(html,/aria-label="Messages"/);
+  assert.doesNotMatch(html,/3 unread messages/);
+  if(role==='Employee')assert.doesNotMatch(html,/aria-label="Calendar"/);
+  f.gates.unread.resolve();if(role==='Employee')f.gates.calendarAuth.resolve();
+  await waitFor(()=>html.includes('3 unread messages'),'streamed unread badge');
+  if(role==='Employee')await waitFor(()=>html.includes('aria-label="Calendar"'),'authorized calendar link');
   assert.match(html,/Loading workspace summary/);assert.match(html,/Loading today’s work/);assert.doesNotMatch(html,/data-real-metrics|real recognition|real upcoming meetings/);
   assert.equal(f.calls.filter(x=>x==='connect_unread_counts').length,1);
   assert.equal(f.calls.filter(x=>x==='employee_project_list').length,1,'task queries shared between focus and metrics');
@@ -72,7 +84,7 @@ for(const role of ['CEO','Admin','HOD','Employee'])test(`${role}: authenticated 
 test('Employee without Calendar authority never starts either calendar content call',async()=>{
  const f=fixture('Employee',{eligible:false}),out=new PassThrough();let html='';out.on('data',c=>html+=c.toString());const finished=new Promise(r=>out.on('end',r));
  const stream=renderToPipeableStream(React.createElement("div",null,React.createElement(f.Dashboard)),{onShellReady(){stream.pipe(out)}});
- try{for(const g of Object.values(f.gates))g.resolve();await finished;assert.match(html,/data-calendar="false"/);assert.match(html,/Calendar is not available/);assert(!f.calls.includes('upcoming-meetings'));assert(!f.calls.includes('focus-meetings'))}finally{stream.abort();out.destroy()}
+ try{for(const g of Object.values(f.gates))g.resolve();await finished;assert.doesNotMatch(html,/aria-label="Calendar"/);assert.match(html,/Calendar is not available/);assert(!f.calls.includes('upcoming-meetings'));assert(!f.calls.includes('focus-meetings'))}finally{stream.abort();out.destroy()}
 });
 test('shell does not repeat a failed unread-count query and native robot source remains independent',()=>{
  assert.match(read('src/app/dashboard/dashboard-shell.tsx'),/if \(providedUnreadMessageCount === undefined\)/);

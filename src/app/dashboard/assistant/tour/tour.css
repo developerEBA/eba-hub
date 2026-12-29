@@ -29,3 +29,7 @@ html[data-theme=dark] .eba-guide-tour__error,html[data-eba-theme=dark] .eba-guid
 @media(prefers-reduced-motion:reduce){.eba-guide-tour *, .eba-assistant-launcher[data-touring=true],.eba-assistant-launcher[data-tour-return=true],.eba-assistant-launcher[data-touring=true] .eba-assistant-launcher__robot{animation:none!important;transition:none!important;scroll-behavior:auto!important;}}
 
 .eba-dashboard [data-tour-target] {scroll-margin-block-start:72px;scroll-margin-block-end:16px;}
+.eba-guide-tour__waiting {font-size:11px;color:#536c5e;}
+html[data-theme=dark] .eba-guide-tour__waiting {color:#d6d9c5;}
+
+.eba-assistant-launcher[data-assistant-blocked=true] {visibility:hidden;pointer-events:none;animation:none!important;}

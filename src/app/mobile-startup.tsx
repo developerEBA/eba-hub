@@ -10,6 +10,7 @@ export const mobileStartupStyles = `
     width:100%;height:100%;height:100dvh;overflow:hidden;isolation:isolate;
     background:radial-gradient(ellipse at 50% 46%,#124e38 0%,#07352a 31%,#052d24 70%,#052d24 100%);
     color:#f8efce;font-family:Arial,Helvetica,sans-serif;user-select:none;
+    animation:ebaStartupFailOpen 3s step-end forwards;
   }
   #eba-mobile-startup .eba-startup__ribbon {
     position:absolute;pointer-events:none;width:min(100%,42rem);height:auto;overflow:visible;z-index:-1;
@@ -31,6 +32,7 @@ export const mobileStartupStyles = `
   .eba-startup__track {position:relative;width:5rem;height:3px;border-radius:100px;overflow:hidden;background:#e9c57435;}
   .eba-startup__track::after {content:"";position:absolute;inset-block:0;left:0;width:42%;border-radius:100px;background:#E9C574;animation:ebaStartupTrack 1s cubic-bezier(.4,0,.2,1) infinite}
   .eba-startup__caption {font-size:.68rem;font-weight:500;line-height:1.3;letter-spacing:.055em;color:#d6d8c3}
+  @keyframes ebaStartupFailOpen {0%{visibility:visible}100%{visibility:hidden;pointer-events:none}}
   @keyframes ebaStartupPulse {0%,100%{transform:scale(.94);opacity:.83}50%{transform:scale(1);opacity:1}}
   @keyframes ebaStartupTrack {0%{transform:translateX(-105%)}100%{transform:translateX(245%)}}
 

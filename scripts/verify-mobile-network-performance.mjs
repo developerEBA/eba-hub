@@ -82,7 +82,7 @@ test("mobile data saver avoids speculative sidebar prefetch and noncritical robo
   assert.match(link,/useState<true \| false>\(false\)/);
   assert.match(link,/saveData/);
   assert.doesNotMatch(link,/onTouchStart/);
-  assert.match(read("src/app/dashboard/assistant/assistant.tsx"),/eba-assistant-robot-176.webp[\s\S]*?loading="lazy"[\s\S]*?fetchPriority="low"/);
+  assert.match(read("src/app/dashboard/assistant/assistant.tsx"),/eba-assistant-robot-176.webp[\s\S]*?loading="eager"[\s\S]*?fetchPriority="low"/);
   const original=statSync(new URL("public/images/eba-assistant-robot.webp",root)).size;
   const resized=statSync(new URL("public/images/eba-assistant-robot-176.webp",root)).size;
   assert.ok(resized<original/2);
