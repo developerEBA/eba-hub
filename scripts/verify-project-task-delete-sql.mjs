@@ -25,7 +25,9 @@ create table public.staff_department_assignments(user_id uuid,department text);
 create table public.connect_profiles(user_id uuid,display_name text);
 create table public.department_plans(id uuid primary key,status text,department text,title text,period_kind text,period_start date);
 create table public.department_plan_items(id uuid primary key,plan_id uuid,title text,due_date date,status text,assignee_user_id uuid,assigned_by uuid,assigned_by_role text,completed_at timestamptz,completed_by uuid,created_at timestamptz,deadline_reminder_revision integer default 1);
-create table public.department_plan_item_completion_events(id bigint generated always as identity,item_id uuid,employee_id uuid,reported_at timestamptz);
+create table public.department_plan_item_completion_events(id bigint generated always as identity primary key,item_id uuid not null references public.department_plan_items(id),employee_id uuid not null references auth.users(id),reported_at timestamptz not null default statement_timestamp(),event_kind text not null check(event_kind='employee_reported'));
+alter table public.department_plan_item_completion_events enable row level security;
+revoke all on public.department_plan_item_completion_events from public,anon,authenticated;
 create table public.employee_project_tasks(id uuid primary key default gen_random_uuid(),title text,due_date date,status text default 'not_started',assigned_by uuid,assignee_user_id uuid,assignment_version integer default 1,version integer default 1,created_at timestamptz default now(),updated_at timestamptz default now(),assigned_by_role text,deadline_reminder_revision integer default 1);
 create table public.employee_project_task_requests(actor_id uuid,request_id uuid,request_hash text,task_id uuid references public.employee_project_tasks(id),primary key(actor_id,request_id));
 create table public.employee_project_task_completion_events(id bigint generated always as identity,task_id uuid references public.employee_project_tasks(id),employee_id uuid,assignment_version integer,reported_at timestamptz default now());
@@ -48,6 +50,8 @@ revoke all on public.employee_project_tasks from public,authenticated,anon;
  await db.exec(`create function eba_private.web_push_recipient_is_current(p_notification jsonb,p_person uuid,p_flag boolean) returns boolean language plpgsql as $$
  begin return exists(select 1 from public.hub_notifications n where n.recipient_id=p_person and exists(select 1 from public.employee_project_task_completion_events e where e.id=n.employee_task_completion_event_id and e.employee_id<>p_person)); end $$;`);
  await db.exec(migration);
+ await db.exec(fn(scope,"eba_private.notify_department_task_completion"));
+ await db.exec("create trigger notify_department_task_completion after insert on public.department_plan_item_completion_events for each row execute function eba_private.notify_department_task_completion()");
  const uid=i=>"00000000-0000-4000-8000-"+String(i).padStart(12,"0");
  const [employee,admin,hod,inactive,ceo]=[1,2,3,4,5].map(uid);
  for(const [id,role] of [[employee,"staff"],[admin,"admin"],[hod,"hod"],[inactive,"staff"],[ceo,"ceo"]]){
@@ -80,6 +84,33 @@ revoke all on public.employee_project_tasks from public,authenticated,anon;
  await assert.rejects(q("select public.employee_project_task_save($1,$2,1,'Edited',null,$3)",[uid(23),completed,hod]),/cannot be edited/);
  await del(completed);await actor(inactive);await assert.rejects(del(inactiveTask),e=>e.code==="42501");
  await db.exec("reset role");
+ // Reproduce the real hosted NOT NULL error on an authorized synthetic plan item.
+ const focusItems=[uid(30),uid(31),uid(32),uid(33)];
+ await q("insert into public.staff_department_assignments values($1,'graphics')",[employee]);
+ for(const [index,assignee] of [employee,hod,admin,ceo].entries()){
+   await q("insert into public.department_plan_items(id,plan_id,title,status,assignee_user_id,assigned_by,created_at) values($1,$2,'Synthetic focus task','not_started',$3,$4,now())",[focusItems[index],plan,assignee,assignee===admin?ceo:admin]);
+ }
+ const complete=id=>q("select public.employee_department_plan_item_status($1,'completed') result",[id]);
+ await actor(employee);
+ await assert.rejects(complete(focusItems[0]),e=>e.code==="23502" && /event_kind/.test(e.message));
+ await db.exec("reset role");
+ assert.equal((await q("select status from public.department_plan_items where id=$1",[focusItems[0]]))[0].status,"not_started");
+ assert.equal((await q("select count(*)::int n from public.department_plan_item_completion_events"))[0].n,0);
+ await db.exec(read(readdirSync(root).find(n=>n.endsWith("_department_completion_event_default.sql"))));
+ for(const [index,assignee] of [employee,hod,admin,ceo].entries()){
+   await actor(assignee);
+   await assert.rejects(complete(focusItems[(index+1)%4]),e=>e.code==="42501");
+   const saved=(await complete(focusItems[index]))[0].result;
+   assert.equal(saved.status,"completed");assert.equal(saved.changed,true);
+   assert.equal((await complete(focusItems[index]))[0].result.changed,false);
+   assert.equal((await list()).find(t=>t.task_id===focusItems[index]).status,"completed");
+   await assert.rejects(q("select public.employee_department_plan_item_status($1,'not_started')",[focusItems[index]]),/read-only/);
+ }
+ await db.exec("reset role");
+ const eventRows=await q("select event_kind,count(*)::int n from public.department_plan_item_completion_events group by event_kind");
+ assert.deepEqual(eventRows,[{event_kind:"employee_reported",n:4}]);
+ assert.equal((await q("select count(*)::int n from public.hub_notifications where department_task_completion_event_id is not null"))[0].n,4);
+ assert.equal((await q("select has_table_privilege('authenticated','public.department_plan_item_completion_events','INSERT') ok"))[0].ok,false);
  assert.equal((await q("select count(*)::int n from public.employee_project_tasks where deleted_at is not null"))[0].n,3);
  assert.equal((await q("select count(*)::int n from public.employee_project_task_requests"))[0].n,1);
  assert.equal((await q("select count(*)::int n from public.employee_project_task_completion_events"))[0].n,1);

@@ -3639,7 +3639,11 @@ button.eba-connect__person:hover { text-decoration: underline; }
 .eba-today-focus__entry-copy { display:grid; gap:.08rem; min-width:0; }
 .eba-today-focus__entry-copy > a { overflow:hidden; color:#fff8e9; font-size:13px; font-weight:600; line-height:1.3; text-decoration:none; text-overflow:ellipsis; white-space:nowrap; }
 .eba-today-focus__entry-copy > span { color:#d1ded4; font-size:.68rem; line-height:1.2; }
-.eba-today-focus__checkbox { width:.95rem; height:.95rem; margin:0; accent-color:#ffcf59; cursor:pointer; }
+.eba-today-focus__check-target { display:grid; place-items:center; min-width:2rem; min-height:2rem; cursor:pointer; }
+.eba-today-focus__checkbox { width:1.15rem; height:1.15rem; margin:0; accent-color:#ffcf59; cursor:pointer; }
+.eba-today-focus__checkbox:checked:disabled { appearance:none; border:1px solid #b8f7c9; border-radius:.25rem; background:#146c43 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4 10 4 4 8-8' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; opacity:1; filter:none; cursor:default; }
+.eba-today-focus__entry[data-completed="true"] .eba-today-focus__entry-copy > a { text-decoration:line-through; }
+.eba-today-focus__task-success { color:#b8f7c9!important; font-weight:700; }
 .eba-today-focus__checkbox:disabled { cursor:wait; }
 .eba-today-focus__readonly { color:#e8d8ad; font-size:.62rem; white-space:nowrap; }
 .eba-today-focus__task-error { color:#ffe1d8!important; font-size:.68rem!important; white-space:normal!important; }
@@ -6400,6 +6404,7 @@ button.eba-connect__person:hover { text-decoration: underline; }
 [data-section="connect"] .eba-connect__presence-dot[data-online="true"] {background:#16a34a;}
 [data-theme="dark"] [data-section="connect"] .eba-connect__presence-dot {background:#9ca3af;}
 [data-theme="dark"] [data-section="connect"] .eba-connect__presence-dot[data-online="true"] {background:#53dd91;}
+[data-section="connect"] .eba-connect__presence-dot[data-presence="unknown"] {background:transparent;border-color:#a9b7ad;}
 [data-theme="dark"] [data-section="connect"] .eba-connect__identity small {color:var(--eba-theme-secondary);}
 
 /* Compact, dedicated destructive control for standalone project tasks. */
@@ -6427,3 +6432,24 @@ button.eba-connect__person:hover { text-decoration: underline; }
 
 /* Nonmodal connection status: never intercepts dashboard taps. */
 .eba-connection-status {position:fixed;z-index:69;inset:auto auto max(10px,env(safe-area-inset-bottom)) 10px;background:#123b2e;color:#fff4d1;border:1px solid #c49b3c;border-radius:9px;padding:8px 11px;font:650 12px/1.3 Arial,sans-serif;pointer-events:none;max-width:calc(100vw - 92px);box-shadow:0 3px 12px #0003;}
+
+/* Message receipts: dedicated dialog styles stay loaded across Connect navigation. */
+.eba-receipt-wrap { display:inline-flex; min-width:0; position:relative; align-items:center; }
+.eba-receipt-receipt { color:#d0e0d9!important; background:transparent!important; border:0!important; padding:.15rem .3rem; font-weight:800; cursor:pointer; }
+.eba-receipt-receipt[data-state="read"],.eba-receipt-receipt[data-state="listened"] { color:#86d9ff!important; }
+.eba-receipt-info { position:fixed; z-index:15; inset:0; margin:auto; box-sizing:border-box; padding:1rem; width:min(21rem,calc(100vw - 1.5rem)); max-height:min(75dvh,30rem); overflow:auto; background:#14392d; color:#f5f7f5; border:1px solid #557669; border-radius:1rem; box-shadow:0 12px 36px #0006; white-space:normal; overflow-wrap:anywhere; text-align:start; font-size:.875rem; line-height:1.4; }
+.eba-receipt-info::backdrop { background:#03150fcc; }
+.eba-receipt-header { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+.eba-receipt-header h2 { margin:0; color:#f5f7f5!important; font-size:1.05rem; line-height:1.3; font-weight:750; }
+.eba-receipt-info .eba-receipt-close { display:grid; place-items:center; width:2rem; height:2rem; flex:none; border:1px solid #557669; border-radius:50%; color:#f5f7f5!important; background:#294b3e!important; font-size:1.3rem; line-height:1; padding:0; cursor:pointer; }
+.eba-receipt-info .eba-receipt-summary { margin:.25rem 0 .75rem; font-size:.78rem; color:#d0e0d9!important; }
+.eba-receipt-recipients { display:grid; gap:.5rem; min-width:0; }
+.eba-receipt-info .eba-receipt-recipient { min-width:0; padding:.65rem; border:1px solid #557669; border-radius:.65rem; background:#203f34; color:#f5f7f5!important; }
+.eba-receipt-recipient > strong { display:block; font-size:.85rem; color:#f5f7f5!important; }
+.eba-receipt-recipient dl { margin:.4rem 0 0; font-size:.75rem; display:grid; gap:.3rem; }
+.eba-receipt-recipient dl div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.65fr); align-items:start; gap:.4rem; }
+.eba-receipt-recipient dt { color:#c1d2ca!important; }
+.eba-receipt-recipient dd { margin:0; text-align:right; color:#f5f7f5!important; font-variant-numeric:tabular-nums; }
+.eba-receipt-info .eba-receipt-empty { border:1px solid #557669; border-radius:.65rem; padding:.65rem; margin:0; background:#203f34; color:#d0e0d9!important; font-size:.8rem; }
+.eba-receipt-info .eba-receipt-note { display:block; margin-top:.6rem; color:#d0e0d9!important; font-size:.7rem; }
+.eba-receipt-info button:focus-visible { outline:2px solid #e9c574; outline-offset:2px; }

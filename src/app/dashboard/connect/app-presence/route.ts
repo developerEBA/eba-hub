@@ -6,8 +6,8 @@ const headers = { "Cache-Control": "private, no-store", "Vary": "Cookie", "X-Con
 export async function GET() {
   const { client } = await requireOverviewAccess();
   const { data, error } = await client.rpc("connect_online_people");
-  if (error) return Response.json({ error: "Presence unavailable." }, { status: 403, headers });
-  return Response.json({ online: Array.isArray(data) ? data : [] }, { headers });
+  if (error || !Array.isArray(data) || !data.every(isConversationId)) return Response.json({ error: "Presence unavailable." }, { status: error?.code === "42501" ? 403 : 503, headers });
+  return Response.json({ online: data }, { headers });
 }
 
 export async function POST(request: Request) {
@@ -20,5 +20,5 @@ export async function POST(request: Request) {
     return new Response(null, { status: 400, headers });
   if (payload.expectedUserId !== user.id) return new Response(null, { status: 403, headers });
   const { error } = await client.rpc("connect_update_app_presence", { p_session: payload.session, p_active: payload.active });
-  return new Response(null, { status: error ? 403 : 204, headers });
+  return new Response(null, { status: error ? (error.code === "42501" ? 403 : 503) : 204, headers });
 }

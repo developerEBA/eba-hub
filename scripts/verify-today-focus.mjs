@@ -252,6 +252,10 @@ test("shared Overview combines task panels into Priority Work without separate N
   assert.match(focusUi,/setInterval\(\(\)=>refresh\.queue\(\),60_000\)/);
   assert.match(focusUi,/createResumeRefresh/);
   assert.match(focusUi, /task\.can_update === true[\s\S]*?type="checkbox"[\s\S]*?onChange=\{\(\) => void completeTask\(task\)\}/);
+  assert.match(focusUi, /result\?\.status !== "completed"[\s\S]*?setCompletionReceipts/);
+  assert.match(focusUi, /checked=\{task.status === "completed"\}/);
+  assert.match(focusUi, /Completed ✓/);
+  assert.match(focusUi, /Saving…/);
   assert.match(focusUi, /fetch\("\/dashboard\/projects\/api"[\s\S]*?action: "update_status"[\s\S]*?status: "completed"/);
   assert.match(focusUi, /router\.refresh\(\)/);
   assert.match(focusRefresh, /localStorage\.setItem/);

@@ -30,9 +30,14 @@ export function TodayFocus({
   useEffect(()=>{setMeetings(initialMeetings);setMeetingError(!meetingsReady);},[initialMeetings,meetingsReady]);
   const [pendingTasks, setPendingTasks] = useState<Set<string>>(() => new Set());
   const [completedTasks, setCompletedTasks] = useState<Set<string>>(() => new Set());
+  const [completionReceipts, setCompletionReceipts] = useState<FocusTask[]>([]);
   const [taskErrors, setTaskErrors] = useState<Record<string, string>>({});
   const today = lagosToday(new Date(now));
-  const visibleTasks = useMemo(() => tasksForTodayFocus(tasks, today).filter((task) => !completedTasks.has(focusTaskKey(task))).slice(0, 2), [tasks, today, completedTasks]);
+  const visibleTasks = useMemo(() => [
+    ...completionReceipts,
+    ...tasksForTodayFocus(tasks, today).filter((task) => !completedTasks.has(focusTaskKey(task))
+      && !completionReceipts.some((receipt) => focusTaskKey(receipt) === focusTaskKey(task))),
+  ].slice(0, 2), [tasks, today, completedTasks, completionReceipts]);
   const stillToday = useMemo(() => meetings.filter((meeting) => meeting.status === "scheduled"
     && Date.parse(meeting.ends_at) > now), [meetings, now]);
   const entries = useMemo(() => prioritizeTodayEntries(stillToday, [], new Date(now), today), [stillToday, now, today]);
@@ -42,8 +47,16 @@ export function TodayFocus({
     return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => setCompletedTasks(new Set()), [userId]);
-  useEffect(() => setCompletedTasks((current) => new Set([...current].filter((key) => tasks.some((task) => focusTaskKey(task) === key && task.status === "completed")))), [tasks]);
+  useEffect(() => { setCompletedTasks(new Set()); setCompletionReceipts([]); }, [userId]);
+  // Keep a successful save hidden from stale server snapshots. Once the
+  // server confirms completion (or the row disappears), it owns the status.
+  useEffect(() => setCompletedTasks((current) => new Set([...current].filter((key) =>
+    tasks.some((task) => focusTaskKey(task) === key && task.status !== "completed")))), [tasks]);
+  useEffect(() => {
+    if (!completionReceipts.length) return;
+    const timer = window.setTimeout(() => setCompletionReceipts([]), 1800);
+    return () => window.clearTimeout(timer);
+  }, [completionReceipts]);
 
   useEffect(() => {
     const refresh = createResumeRefresh({run:()=>router.refresh(),visible:()=>!document.hidden,online:()=>navigator.onLine!==false});
@@ -90,9 +103,10 @@ export function TodayFocus({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "update_status", taskId: task.task_id, recordType: task.record_type, status: "completed" }),
       });
-      const result = await response.json().catch(() => null) as { error?: unknown } | null;
-      if (!response.ok) throw new Error(typeof result?.error === "string" ? result.error : "Task completion could not be saved. Retry shortly.");
+      const result = await response.json().catch(() => null) as { error?: unknown; status?: unknown } | null;
+      if (!response.ok || result?.status !== "completed") throw new Error(typeof result?.error === "string" ? result.error : "Task completion could not be saved. Retry shortly.");
       setCompletedTasks((current) => new Set(current).add(key));
+      setCompletionReceipts((current) => [...current.filter((receipt) => focusTaskKey(receipt) !== key), { ...task, status: "completed" }]);
       announceTodayFocusTaskChange(userId);
     } catch (error) {
       setTaskErrors((current) => ({ ...current, [key]: error instanceof Error ? error.message : "Task completion could not be saved. Retry shortly." }));
@@ -111,11 +125,11 @@ export function TodayFocus({
         <div className="eba-today-focus__entry-copy"><Link href={`/dashboard/calendar?meeting=${meeting.id}`} prefetch={false}>{meeting.title}</Link><span>{clock.format(new Date(meeting.starts_at))}–{clock.format(new Date(meeting.ends_at))} WAT</span></div>
         {join.url ? <a className="eba-today-focus__join" href={`/dashboard/calendar/api/${meeting.id}/join`} target="_blank" rel="noopener noreferrer">Join</a> : <Link className="eba-today-focus__join" title={join.label} href={`/dashboard/calendar?meeting=${meeting.id}`} prefetch={false}>Details</Link>}
       </li>;
-    })}{visibleTasks.map((task) => <li className="eba-today-focus__entry" key={`task:${focusTaskKey(task)}`}>
+    })}{visibleTasks.map((task) => <li className="eba-today-focus__entry" data-completed={task.status === "completed"} key={`task:${focusTaskKey(task)}`}>
       {task.can_update === true
-        ? <input className="eba-today-focus__checkbox" type="checkbox" checked={false} disabled={pendingTasks.has(focusTaskKey(task))} aria-label={`Mark ${task.title} complete`} onChange={() => void completeTask(task)} />
+        ? <label className="eba-today-focus__check-target"><input className="eba-today-focus__checkbox" type="checkbox" checked={task.status === "completed"} disabled={task.status === "completed" || pendingTasks.has(focusTaskKey(task))} aria-label={task.status === "completed" ? `${task.title} completed` : `Mark ${task.title} complete`} onChange={() => void completeTask(task)} /></label>
         : <span className="eba-today-focus__readonly" aria-label="Read only" title="Read only">Read only</span>}
-      <div className="eba-today-focus__entry-copy"><Link href={`/dashboard/projects?tab=${task.assigned_by_user_id === userId ? "my-tasks" : "assigned-to-me"}#task-${task.task_id}`}>{task.title}</Link>{taskErrors[focusTaskKey(task)] && <span className="eba-today-focus__task-error" role="status">{taskErrors[focusTaskKey(task)]}</span>}</div>
+      <div className="eba-today-focus__entry-copy"><Link href={`/dashboard/projects?tab=${task.assigned_by_user_id === userId ? "my-tasks" : "assigned-to-me"}#task-${task.task_id}`}>{task.title}</Link>{task.status === "completed" ? <span className="eba-today-focus__task-success" role="status">Completed ✓</span> : pendingTasks.has(focusTaskKey(task)) ? <span role="status">Saving…</span> : taskErrors[focusTaskKey(task)] && <span className="eba-today-focus__task-error" role="status">{taskErrors[focusTaskKey(task)]}</span>}</div>
     </li>)}</ul> : null}
     {!taskError && !visibleTasks.length && <p className="eba-today-focus__empty">All caught up.</p>}
     {taskError && <p className="eba-today-focus__empty" role="status">Today’s task list is unavailable right now.</p>}

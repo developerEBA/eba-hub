@@ -29,14 +29,20 @@ test("online presence is authenticated, private, per-tab and bounded",()=>{
   assert.doesNotMatch(route,/service_role|serviceRole|\.from\(/);
 });
 test("one dashboard heartbeat and one visible Connect status loop update both direct avatars",()=>{
-  assert.match(read("src/app/dashboard/dashboard-shell.tsx"),/<AppPresenceHeartbeat userId=\{userId\}\/>/);
+  assert.match(read("src/app/dashboard/layout.tsx"),/<AppPresenceHeartbeat userId=\{actor.user.id\}\/>/);
+  assert.match(read("src/app/dashboard/layout.tsx"),/<Suspense fallback=\{null\}><DashboardPresence\/><\/Suspense>/);
+  assert.doesNotMatch(read("src/app/dashboard/dashboard-shell.tsx"),/<AppPresenceHeartbeat/);
   assert.match(client,/crypto.randomUUID\(\)/);
   assert.match(client,/if \(!document.hidden\) controller.update\(true, true\)/);
   assert.match(client,/20000/);
   assert.match(client,/document.hidden \|\| pending/);
   assert.match(client,/timer = setTimeout\(check, 8000\)/);
-  assert.match(client,/catch \{[\s\S]*?setOnline\(new Set\(\)\)/);
-  assert.match(client,/role="img" aria-label=\{online \? "Online" : "Offline"\}/);
+  assert.match(client,/catch \{[\s\S]*?setOnline\(null\)/);
+  assert.match(client,/!online \|\| !userId \? "unknown"/);
+  assert.match(client,/window.addEventListener\("online", reopen\)/);
+  assert.match(client,/retry = setTimeout\(\(\) => controller.update\(true, true\), 5000\)/);
+  assert.match(route,/error.code === "42501" \? 403 : 503/);
+  assert.match(client,/role="img" aria-label=\{label\}/);
   assert.match(read("src/app/dashboard/connect/connect-landing.tsx"),/<AppPresenceProvider>[\s\S]*?<PresenceAvatar userId=\{other\?\.user_id\}/);
   assert.match(read("src/app/dashboard/connect/conversation-live.tsx"),/<PresenceAvatar userId=\{profile\?\.user_id\}/);
   assert.match(read("src/app/dashboard/connect/chat-controls.tsx"),/showPresence \? <PresenceAvatar/);
@@ -107,4 +113,16 @@ test("actual presence POST rejects replaced account cookies and foreign origin b
   assert.equal(calls[0][0],"connect_update_app_presence");
   assert.equal(calls[0][1].p_session,session);
   assert.equal(calls[0][1].p_active,true);
+});
+
+test("message info avoids chat list styles and renders readable compact receipt rows",()=>{
+  const ui=read("src/app/dashboard/connect/message-receipt-info.tsx");
+  const css=read("src/app/dashboard/dashboard.css");
+  assert.match(ui,/aria-labelledby=\{id \+ "-title"\}/);
+  assert.match(ui,/className="eba-receipt-recipient" role="listitem"/);
+  assert.doesNotMatch(ui,/<ul|<li\b/);
+  assert.match(ui,/Delivered[\s\S]*?Read[\s\S]*?Listened/);
+  assert.match(css,/white-space:normal/);
+  assert.match(css,/\.eba-receipt-info \.eba-receipt-recipient \{[^}]*?background:#203f34; color:#f5f7f5!important/);
+  assert.match(css,/max-height:min\(75dvh,30rem\)/);
 });
