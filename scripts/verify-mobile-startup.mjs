@@ -13,13 +13,13 @@ vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleK
 const {MobileStartupSplash,mobileStartupScript,mobileStartupStyles,mobileLaunchMedia}=exports;
 
 function browser({mobile=true,path="/dashboard",ready=false}={}){
-  let marked=ready,obs,raf,timeout,disconnected=false,timeoutMs;
+  let marked=ready,robot=false,obs,raf,timeout,disconnected=false,timeoutMs;
   const root={dataset:{}},events=new Map();
-  const document={documentElement:root,readyState:"loading",querySelectorAll:()=>marked?[{closest:()=>null,getClientRects:()=>[{}]}]:[],querySelector:()=>null,addEventListener:(type,fn)=>events.set(type,fn),removeEventListener:type=>events.delete(type)};
+  const document={documentElement:root,readyState:"loading",querySelectorAll:selector=>(marked||(robot&&selector.includes(".eba-dashboard-loading")))?[{closest:()=>null,getClientRects:()=>[{}]}]:[],querySelector:()=>null,addEventListener:(type,fn)=>events.set(type,fn),removeEventListener:type=>events.delete(type)};
   const window={addEventListener:(type,fn)=>events.set(type,fn),removeEventListener:type=>events.delete(type)};
   const ctx={document,window,matchMedia:q=>({matches:mobile&&q===mobileLaunchMedia}),location:{pathname:path},MutationObserver:class{constructor(fn){obs=fn}observe(){}disconnect(){disconnected=true}},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame:()=>{raf=null},setTimeout:(fn,ms)=>{timeout=fn;timeoutMs=ms;return 2},clearTimeout:()=>{timeout=null}};
   vm.runInNewContext(mobileStartupScript,ctx);
-  return {root,events,get timeoutMs(){return timeoutMs},get disconnected(){return disconnected},frame(){const f=raf;raf=null;f?.()},ready(){marked=true;obs?.()},failOpen(){timeout?.()}};
+  return {root,events,get timeoutMs(){return timeoutMs},get disconnected(){return disconnected},frame(){const f=raf;raf=null;f?.()},ready(){marked=true;obs?.()},showRobot(){robot=true;obs?.()},failOpen(){timeout?.()}};
 }
 test("desktop and unrelated routes never enable the mobile startup overlay",()=>{
   for(const b of [browser({mobile:false}),browser({path:"/api/private"}),browser({path:"/client"})])assert.equal(b.root.dataset.ebaLaunch,undefined);
@@ -28,7 +28,10 @@ test("actual startup script releases immediately on core shell readiness, withou
   const b=browser();assert.equal(b.root.dataset.ebaLaunch,"loading");
   b.frame();assert.equal(b.root.dataset.ebaLaunch,"loading");
   b.ready();b.frame();assert.equal(b.root.dataset.ebaLaunch,undefined);assert.equal(b.disconnected,true);
-  assert.equal(b.timeoutMs,8000,"only a fail-open guard, never a minimum delay");
+  assert.equal(b.timeoutMs,3000,"only a fail-open guard, never a minimum delay");
+});
+test("the vector splash hands off to the visible existing robot rather than covering it for seconds",()=>{
+  const b=browser();b.frame();assert.equal(b.root.dataset.ebaLaunch,"loading");b.showRobot();b.frame();assert.equal(b.root.dataset.ebaLaunch,undefined);assert.equal(b.disconnected,true);
 });
 test("already available screen never waits on loader; bfcache and timeout clear overlay",()=>{
   const quick=browser({ready:true});quick.frame();assert.equal(quick.root.dataset.ebaLaunch,undefined);

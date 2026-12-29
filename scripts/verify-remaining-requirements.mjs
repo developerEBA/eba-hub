@@ -192,6 +192,6 @@ test('overview shell reuses page-scoped unread counts without cross-user caching
   const shell = await read('../src/app/dashboard/dashboard-shell.tsx');
   const overview = await read('../src/app/dashboard/page.tsx');
   assert.match(shell, /unreadMessageCount\?: number \| null/);
-  assert.match(shell, /typeof providedUnreadMessageCount !== "number"/);
+  assert.match(shell, /providedUnreadMessageCount === undefined/);
   assert.match(overview, /unreadMessageCount=/);
 });

@@ -65,7 +65,7 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
     if (actor?.role === role) {
       const { client, user } = actor;
       userId = user.id;
-      if (typeof providedUnreadMessageCount !== "number") {
+      if (providedUnreadMessageCount === undefined) {
         const { data } = await client.rpc("connect_unread_counts");
         unreadMessageCount = ((data ?? []) as { unread_count: number }[]).reduce((sum: number, row: { unread_count: number }) => sum + Number(row.unread_count || 0), 0);
       }

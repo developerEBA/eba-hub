@@ -41,7 +41,7 @@ export const mobileStartupStyles = `
 `;
 
 /** The in-app splash is cold-document-only. End immediately once the real
- * dashboard or access page is visible; a fail-open guard is never a delay. */
+ * dashboard, access page, or existing robot fallback is visible; a fail-open guard is never a delay. The vector splash must not cover a server-streamed loader. */
 export const mobileStartupScript = `(()=>{
   try{
     if(!matchMedia(${JSON.stringify(mobileLaunchMedia)}).matches)return;
@@ -56,7 +56,7 @@ export const mobileStartupScript = `(()=>{
       if(frame)return;
       frame=requestAnimationFrame(()=>{
         frame=0;
-        const ready=[...document.querySelectorAll(".eba-dashboard,main.eba-home,main.eba-access")].some(node=>!node.closest("[hidden]")&&node.getClientRects().length>0);
+        const ready=[...document.querySelectorAll(".eba-dashboard,main.eba-home,main.eba-access,.eba-dashboard-loading")].some(node=>!node.closest("[hidden]")&&node.getClientRects().length>0);
         if(ready){finish();return}
         if(document.readyState==="complete"&&!document.querySelector(".eba-dashboard-loading"))finish();
       });
@@ -66,7 +66,7 @@ export const mobileStartupScript = `(()=>{
     document.addEventListener("DOMContentLoaded",check);
     window.addEventListener("load",check,{once:true});
     window.addEventListener("pagehide",finish,{once:true});window.addEventListener("pageshow",restored);
-    guard=setTimeout(finish,8000);
+    guard=setTimeout(finish,3000);
     check();
   }catch{delete document.documentElement.dataset.ebaLaunch}
 })()`;
