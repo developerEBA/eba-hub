@@ -80,3 +80,28 @@ test('Forward SQL contract keeps durable atomic dedup, occurrence locks and priv
  for(const pattern of [/for update of c skip locked/i,/unique\(occurrence_id,schedule_revision,user_id,lead_minutes,channel\)/,/hub_calendar_reminder_once/,/as restrictive for all to authenticated/,/o.reminder_revision=calendar_revision/,/status='sent',delivered_at/,/interval '2 minutes'/,/grant select\(id,email,email_confirmed_at,deleted_at,banned_until\)/,/revoke all on public.calendar_reminders from public,anon,authenticated/])assert.match(sql,pattern);
  assert(!/insert into public.connect_messages/i.test(sql));
 });
+
+test('Android join authenticates first then offers verified Meet apps with safe fallback and manual code',async()=>{
+ let signed=true,allowed=true,window="open",meeting={status:"scheduled",join_url:"https://meet.google.com/abc-defg-hij"};
+ const route=load('src/app/dashboard/calendar/api/[id]/join/route.ts',{
+   '../../../join-window':{joinWindow:()=>({state:window})},
+   '../../../server':{calendarHeaders:{'Cache-Control':'private, no-store'},calendarAuth:async()=>signed?{client:{},user:{id:'fixture'},role:'Employee'}:null,findMeeting:async()=>({data:allowed?meeting:null,error:null})},
+ });
+ const base=`https://hub.example/dashboard/calendar/api/${id}/join`;
+ const run=(suffix="",agent="Mozilla/5.0 (Linux; Android 14) Chrome/130",other={})=>route.GET(new Request(base+suffix,{headers:{"user-agent":agent,...other}}),{params:Promise.resolve({id})});
+ signed=false;let response=await run();assert.equal(response.status,401);assert.doesNotMatch(await response.text(),/abc-defg-hij/);signed=true;
+ allowed=false;response=await run("?handoff=alternate");assert.equal(response.status,404);assert.doesNotMatch(await response.text(),/abc-defg-hij/);allowed=true;
+ for(const state of ["waiting","expired","closed"]){window=state;response=await run("?handoff=manual");assert.equal(response.status,state==="waiting"?409:410);assert.doesNotMatch(await response.text(),/abc-defg-hij/);}
+ window="open";meeting.status="cancelled";assert.equal((await run()).status,404);meeting.status="scheduled";
+ meeting.join_url="https://meet.google.com.evil.test/abc-defg-hij";assert.equal((await run()).status,409);meeting.join_url="https://meet.google.com/abc-defg-hij";
+ for(const [suffix,packageId,fallback] of [["","com.google.android.apps.tachyon","alternate"],["?handoff=alternate","com.google.android.apps.meetings","manual"]]){
+   response=await run(suffix);assert.equal(response.status,200);assert.equal(response.headers.get("cache-control"),"private, no-store");assert.equal(response.headers.get("referrer-policy"),"no-referrer");
+   assert.match(response.headers.get("content-type"),/text\/html/);assert.match(response.headers.get("content-security-policy"),/default-src 'none'/);
+   const html=await response.text();assert.match(html,/Open meeting link/);assert.match(html,/value="abc-defg-hij" readonly/);
+   assert(html.includes(`package=${packageId};S.browser_fallback_url=${encodeURIComponent(base+"?handoff="+fallback)};end`));assert.doesNotMatch(html,/play\.google\.com|market:\/\/|<script|http-equiv="refresh"/i);
+ }
+ response=await run("?handoff=manual");const manual=await response.text();assert.match(manual,/Join using your meeting code/);assert.doesNotMatch(manual,/intent:\/\//);
+ response=await run("","Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)");assert.equal(response.status,303);assert.equal(response.headers.get("location"),meeting.join_url);
+ response=await run("","Mozilla/5.0 (Windows NT 10.0; Win64; x64)");assert.equal(response.status,303);
+ response=await run("","Mozilla/5.0",{"sec-ch-ua-platform":'"Android"'});assert.equal(response.status,200);
+});
