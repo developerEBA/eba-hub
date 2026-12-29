@@ -112,6 +112,16 @@ test('Calendar and meeting details stay Meet setup pending; Overview uses the sa
   const initial={meetings:[meeting],ready:true,error:null,truncated:false};
   const calendar=renderToStaticMarkup(React.createElement(CalendarClient,{userId:admin,initial,directory}));
   for(const label of ['Today','Previous month','Next month','Month','Week','Agenda','Choose calendar month'])assert(calendar.includes(label));
+  const december=renderToStaticMarkup(React.createElement(CalendarClient,{userId:admin,initial,directory,role:'Employee',initialDate:'2026-12-29'}));
+  const period=december.slice(december.indexOf('class="cal-toolbar__period"'),december.indexOf('class="cal-toolbar__tools"'));
+  assert(period.includes('December 2026'));
+  assert(period.indexOf('aria-label="Previous month"')<period.indexOf('aria-label="Choose calendar month"'));
+  assert(period.indexOf('aria-label="Choose calendar month"')<period.indexOf('aria-label="Next month"'));
+  assert(!period.includes('>Today</button>'));
+  assert(december.includes('class="cal-control cal-today"'));
+  assert(december.includes('type="month"'));
+  assert(december.includes('aria-label="Calendar view"'));
+
   assert(calendar.includes(`data-meeting-id="${meeting.id}"`));assert(!calendar.includes('Join Google Meet'));
   assert(!calendar.includes('Organizing'));
   assert(!calendar.includes('Join links appear after Google Meet'));

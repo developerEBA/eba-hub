@@ -1039,3 +1039,147 @@
   background: #5b421d;
   color: #f5dea0;
 }
+
+/* Calendar navigation only: one month control, balanced arrows and a compact
+   action row. Keep the native month/select pickers and existing actions. */
+.eba-calendar .cal-toolbar {
+  align-items: center;
+  gap: .65rem;
+  padding: .5rem 0 .8rem;
+}
+.eba-calendar .cal-toolbar__period {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) 2.5rem;
+  align-items: center;
+  flex: 0 1 19rem;
+  min-width: min(100%, 16rem);
+  gap: .25rem;
+  padding: .2rem;
+  border: 1px solid var(--eba-theme-border, #dce3d7);
+  border-radius: .8rem;
+  background: var(--eba-theme-panel, #fffef9);
+  box-sizing: border-box;
+}
+.eba-calendar .cal-toolbar__period .cal-arrow {
+  width: 100%;
+  min-height: 2.5rem;
+  border: 0;
+  border-radius: .55rem;
+  background: transparent;
+  color: var(--eba-theme-text, #244d37);
+}
+.cal-toolbar__period .cal-arrow svg { width: 1.25rem; height: 1.25rem; }
+.eba-calendar .cal-month-picker { min-width: 0; display: block; position: relative; }
+.cal-month-picker__display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: .3rem .25rem;
+  color: var(--eba-theme-heading, #153c30);
+  font: 700 .95rem/1.2 var(--font-geist-sans, Arial), sans-serif;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.cal-month-picker__display svg { width: 1.15rem; height: 1.15rem; flex: none; }
+.eba-calendar .cal-month-picker input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: .3rem .35rem;
+  border: 0;
+  border-radius: .55rem;
+  background: transparent;
+  color: var(--eba-theme-heading, #153c30);
+  font: 700 .95rem/1.2 var(--font-geist-sans, Arial), sans-serif;
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  opacity: 0;
+}
+/* Native control remains in the tab order. Reveal it for keyboard editing and
+   browsers that use a text field instead of a native month picker. */
+.eba-calendar .cal-month-picker:focus-within { outline: 2px solid var(--eba-theme-primary, #146c43); outline-offset: 1px; border-radius: .55rem; }
+.eba-calendar .cal-month-picker:has(input:focus-visible) .cal-month-picker__display { visibility: hidden; }
+.eba-calendar .cal-month-picker input:focus-visible { opacity: 1; }
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-month-picker:focus-within { outline-color: var(--eba-theme-accent); }
+.eba-calendar .cal-month-picker input::-webkit-calendar-picker-indicator {
+  margin: 0;
+  padding: .22rem;
+  cursor: pointer;
+}
+.eba-calendar .cal-toolbar__tools { gap: .4rem; flex: 0 1 auto; }
+.eba-calendar .cal-toolbar__tools .cal-today {
+  min-height: 2.5rem;
+  padding: .4rem .85rem;
+  border: 1px solid var(--eba-theme-border, #dce3d7);
+  border-radius: .65rem;
+  background: var(--eba-theme-panel-raised, #f5f7f5);
+  color: var(--eba-theme-text, #244d37);
+  font: 650 .8rem/1.2 var(--font-geist-sans, Arial), sans-serif;
+  white-space: nowrap;
+}
+.eba-calendar .cal-toolbar__tools .cal-refresh--icon {
+  width: 2.5rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  border-radius: .65rem;
+  color: var(--eba-theme-text, #244d37);
+  background: var(--eba-theme-panel, #fffef9);
+  border-color: var(--eba-theme-border, #dce3d7);
+}
+.eba-calendar .cal-toolbar .cal-layout-tabs {
+  gap: .15rem;
+  border-radius: .65rem;
+  padding: .15rem;
+}
+.eba-calendar .cal-toolbar .cal-layout-tabs button {
+  min-height: 2.12rem;
+  border-radius: .45rem;
+  color: var(--eba-theme-secondary, #486052);
+  padding: .35rem .65rem;
+}
+.eba-calendar .cal-toolbar .cal-layout-tabs button[aria-pressed="true"] {
+  color: var(--eba-theme-text, #244d37);
+  background: var(--eba-theme-panel, #fffef9);
+}
+.eba-calendar .cal-view-menu {
+  min-width: 0;
+  gap: .45rem;
+  color: var(--eba-theme-secondary, #486052);
+  font: 600 .75rem/1.2 var(--font-geist-sans, Arial), sans-serif;
+  white-space: nowrap;
+}
+.eba-calendar .cal-view-menu select {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: .3rem .45rem;
+  border: 1px solid var(--eba-theme-border, #dce3d7);
+  border-radius: .65rem;
+  background: var(--eba-theme-panel, #fffef9);
+  color: var(--eba-theme-text, #244d37);
+  font: 650 .8rem/1.2 var(--font-geist-sans, Arial), sans-serif;
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-toolbar :is(input, select) {
+  color-scheme: dark;
+  color: var(--eba-theme-text);
+}
+[data-theme="dark"] .eba-dashboard[data-section="calendar"] .cal-toolbar :is(input, select):focus-visible {
+  outline-color: var(--eba-theme-accent);
+}
+@media (max-width: 48rem) {
+  .eba-calendar .cal-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+  .eba-calendar .cal-toolbar__period { width: 100%; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; }
+  .eba-calendar .cal-toolbar__period :is(.cal-arrow, input) { min-height: 2.75rem; }
+  .eba-calendar .cal-toolbar__tools { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .4rem; }
+  .eba-calendar .cal-toolbar__tools :is(.cal-today, select, .cal-refresh--icon) { min-height: 2.75rem; }
+  .eba-calendar .cal-toolbar__tools .cal-refresh--icon { width: 2.75rem; }
+  .eba-calendar .cal-toolbar__tools .cal-view-menu { justify-content: center; }
+  .eba-calendar .cal-toolbar__tools .cal-view-menu select { width: 100%; }
+}

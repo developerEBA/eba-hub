@@ -5855,14 +5855,6 @@ button.eba-connect__person:hover { text-decoration: underline; }
   .eba-dashboard__main :is(.eba-projects-tabs,.eba-approvals__tabs) { display:flex; gap:.25rem; overflow-x:auto; scrollbar-width:none; }
   .eba-dashboard__main :is(.eba-projects-tabs,.eba-approvals__tabs)::-webkit-scrollbar { display:none; }
   .eba-dashboard__main :is(.eba-projects-tabs a,.eba-approvals__tabs a) { flex:none; min-height:2.2rem; padding:.4rem .55rem; font-size:.72rem; white-space:nowrap; }
-  .eba-calendar .cal-toolbar { display:flex; flex-wrap:wrap; gap:.4rem; }
-  .eba-calendar .cal-toolbar__period { display:grid; grid-template-columns:2.2rem 2.2rem minmax(0,1fr) 2.2rem; align-items:center; width:100%; gap:.25rem; }
-  .eba-calendar .cal-toolbar__period > :first-child { grid-column:1; }
-  .eba-calendar .cal-toolbar__period .cal-arrow:first-of-type { grid-column:2; }
-  .eba-calendar .cal-month-picker { grid-column:3; min-width:0; }
-  .eba-calendar .cal-toolbar__period .cal-arrow:last-of-type { grid-column:4; }
-  .eba-calendar .cal-toolbar__tools { margin-inline-start:auto; }
-  .eba-calendar .cal-layout-tabs { display:none; }
   .eba-calendar .cal-week.cal-month { grid-template-columns:repeat(7,minmax(0,1fr)); gap:1px; }
   .eba-calendar .cal-month-day { min-width:0; min-height:2.75rem; padding:.18rem; }
   .eba-calendar .cal-month-day strong { font-size:.76rem; }

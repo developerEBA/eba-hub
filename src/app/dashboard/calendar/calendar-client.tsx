@@ -229,12 +229,20 @@ export function CalendarClient({
       </header>
       <div className="cal-toolbar" aria-label="Calendar controls">
         <div className="cal-toolbar__period">
-          <button className="cal-control" type="button" onClick={() => { setSelectedDate(today); setRangeMode("month"); setDisplayMode("month"); }}>Today</button>
-          <button className="cal-arrow" type="button" aria-label="Previous month" title="Previous month" onClick={() => { const d = new Date(selectedDate + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() - 1); setSelectedDate(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0,10)); setRangeMode("month"); setDisplayMode("month"); }}>‹</button>
-          <button className="cal-arrow" type="button" aria-label="Next month" title="Next month" onClick={() => { const d = new Date(selectedDate + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + 1); setSelectedDate(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0,10)); setRangeMode("month"); setDisplayMode("month"); }}>›</button>
-          <label className="cal-month-picker"><span className="cal-month-picker__label">Month</span><input aria-label="Choose calendar month" type="month" value={selectedDate.slice(0,7)} onChange={(event)=>{if(event.target.value)setSelectedDate(`${event.target.value}-01`);setRangeMode("month");setDisplayMode("month");}} /></label>
+          <button className="cal-arrow" type="button" aria-label="Previous month" title="Previous month" onClick={() => { const d = new Date(selectedDate + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() - 1); setSelectedDate(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0,10)); setRangeMode("month"); setDisplayMode("month"); }}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m12 5-5 5 5 5"/></svg></button>
+          <label className="cal-month-picker">
+            <span className="cal-month-picker__display" aria-hidden="true">
+              <span>{new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(monthStart)}</span>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="5" width="13" height="12" rx="2"/><path d="M6.5 3v4M13.5 3v4M3.5 9h13"/></svg>
+            </span>
+            <input aria-label="Choose calendar month" type="month" value={selectedDate.slice(0,7)} onClick={(event) => {
+              try { event.currentTarget.showPicker?.(); } catch { /* Keep native picker and keyboard fallback. */ }
+            }} onChange={(event)=>{if(event.target.value)setSelectedDate(`${event.target.value}-01`);setRangeMode("month");setDisplayMode("month");}} />
+          </label>
+          <button className="cal-arrow" type="button" aria-label="Next month" title="Next month" onClick={() => { const d = new Date(selectedDate + "T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + 1); setSelectedDate(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString().slice(0,10)); setRangeMode("month"); setDisplayMode("month"); }}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m8 5 5 5-5 5"/></svg></button>
         </div>
         <div className="cal-toolbar__tools">
+          <button className="cal-control cal-today" type="button" onClick={() => { setSelectedDate(today); setRangeMode("month"); setDisplayMode("month"); }}>Today</button>
           <label className="cal-view-menu">View<select aria-label="Calendar view" value={rangeMode === "upcoming" ? "upcoming" : displayMode} onChange={event=>{const value=event.target.value;if(value==="upcoming"){setRangeMode("upcoming");setDisplayMode("agenda");}else{setRangeMode(value==="week"?"week":"month");setDisplayMode(value as "month"|"week"|"agenda");}}}><option value="month">Month</option><option value="week">Week</option><option value="agenda">Agenda</option><option value="upcoming">Upcoming</option></select></label>
           <nav className="cal-layout-tabs" aria-label="Calendar layout">
             <button type="button" aria-pressed={displayMode === "month" && rangeMode !== "upcoming"} onClick={() => { setRangeMode("month"); setDisplayMode("month"); }}>Month</button>
