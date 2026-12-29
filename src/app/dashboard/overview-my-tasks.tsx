@@ -29,7 +29,7 @@ export function OverviewPriorityWork({
   const active = tasks.filter((task) => task.status !== "completed");
   const percentage = total ? Math.round(completed / total * 100) : 0;
 
-  return <section className="eba-overview__card overview-priority-work" id="overview-priority-work" aria-labelledby="overview-priority-work-title">
+  return <section className="eba-overview__card overview-priority-work" id="overview-priority-work" data-tour-target="tasks" aria-labelledby="overview-priority-work-title">
     <header>
       <h2 id="overview-priority-work-title">Priority Work</h2>
       <Link href="/dashboard/projects?tab=assigned-to-me">View tasks</Link>

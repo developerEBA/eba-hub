@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { approvalTypes as approvalLabels } from "../approvals/department-approval-types";
 import { navigationForRole, type DashboardSection } from "../navigation";
+import { tourSteps } from "./tour/model";
+import { GuideTour, saveTour } from "./tour/tour";
 
-type Kind = "welcome" | "approvals" | "meetings" | "projects" | "requests" | "pages" | "help";
+type Kind = "welcome" | "approvals" | "meetings" | "projects" | "requests" | "pages" | "help" | "guide";
 type Approval = {
   id?: string;
   title: string;
@@ -47,7 +50,45 @@ const employeeNavigationHelp: Partial<Record<DashboardSection, string>> = {
 };
 
 export function EbaAssistant({ role, userId, section, employeeCalendarAvailable = false }: { role: "CEO" | "Admin" | "HOD" | "Employee"; userId?: string; section: DashboardSection; employeeCalendarAvailable?: boolean }) {
+  const router=useRouter();
   const [open, setOpen] = useState(false);
+  const [tourActive,setTourActive]=useState(false);
+  const [tourReturning,setTourReturning]=useState(false);
+  const [tourPosition,setTourPosition]=useState<{x:number;y:number}|null>(null);
+  const steps=useMemo(()=>tourSteps(role),[role]);
+  const initiated=useRef(false);
+  const tourKey=userId?`eba-guide-claimed-v1:${userId}`:null;
+  const moveRobot=useCallback((point:{x:number;y:number})=>setTourPosition(previous=>previous?.x===point.x&&previous?.y===point.y?previous:point),[]);
+  const rememberClaim=useCallback(()=>{try{if(tourKey)localStorage.setItem(tourKey,"1");}catch{/* The account record is authoritative. */}},[tourKey]);
+  useEffect(()=>{
+    if(!userId||section!=="overview"||!tourKey)return;
+    let stopped=false,busy=false,timer:number|undefined;
+    const attempt=()=>{
+      if(stopped||busy)return;
+      const replay=new URL(window.location.href).searchParams.get("tour")==="replay";
+      if(initiated.current&&!replay)return;
+      if(document.querySelector('dialog[open],[role="dialog"][aria-modal="true"]:not([data-eba-tour-dialog]),[data-announcement-block="true"]'))return;
+      if(!steps.every(step=>document.querySelector(step.target)))return;
+      const url=new URL(window.location.href);
+      if(replay){
+        url.searchParams.delete("tour");window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
+        initiated.current=true;setTourActive(true);observer?.disconnect();return;
+      }
+      try{if(localStorage.getItem(tourKey)==="1"){observer?.disconnect();return;}}catch{}
+      busy=true;
+      void saveTour("claim").then(result=>{
+        if(stopped)return;
+        if(typeof result.start!=="boolean")throw Error("Invalid response");
+        rememberClaim();initiated.current=true;
+        if(result.start)setTourActive(true);
+        observer?.disconnect();
+      }).catch(()=>{observer?.disconnect();/* Never block the dashboard if settings are unavailable. */});
+    };
+    const observer=new MutationObserver(()=>{if(timer!==undefined)clearTimeout(timer);timer=window.setTimeout(attempt,500);});
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["open","aria-modal","data-announcement-block"]});
+    timer=window.setTimeout(attempt,850);
+    return ()=>{stopped=true;observer?.disconnect();if(timer!==undefined)clearTimeout(timer);};
+  },[section,userId,tourKey,steps,rememberClaim]);
   const [view, setView] = useState<Kind>("welcome");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -173,6 +214,24 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable 
     };
   }, [clampPosition, positionKey]);
 
+  const dismissTour=useCallback(()=>{
+    setTourReturning(true);setTourActive(false);setTourPosition(null);
+    window.requestAnimationFrame(()=>{resetPosition();launcher.current?.focus({preventScroll:true});window.setTimeout(()=>setTourReturning(false),350);});
+  },[resetPosition]);
+  const finishTour=useCallback(async (state:"completed"|"skipped")=>{
+    if(!userId)throw Error("Sign in again");
+    const result=await saveTour(state);
+    if(!result.saved)throw Error("Could not save");
+    rememberClaim();dismissTour();
+  },[userId,rememberClaim,dismissTour]);
+  const replayTour=()=>{
+    if(section!=="overview"){
+      setOpen(false);router.push("/dashboard?tour=replay");return;
+    }
+    if(!steps.every(s=>document.querySelector(s.target))){setView("guide");setError("Your dashboard is still loading. Try Replay tour again in a moment.");return;}
+    initiated.current=true;setOpen(false);setTourActive(true);setTourPosition(null);
+  };
+
   const moveByKeyboard = (event: KeyboardEvent<HTMLButtonElement>) => {
     const direction: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     if (event.altKey && direction[event.key]) {
@@ -191,7 +250,7 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable 
       setBlocked(
         Boolean(
           document.querySelector(
-            'dialog[open]:not([data-eba-assistant]),[role="dialog"][aria-modal="true"],[data-announcement-block="true"]',
+            'dialog[open]:not([data-eba-assistant]),[role="dialog"][aria-modal="true"]:not([data-eba-tour-dialog]),[data-announcement-block="true"]',
           ),
         ),
       );
@@ -275,7 +334,7 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable 
   }, []);
 
   const openPanel = () => {
-    if (blocked) return;
+    if (blocked || tourActive) return;
     setView("welcome");
     setError("");
     setOpen(true);
@@ -299,12 +358,16 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable 
           type="button"
           className="eba-assistant-launcher"
           data-section={section}
+          data-touring={tourActive&&!blocked||undefined}
+          data-tour-return={tourReturning||undefined}
+          tabIndex={tourActive?-1:undefined}
+          aria-hidden={tourActive||undefined}
           aria-label="EBA Assistant"
           aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+Home"
           title="Drag to move · Alt + arrow keys to reposition · Alt + Home to reset"
-          style={position ? { left: position.x, top: position.y, right: "auto", bottom: "auto", touchAction: "none" } : undefined}
+          style={tourActive&&tourPosition ? {left:tourPosition.x,top:tourPosition.y,right:"auto",bottom:"auto"} : position ? { left: position.x, top: position.y, right: "auto", bottom: "auto", touchAction: "none" } : undefined}
           onPointerDown={(event) => {
-            if (event.button !== 0) return;
+            if (event.button !== 0 || tourActive) return;
             const element = event.currentTarget;
             const rect = event.currentTarget.getBoundingClientRect();
             element.dataset.dragging = "true";
@@ -374,6 +437,7 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable 
           </span>
         </button>
       )}
+      {tourActive&&<GuideTour steps={steps} paused={blocked||open} onMove={moveRobot} onFinish={finishTour} onDismiss={dismissTour}/>}
       <dialog
         ref={dialog}
         className="eba-assistant"
@@ -410,6 +474,10 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable 
           {view === "welcome" && (
             <>
               <p className="eba-assistant__welcome">Hello! What would you like help with?</p>
+              {userId&&<div className="eba-assistant__choices eba-assistant__tour-choices">
+                <button type="button" onClick={replayTour}>Replay tour <span>›</span></button>
+                <button type="button" onClick={()=>showView("guide")}>Open user guide <span>›</span></button>
+              </div>}
               <div className="eba-assistant__choices">
                 {role === "Employee" ? <>
                   <button type="button" onClick={() => void load("projects")}>My projects <span>›</span></button>
@@ -598,6 +666,14 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable 
               )}
             </section>
           )}
+          {view === "guide" && <section>
+            <h3>Your {role} user guide</h3>
+            {error&&<p role="alert">{error}</p>}
+            <ul className="eba-assistant__pages">
+              {steps.map(step=><li key={step.key}><Link href={step.href} onClick={close}><strong>{step.title}</strong><span>{step.description}</span></Link></li>)}
+            </ul>
+            <button type="button" className="eba-assistant__refresh" onClick={replayTour}>Replay guided tour</button>
+          </section>}
           {view === "help" && (
             <section>
               <h3>How to use EBA Hub</h3>

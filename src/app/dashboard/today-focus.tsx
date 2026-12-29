@@ -101,7 +101,7 @@ export function TodayFocus({
     }
   };
 
-  return <section className="eba-overview__focus eba-today-focus" aria-labelledby="todays-focus">
+  return <section className="eba-overview__focus eba-today-focus" aria-labelledby="todays-focus" data-tour-target="focus">
     <header className="eba-today-focus__header"><div><h2 id="todays-focus">Today’s Focus</h2><p>{dateLabel(today)} · Africa/Lagos</p></div><Link href="#overview-priority-work">View today’s work</Link></header>
     {entries.length || visibleTasks.length ? <ul className="eba-today-focus__entries">{entries.map((entry) => {
       if (entry.kind !== "meeting") return null;
