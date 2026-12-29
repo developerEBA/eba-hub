@@ -12,9 +12,8 @@
 .eba-guide-tour__bubble button:disabled {opacity:.55;cursor:default;}
 .eba-guide-tour__bubble button:focus-visible {outline:3px solid #bc9100;outline-offset:2px;}
 .eba-guide-tour__bubble .eba-guide-tour__next {background:#0c4532;border-color:#0c4532;color:#fff;}
-.eba-guide-tour__dots {display:flex;gap:5px;}
-.eba-guide-tour__dots i {width:6px;height:6px;border-radius:10px;background:#a9b8ae;}
-.eba-guide-tour__dots i[data-current=true] {width:15px;background:#b18b19;}
+.eba-guide-tour__progress {flex:1;min-width:12px;max-width:90px;height:4px;border-radius:12px;overflow:hidden;background:#a9b8ae;}
+.eba-guide-tour__progress i {display:block;height:100%;border-radius:12px;background:#b18b19;transition:width .2s ease;}
 .eba-guide-tour__error {color:#9c312b;font-size:12px;}
 .eba-assistant-launcher[data-touring=true] {z-index:902!important;width:58px!important;height:58px!important;pointer-events:none;animation:none!important;transition:left .32s cubic-bezier(.2,.8,.2,1),top .32s cubic-bezier(.2,.8,.2,1),width .2s,height .2s;}
 .eba-assistant-launcher[data-touring=true] .eba-assistant-launcher__robot {width:50px!important;height:50px!important;animation:eba-guide-bob 2s ease-in-out infinite;}

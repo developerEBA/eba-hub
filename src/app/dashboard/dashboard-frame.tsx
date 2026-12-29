@@ -4,7 +4,7 @@ import { Suspense, use, useEffect, useRef, useState, type ReactNode } from "reac
 import Image from "next/image";
 import { DashboardIcon, type DashboardSection } from "./navigation";
 import { NavigationLink } from "./navigation-link";
-import { closeDashboardSidebar, dashboardViewportMode, resetDashboardSidebarForViewport, toggleDashboardSidebar } from "./dashboard-sidebar-state";
+import { closeDashboardSidebar, dashboardViewportMode, guideSidebarEvent, resetDashboardSidebarForViewport, toggleDashboardSidebar } from "./dashboard-sidebar-state";
 import { useThemePreference, setThemePreference } from "./theme-preference";
 
 type Role = "CEO" | "Admin" | "HOD" | "Employee";
@@ -42,6 +42,8 @@ export function DashboardFrame({
   children: ReactNode;
 }) {
   const [sidebar, setSidebar] = useState({ collapsed: false, drawerOpen: false });
+  const [guideSidebarRequested, setGuideSidebar] = useState(false);
+  const guideSidebar = section === "overview" && guideSidebarRequested;
   const theme = useThemePreference();
   const [viewport, setViewport] = useState({ phone: false, drawer: false });
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -49,8 +51,17 @@ export function DashboardFrame({
   const sidebarRef = useRef<HTMLElement>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const drawerMode = viewport.drawer;
-  const drawerOpen = drawerMode && sidebar.drawerOpen;
-  const expanded = drawerMode ? drawerOpen : !sidebar.collapsed;
+  const drawerOpen = drawerMode && (sidebar.drawerOpen || guideSidebar);
+  const expanded = drawerMode ? drawerOpen : guideSidebar || !sidebar.collapsed;
+  const modalDrawer = drawerOpen && !guideSidebar;
+
+  useEffect(() => {
+    const onGuideSidebar = (event: Event) => {
+      setGuideSidebar(section === "overview" && (event as CustomEvent<boolean>).detail === true);
+    };
+    window.addEventListener(guideSidebarEvent, onGuideSidebar);
+    return () => window.removeEventListener(guideSidebarEvent, onGuideSidebar);
+  }, [section]);
 
   useEffect(() => {
     const phoneMedia = window.matchMedia("(max-width: 44rem), (max-height: 30rem) and (max-width: 56.25rem)");
@@ -71,7 +82,7 @@ export function DashboardFrame({
 
 
   useEffect(() => {
-    if (!drawerMode || !drawerOpen) return;
+    if (!drawerMode || !modalDrawer) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const workspace = workspaceRef.current;
@@ -108,7 +119,7 @@ export function DashboardFrame({
       document.removeEventListener("keydown", escape);
       document.removeEventListener("keydown", trapFocus);
     };
-  }, [drawerMode, drawerOpen, viewport.phone]);
+  }, [drawerMode, modalDrawer, viewport.phone]);
 
   const toggle = () => setSidebar((current) => toggleDashboardSidebar(current, drawerMode));
   const closeDrawer = (restoreFocus = false) => {
@@ -149,13 +160,14 @@ export function DashboardFrame({
       data-section={section}
       data-role={role.toLowerCase()}
       data-full-screen={fullScreen || undefined}
-      data-sidebar-collapsed={sidebar.collapsed || undefined}
+      data-sidebar-collapsed={sidebar.collapsed && !guideSidebar || undefined}
+      data-tour-sidebar-open={guideSidebar || undefined}
       data-drawer-mode={drawerMode || undefined}
       data-drawer-open={drawerOpen || undefined}
       data-mobile-open={viewport.phone && drawerOpen || undefined}
     >
       {unreadMessageCountPromise ? <Suspense fallback={<UnreadTitle count={0}/>}><DeferredUnreadTitle count={unreadMessageCountPromise}/></Suspense> : <UnreadTitle count={unreadMessageCount}/>}
-      <aside ref={sidebarRef} id="dashboard-sidebar" className="eba-dashboard__sidebar" aria-label="Dashboard navigation" role={drawerOpen ? "dialog" : undefined} aria-modal={drawerOpen ? true : undefined}>
+      <aside ref={sidebarRef} id="dashboard-sidebar" className="eba-dashboard__sidebar" aria-label="Dashboard navigation" role={modalDrawer ? "dialog" : undefined} aria-modal={modalDrawer ? true : undefined}>
         <div className="eba-dashboard__brand">
           <div className="eba-dashboard__brand-content">{brand}</div>
           <button ref={brandToggleRef} className="eba-dashboard__brand-toggle" type="button" onClick={toggleFromBrand} aria-expanded={expanded} aria-controls="dashboard-sidebar" aria-label={drawerMode ? drawerOpen ? "Close dashboard navigation" : "Open dashboard navigation" : sidebar.collapsed ? "Expand dashboard sidebar" : "Collapse dashboard sidebar"} title={drawerMode ? drawerOpen ? "Close navigation" : "Open navigation" : sidebar.collapsed ? "Expand sidebar" : "Collapse sidebar"}>
@@ -172,6 +184,7 @@ export function DashboardFrame({
               className="eba-dashboard__overview"
               href={href}
               aria-label={label}
+              data-tour-nav={key}
               title={sidebar.collapsed && !drawerOpen ? label : undefined}
               data-tooltip={sidebar.collapsed && !drawerOpen ? label : undefined}
               aria-current={section === key ? "page" : undefined}
@@ -186,9 +199,9 @@ export function DashboardFrame({
               : link;
           })}
         </nav>
-        <div className="eba-dashboard__sidebar-account" aria-label="Account controls">{sidebarAccount}</div>
+        <div className="eba-dashboard__sidebar-account" data-tour-nav="account" aria-label="Account controls">{sidebarAccount}</div>
       </aside>
-      {drawerOpen && (
+      {modalDrawer && (
         <button className="eba-dashboard__sidebar-overlay" type="button" aria-label="Close dashboard navigation" tabIndex={-1} onClick={() => closeDrawer(true)} />
       )}
       <div ref={workspaceRef} className="eba-dashboard__workspace">

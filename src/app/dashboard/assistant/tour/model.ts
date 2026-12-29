@@ -1,7 +1,8 @@
 export type TourRole = "CEO" | "Admin" | "HOD" | "Employee";
-export type TourStep = { key: string; title: string; description: string; href: string; target: string };
+export type TourStep = { key: string; title: string; description: string; href: string; target: string; sidebar?: true };
+export type TourNavItem = { key: string; label: string; href: string };
 
-export function tourSteps(role: TourRole): TourStep[] {
+export function tourSteps(role: TourRole, links: readonly TourNavItem[] = []): TourStep[] {
   const approvals = {
     Employee: "Send a request to your HOD, Admin or CEO and follow its decision here.",
     HOD: "Review requests assigned to you, give feedback, and send your own approvals to Admin or CEO.",
@@ -15,6 +16,23 @@ export function tourSteps(role: TourRole): TourStep[] {
     {key:"approvals",title:"Approvals",description:approvals[role],href:"/dashboard/approvals",target:"[data-tour-target='approvals']"},
   ];
   if(role!=="Employee") steps.push({key:"projects",title:role==="HOD"?"Department projects":role==="Admin"?"Manage projects":"Project overview",description:role==="HOD"?"Manage your department’s assigned work and submit department plans.":role==="Admin"?"View department plans and manage authorized project work.":"View submitted department plans and track the work you have access to.",href:"/dashboard/projects",target:"[data-tour-target='projects']"});
+  const menuCopy: Record<string, string> = {
+    overview: "This is your sidebar. On mobile, tap the menu button to open it and X to close it. Overview takes you back to today’s work.",
+    announcements: role === "Employee" ? "Read company and department announcements and mark them as acknowledged." : "Read company and department updates, and manage announcements you are allowed to publish.",
+    projects: role === "Employee" ? "See your assigned work, update progress and manage your personal tasks." : role === "HOD" ? "Manage your department’s work and submit department plans." : role === "Admin" ? "Manage permitted project work and department plans." : "View submitted department plans and track project progress.",
+    approvals: approvals[role],
+    connect: "Chat with colleagues, send files and voice notes, and use the group rooms you belong to.",
+    calendar: role === "Employee" ? "See meetings you are invited to and join them when available." : "See your meetings, schedules and available meeting controls.",
+    clients: "Find the client information, documents and brand references your account can access.",
+    insights: "See Employee of the Month, departmental recognition and awards.",
+    games: "Take a break, play games and join available game rooms with colleagues.",
+    settings: role === "Admin" ? "Manage your profile, notifications and permitted staff and workspace settings." : "Manage your profile, password, theme and notifications.",
+  };
+  for (const link of links) {
+    if (!(link.key in menuCopy)) continue;
+    steps.push({key:`nav-${link.key}`,title:link.label,description:menuCopy[link.key],href:link.href,target:`[data-tour-nav='${link.key}']`,sidebar:true});
+  }
+  if (links.length) steps.push({key:"nav-account",title:"Your account",description:"Open your profile from here, or use Sign out when you need to leave your account.",href:"/dashboard/settings",target:"[data-tour-nav='account']",sidebar:true});
   return steps;
 }
 export type Rect = { x:number; y:number; width:number; height:number };

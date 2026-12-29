@@ -18,6 +18,27 @@ test("all four roles have ordered real dashboard targets and correct approval in
   assert.match(tourSteps("HOD")[3].description,/Admin or CEO/);
   assert.match(tourSteps("Admin")[3].description,/CEO/);
 });
+test("sidebar guide follows only real visible navigation links, preserves ordering and handles employee calendar eligibility",()=>{
+  const navigation=fs.readFileSync(new URL("../src/app/dashboard/navigation.tsx",import.meta.url),"utf8");
+  const nav=[...navigation.matchAll(/key: "([^"]+)", label: "([^"]+)", href: "([^"]+)"/g)].map(([,key,label,href])=>({key,label,href}));
+  assert.equal(nav.length,10);
+  for(const role of ["CEO","Admin","HOD","Employee"]){
+    const links=role==="Employee"?nav.filter(item=>item.key!=="calendar"):nav;
+    const steps=tourSteps(role,links),sidebar=steps.filter(step=>step.sidebar);
+    assert.deepEqual(sidebar.map(step=>step.key),[...links.map(item=>`nav-${item.key}`),"nav-account"]);
+    assert.ok(sidebar.every(step=>step.description.length&&step.target.startsWith("[data-tour-nav=")));
+    assert.equal(sidebar.some(step=>step.key==="nav-calendar"),role!=="Employee");
+  }
+  assert.ok(tourSteps("Employee",nav).some(step=>step.key==="nav-calendar"));
+  const frame=fs.readFileSync(new URL("../src/app/dashboard/dashboard-frame.tsx",import.meta.url),"utf8");
+  assert.match(frame,/data-tour-nav=\{key\}/);
+  assert.match(frame,/modalDrawer = drawerOpen && !guideSidebar/);
+  assert.match(frame,/drawerOpen = drawerMode && \(sidebar.drawerOpen \|\| guideSidebar\)/);
+  const overlay=fs.readFileSync(new URL("../src/app/dashboard/assistant/tour/tour.tsx",import.meta.url),"utf8");
+  assert.match(overlay,/new CustomEvent\(guideSidebarEvent,\{detail:true\}\)/);
+  assert.match(overlay,/return \(\)=>\{window.dispatchEvent\(new CustomEvent\(guideSidebarEvent,\{detail:false\}\)\)/);
+  assert.match(overlay,/steps.findIndex\(item=>item.key===stepKey\)/);
+});
 test("compact tour placement fits phone and desktop and avoids covering a target",()=>{
   for(const viewport of [{width:320,height:568},{width:390,height:844},{width:768,height:1024},{width:1366,height:768}]){
     const panel={width:Math.min(330,viewport.width-24),height:180};

@@ -51,7 +51,7 @@ const employeeNavigationHelp: Partial<Record<DashboardSection, string>> = {
 };
 
 function assistantBlocked(includeAssistant=false) {
-  if(document.querySelector('.eba-dashboard[data-drawer-open="true"]'))return true;
+  if(document.querySelector('.eba-dashboard[data-drawer-open="true"]:not([data-tour-sidebar-open="true"])'))return true;
   const selector= `dialog[open]${includeAssistant?"":":not([data-eba-assistant])"},[role="dialog"][aria-modal="true"]:not([data-eba-tour-dialog]),[data-announcement-block="true"]`;
   return Array.from(document.querySelectorAll<HTMLElement>(selector)).some(node=>{
     const style=getComputedStyle(node);
@@ -74,7 +74,8 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable:
   const [tourSaveRetry,setTourSaveRetry]=useState<"completed"|"skipped"|null>(null);
   const [tourSaving,setTourSaving]=useState(false);
   const [tourPosition,setTourPosition]=useState<{x:number;y:number}|null>(null);
-  const steps=useMemo(()=>tourSteps(role),[role]);
+  const overviewSteps=useMemo(()=>tourSteps(role),[role]);
+  const steps=useMemo(()=>tourSteps(role,navigationForRole(role,employeeCalendarAvailable)),[role,employeeCalendarAvailable]);
   const initiated=useRef(false);
   const tourKey=userId?`eba-guide-claimed-v1:${userId}`:null;
   const moveRobot=useCallback((point:{x:number;y:number})=>setTourPosition(previous=>previous?.x===point.x&&previous?.y===point.y?previous:point),[]);
@@ -87,7 +88,7 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable:
       const replay=new URL(window.location.href).searchParams.get("tour")==="replay";
       if(initiated.current&&!replay)return;
       if(assistantBlocked(true))return;
-      if(!steps.every(step=>document.querySelector(step.target)))return;
+      if(!overviewSteps.every(step=>document.querySelector(step.target)))return;
       const url=new URL(window.location.href);
       if(replay){
         url.searchParams.delete("tour");window.history.replaceState(window.history.state,"",url.pathname+url.search+url.hash);
@@ -107,7 +108,7 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable:
     observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["open","aria-modal","data-announcement-block","data-drawer-open"]});
     timer=window.setTimeout(attempt,850);
     return ()=>{stopped=true;observer?.disconnect();if(timer!==undefined)clearTimeout(timer);};
-  },[section,userId,tourKey,steps,rememberClaim]);
+  },[section,userId,tourKey,overviewSteps,rememberClaim]);
   const [view, setView] = useState<Kind>("welcome");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -259,7 +260,7 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable:
     if(section!=="overview"){
       setOpen(false);router.push("/dashboard?tour=replay");return;
     }
-    if(!steps.every(s=>document.querySelector(s.target))){setView("guide");setError("Your dashboard is still loading. Try Replay tour again in a moment.");return;}
+    if(!overviewSteps.every(s=>document.querySelector(s.target))){setView("guide");setError("Your dashboard is still loading. Try Replay tour again in a moment.");return;}
     initiated.current=true;setOpen(false);setTourActive(true);setTourPosition(null);
   };
 
@@ -284,7 +285,7 @@ export function EbaAssistant({ role, userId, section, employeeCalendarAvailable:
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ["open", "aria-modal", "data-announcement-block","data-drawer-open","hidden","class","style"],
+      attributeFilter: ["open", "aria-modal", "data-announcement-block","data-drawer-open","data-tour-sidebar-open","hidden","class","style"],
     });
     document.addEventListener("transitionend",check,true);
     window.addEventListener("resize",check);

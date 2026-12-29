@@ -44,7 +44,7 @@ test("shared sidebar puts branding controls and account controls in the rail", (
   assert.match(frame, /event\.key !== "Escape"/);
   assert.match(frame, /onClick=\{\(\) => closeDrawer\(true\)\}/);
   assert.match(frame, /aria-label="Dashboard navigation"/);
-  assert.match(frame, /aria-modal=\{drawerOpen \? true : undefined\}/);
+  assert.match(frame, /aria-modal=\{modalDrawer \? true : undefined\}/);
   assert.match(frame, /workspace\.inert = true/);
   assert.match(frame, /document\.activeElement === first/);
   assert.match(frame, /data-tooltip=\{sidebar\.collapsed && !drawerOpen \? label : undefined\}/);
@@ -86,7 +86,7 @@ test("shared dashboard restores the top bar and keeps notification access there"
   assert.match(frame, /className="eba-dashboard__topbar"/);
   assert.match(frame, /className="eba-dashboard__account">\{account\}/);
   assert.doesNotMatch(frame, /eba-dashboard__heading-notifications|eba-dashboard__page-heading-actions/);
-  assert.match(frame, /className="eba-dashboard__sidebar-account" aria-label="Account controls">\{sidebarAccount\}/);
+  assert.match(frame, /className="eba-dashboard__sidebar-account" data-tour-nav="account" aria-label="Account controls">\{sidebarAccount\}/);
   assert.match(frame, /className="eba-dashboard__mobile-menu-control">\{mobileMenuControl\}/);
   assert.match(frame, /className="eba-dashboard__overview-layout"/);
   assert.match(bell, /initialCount=\{rows\.count \?\? 0\}/);

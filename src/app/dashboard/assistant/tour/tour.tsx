@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { placeTour, type Rect, type TourStep } from "./model";
+import { guideSidebarEvent } from "../../dashboard-sidebar-state";
 import "./tour.css";
 
 export async function saveTour(action:"claim"|"completed"|"skipped"){
@@ -11,11 +12,20 @@ export async function saveTour(action:"claim"|"completed"|"skipped"){
 }
 
 export function GuideTour({steps,paused,onMove,onFinish,onDismiss}:{steps:TourStep[];paused:boolean;onMove:(point:{x:number;y:number})=>void;onFinish:(state:"completed"|"skipped")=>void|Promise<void>;onDismiss:()=>void}) {
-  const [index,setIndex]=useState(0),[saving,setSaving]=useState(false),[error,setError]=useState("");
-  const [layout,setLayout]=useState<ReturnType<typeof placeTour>|null>(null);
+  const [stepKey,setStepKey]=useState(steps[0]?.key),[saving,setSaving]=useState(false),[error,setError]=useState("");
+  const [measured,setLayout]=useState<(ReturnType<typeof placeTour>&{key:string})|null>(null);
   const panel=useRef<HTMLDivElement>(null),heading=useRef<HTMLHeadingElement>(null);
   const lock=useRef(false);
+  // Keep the active step by key when an eligible Employee calendar link arrives.
+  const index=Math.max(0,steps.findIndex(item=>item.key===stepKey));
   const step=steps[index];
+  const layout=measured?.key===step?.key?measured:null;
+  const guideSidebar=Boolean(step?.sidebar&&!paused);
+  useLayoutEffect(()=>{
+    if(!guideSidebar)return;
+    window.dispatchEvent(new CustomEvent(guideSidebarEvent,{detail:true}));
+    return ()=>{window.dispatchEvent(new CustomEvent(guideSidebarEvent,{detail:false}));};
+  },[guideSidebar]);
   useLayoutEffect(()=>{
     if(paused||!step)return;
     const bubble=panel.current;
@@ -30,7 +40,7 @@ export function GuideTour({steps,paused,onMove,onFinish,onDismiss}:{steps:TourSt
       const nextTarget=document.querySelector<HTMLElement>(step.target);
       if(nextTarget!==target){if(target)resize.unobserve(target);target=nextTarget;aligned=false;if(target)resize.observe(target);}
       const real=target?.getBoundingClientRect();
-      if(!target||!real||real.width<1||real.height<1||target.closest("[hidden]")){
+      if(!target||!real||real.width<1||real.height<1||target.closest("[hidden]")||getComputedStyle(target).visibility!=="visible"||(step.sidebar&&!target.closest("[data-tour-sidebar-open=true]"))){
         // Streaming, refresh or a failed data request may remove a card. Never
         // leave an invisible shield or inert dashboard behind while waiting.
         setLayout(null);onMove({x:Math.max(12,size.width-b.width-12)+8,y:Math.max(12,size.height-b.height-12)+5});return;
@@ -39,8 +49,14 @@ export function GuideTour({steps,paused,onMove,onFinish,onDismiss}:{steps:TourSt
       const maxHeight=Math.max(55,size.height-b.height-110);
       const compact=size.width<700||real.width+b.width+36>size.width;
       const height=compact?Math.min(real.height,maxHeight):real.height;
-      const rect:Rect={x:real.left,y:real.top,width:real.width,height};
-      const next=placeTour(rect,size,{width:b.width,height:b.height});
+      // A guided drawer scrolls its actual menu rather than the page underneath.
+      if(step.sidebar&&!aligned){
+        target.scrollIntoView({block:"center",behavior:"instant"});
+        aligned=true;focusFrame=requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));
+      }
+      const current=target.getBoundingClientRect();
+      const rect:Rect={x:current.left,y:current.top,width:current.width,height};
+      const next={...placeTour(rect,size,{width:b.width,height:b.height}),key:step.key};
       setLayout(previous=>previous&&JSON.stringify(previous)===JSON.stringify(next)?previous:next);
       onMove(next.robot);
       if(!aligned){
@@ -60,10 +76,10 @@ export function GuideTour({steps,paused,onMove,onFinish,onDismiss}:{steps:TourSt
     const queue=()=>{if(frame)return;frame=requestAnimationFrame(()=>{frame=0;measure();});};
     const mutations=new MutationObserver(queue);
     const dashboard=document.querySelector(".eba-dashboard");
-    if(dashboard)mutations.observe(dashboard,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","class","data-tour-target"]});
-    window.addEventListener("scroll",queue,true);window.addEventListener("resize",queue);window.visualViewport?.addEventListener("resize",queue);
+    if(dashboard)mutations.observe(dashboard,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","class","data-tour-target","data-tour-nav","data-tour-sidebar-open","data-drawer-open","data-sidebar-collapsed"]});
+    window.addEventListener("scroll",queue,true);window.addEventListener("resize",queue);document.addEventListener("transitionend",queue,true);window.visualViewport?.addEventListener("resize",queue);
     queue();
-    return ()=>{if(frame)cancelAnimationFrame(frame);if(focusFrame)cancelAnimationFrame(focusFrame);resize.disconnect();mutations.disconnect();window.removeEventListener("scroll",queue,true);window.removeEventListener("resize",queue);window.visualViewport?.removeEventListener("resize",queue);};
+    return ()=>{if(frame)cancelAnimationFrame(frame);if(focusFrame)cancelAnimationFrame(focusFrame);resize.disconnect();mutations.disconnect();window.removeEventListener("scroll",queue,true);window.removeEventListener("resize",queue);document.removeEventListener("transitionend",queue,true);window.visualViewport?.removeEventListener("resize",queue);};
   },[step,paused,onMove]);
   const ready=Boolean(!paused&&layout&&layout.spotlight.width>0&&layout.spotlight.height>0);
   useEffect(()=>{
@@ -102,12 +118,12 @@ export function GuideTour({steps,paused,onMove,onFinish,onDismiss}:{steps:TourSt
         <button type="button" className="eba-guide-tour__skip" disabled={saving} onClick={()=>void finish("skipped")}>Skip</button>
       </div>
       <p id="eba-guide-copy" aria-live="polite">{step.description}</p>
-      {!ready&&<p className="eba-guide-tour__waiting" role="status">Waiting for this card. You can continue or skip.</p>}
+      {!ready&&<p className="eba-guide-tour__waiting" role="status">{step.sidebar?"Opening the sidebar. You can continue or skip.":"Waiting for this card. You can continue or skip."}</p>}
       {error&&<div role="alert" className="eba-guide-tour__error"><p>{error}</p><button type="button" onClick={onDismiss}>Close for now</button></div>}
       <div className="eba-guide-tour__foot">
-        <button type="button" disabled={index===0||saving} onClick={()=>{setError("");setIndex(i=>i-1);}}>Back</button>
-        <span className="eba-guide-tour__dots" aria-hidden="true">{steps.map((s,i)=><i key={s.key} data-current={i===index}/>)}</span>
-        <button className="eba-guide-tour__next" type="button" disabled={saving} onClick={()=>index===steps.length-1?void finish("completed"):(setError(""),setIndex(i=>i+1))}>{saving?"Saving…":index===steps.length-1?"Done":"Next"}</button>
+        <button type="button" disabled={index===0||saving} onClick={()=>{setError("");setStepKey(steps[index-1]?.key);}}>Back</button>
+        <span className="eba-guide-tour__progress" aria-hidden="true"><i style={{width:`${(index+1)/steps.length*100}%`}}/></span>
+        <button className="eba-guide-tour__next" type="button" disabled={saving} onClick={()=>index===steps.length-1?void finish("completed"):(setError(""),setStepKey(steps[index+1]?.key))}>{saving?"Saving…":index===steps.length-1?"Done":"Next"}</button>
       </div>
     </div>
   </div>;

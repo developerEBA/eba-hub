@@ -18,3 +18,6 @@ export function toggleDashboardSidebar(state: DashboardSidebarState, drawerMode:
 export function closeDashboardSidebar(state: DashboardSidebarState, drawerMode: boolean): DashboardSidebarState {
   return drawerMode ? { ...state, collapsed: true, drawerOpen: false } : state;
 }
+
+// A guided opening is presentation-only; the frame retains the user’s normal sidebar state.
+export const guideSidebarEvent = "eba-guide-sidebar";
