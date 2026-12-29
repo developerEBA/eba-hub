@@ -64,7 +64,8 @@ test("manifest preserves standalone install identity and the normal robot loader
   assert.match(fallback,/eba-dashboard-loading__thought/);
   assert.doesNotMatch(fallback,/StartupE|mobileLaunchMedia|eba-startup__track|<picture/);
   assert.doesNotMatch(mobileStartupStyles,/eba-dashboard-loading/);
-  assert.doesNotMatch(worker,/addEventListener\("fetch"|caches\.open/,"Never cache private dashboard responses");
+  assert.doesNotMatch(worker,/caches\.open|caches\.match|cache\.put/,"Never cache private dashboard responses");
+  assert.match(worker,/request.mode!=="navigate"/);
 });
 
 

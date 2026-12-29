@@ -249,7 +249,8 @@ test("shared Overview combines task panels into Priority Work without separate N
   assert.doesNotMatch(focusUi, /entry\.task\.due_date\}|taskStatusLabel|"Task"|Overdue/);
   assert.match(focusUi, /tasksForTodayFocus\(tasks, today\)[\s\S]*?\.slice\(0, 2\)/);
   assert.match(focusUi, /All caught up\./);
-  assert.match(focusUi, /setInterval\(\(\) => \{ if \(!document\.hidden\) router\.refresh\(\); \}, 60_000\)/);
+  assert.match(focusUi,/setInterval\(\(\)=>refresh\.queue\(\),60_000\)/);
+  assert.match(focusUi,/createResumeRefresh/);
   assert.match(focusUi, /task\.can_update === true[\s\S]*?type="checkbox"[\s\S]*?onChange=\{\(\) => void completeTask\(task\)\}/);
   assert.match(focusUi, /fetch\("\/dashboard\/projects\/api"[\s\S]*?action: "update_status"[\s\S]*?status: "completed"/);
   assert.match(focusUi, /router\.refresh\(\)/);

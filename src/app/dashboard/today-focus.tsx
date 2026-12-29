@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { announceTodayFocusTaskChange, subscribeTodayFocusTaskChanges } from "./today-focus-refresh";
+import { createResumeRefresh } from "./resume-refresh";
 import { meetPresentation } from "./calendar/meet-model";
 import type { Meeting } from "./calendar/model";
 import {
@@ -26,6 +27,7 @@ export function TodayFocus({
   const [now, setNow] = useState(() => Date.now());
   const [meetings, setMeetings] = useState(initialMeetings);
   const [meetingError, setMeetingError] = useState(!meetingsReady);
+  useEffect(()=>{setMeetings(initialMeetings);setMeetingError(!meetingsReady);},[initialMeetings,meetingsReady]);
   const [pendingTasks, setPendingTasks] = useState<Set<string>>(() => new Set());
   const [completedTasks, setCompletedTasks] = useState<Set<string>>(() => new Set());
   const [taskErrors, setTaskErrors] = useState<Record<string, string>>({});
@@ -40,45 +42,43 @@ export function TodayFocus({
     return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => subscribeTodayFocusTaskChanges(userId, () => router.refresh()), [router, userId]);
   useEffect(() => setCompletedTasks(new Set()), [userId]);
   useEffect(() => setCompletedTasks((current) => new Set([...current].filter((key) => tasks.some((task) => focusTaskKey(task) === key && task.status === "completed")))), [tasks]);
 
   useEffect(() => {
-    const timer = window.setInterval(() => { if (!document.hidden) router.refresh(); }, 60_000);
-    const resume = () => { if (!document.hidden) router.refresh(); };
-    window.addEventListener("focus", resume);
-    document.addEventListener("visibilitychange", resume);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", resume); document.removeEventListener("visibilitychange", resume); };
-  }, [router]);
+    const refresh = createResumeRefresh({run:()=>router.refresh(),visible:()=>!document.hidden,online:()=>navigator.onLine!==false});
+    const unsubscribe=subscribeTodayFocusTaskChanges(userId,()=>refresh.queue(true));
+    const timer=window.setInterval(()=>refresh.queue(),60_000);
+    const resume=()=>{if(document.hidden){refresh.pause();return;}setNow(Date.now());refresh.queue();};
+    window.addEventListener("focus",resume);window.addEventListener("online",resume);
+    document.addEventListener("visibilitychange",resume);
+    return ()=>{refresh.stop();unsubscribe();window.clearInterval(timer);window.removeEventListener("focus",resume);window.removeEventListener("online",resume);document.removeEventListener("visibilitychange",resume);};
+  },[router,userId]);
 
   useEffect(() => {
     if (!meetingsReady) return;
-    let active = true;
-    const controller = new AbortController();
-    const refresh = async () => {
-      try {
-        const response = await fetch("/dashboard/focus/meetings", { cache: "no-store", signal: controller.signal });
-        const result = await response.json();
-        if (!response.ok || !Array.isArray(result.meetings)) throw new Error("Calendar unavailable");
-        if (active) { setMeetings(result.meetings as Meeting[]); setMeetingError(false); }
-      } catch {
-        if (active && !controller.signal.aborted) setMeetingError(true);
-      }
-    };
-    void refresh();
-    const timer = window.setInterval(() => { if (!document.hidden) void refresh(); }, 60_000);
-    const resume = () => { if (!document.hidden) void refresh(); };
-    window.addEventListener("focus", resume);
-    document.addEventListener("visibilitychange", resume);
-    return () => {
-      active = false;
-      controller.abort();
-      window.clearInterval(timer);
-      window.removeEventListener("focus", resume);
-      document.removeEventListener("visibilitychange", resume);
-    };
-  }, [meetingsReady]);
+    let active=true,inFlight=false;
+    const controller=new AbortController();
+    async function load(){
+      if(inFlight||document.hidden||navigator.onLine===false)return;
+      inFlight=true;
+      try{
+        const response=await fetch("/dashboard/focus/meetings",{cache:"no-store",signal:controller.signal});
+        const result=await response.json();
+        if(!response.ok||!Array.isArray(result.meetings))throw Error("Calendar unavailable");
+        if(active){setMeetings(result.meetings as Meeting[]);setMeetingError(false);}
+      }catch{if(active&&!controller.signal.aborted)setMeetingError(true);}
+      finally{inFlight=false;}
+    }
+    // The server already provided the first meeting snapshot. A foreground
+    // switch while it is still fresh does not download the same list again.
+    const refresh=createResumeRefresh({run:()=>void load(),visible:()=>!document.hidden,online:()=>navigator.onLine!==false});
+    const timer=window.setInterval(()=>refresh.queue(),60_000);
+    const resume=()=>{if(document.hidden)refresh.pause();else refresh.queue();};
+    window.addEventListener("focus",resume);window.addEventListener("online",resume);
+    document.addEventListener("visibilitychange",resume);
+    return ()=>{active=false;controller.abort();refresh.stop();window.clearInterval(timer);window.removeEventListener("focus",resume);window.removeEventListener("online",resume);document.removeEventListener("visibilitychange",resume);};
+  },[meetingsReady]);
 
   const completeTask = async (task: FocusTask) => {
     const key = focusTaskKey(task);

@@ -21,7 +21,7 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
     let stopped = false;
     let pending = false;
     const deliver = async () => {
-      if (pending || stopped || document.hidden) return;
+      if (pending || stopped || document.hidden || navigator.onLine===false) return;
       const ids = (unreadNotifications ?? []).filter(item => item.conversationId && !completed.has(item.id)).map(item => item.id);
       if (!ids.length) return;
       pending = true;
@@ -58,13 +58,13 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     const refresh = (event?: MessageEvent<string>) => {
-      if (stopped || document.hidden || (event && event.data !== "ready" && event.data !== "changed")) return;
+      if (stopped || document.hidden || navigator.onLine===false || (event && event.data !== "ready" && event.data !== "changed")) return;
       // Coalesce notification updates, focus, visibility and push signals without
       // postponing the refresh indefinitely during a burst of notifications.
       if (refreshTimer !== undefined) return;
       refreshTimer = setTimeout(() => {
         refreshTimer = undefined;
-        if(!stopped&&!document.hidden){lastFullRefresh=Date.now();router.refresh();}
+        if(!stopped&&!document.hidden&&navigator.onLine!==false){lastFullRefresh=Date.now();router.refresh();}
       }, 150);
     };
     const onSnapshot=(event:MessageEvent<string>)=>{
@@ -109,7 +109,7 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
       router.refresh();
     };
     const connect=()=>{
-      if(stopped||document.hidden||source)return;
+      if(stopped||document.hidden||navigator.onLine===false||source)return;
       source=new EventSource("/dashboard/connect/events");
       source.addEventListener("notification-snapshot",onSnapshot);
       source.addEventListener("refresh",onRealtime);
@@ -127,14 +127,14 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
     };
     connect();
     const poll=(force=false)=>{
-      if(document.hidden||stopped)return;
+      if(document.hidden||stopped||navigator.onLine===false)return;
       // Other dashboard totals may change without a notification. A visible
       // dashboard gets bounded eventual freshness, no idle hidden traffic.
       if(dashboardStale()||force||(!connected&&reconnectTimer===undefined))refresh();
     };
     const timer=setInterval(()=>poll(),20000);
     const recover=()=>{
-      if(document.hidden||stopped)return;
+      if(document.hidden||stopped||navigator.onLine===false)return;
       if(!source){connect();if(dashboardStale())refresh();return;}
       if(dashboardStale())refresh();
     };
@@ -145,6 +145,7 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
     const pushMessage=(event:MessageEvent)=>{if(event.data?.type==="eba-push-refresh"){window.dispatchEvent(new Event("eba-notifications-changed"));refresh();}};
     navigator.serviceWorker?.addEventListener("message",pushMessage);
     window.addEventListener("focus",recover);
+    window.addEventListener("online",recover);
     document.addEventListener("visibilitychange",recoverVisible);
     return () => {
       stopped=true;
@@ -152,6 +153,7 @@ export function NotificationUpdates({latestUnreadId,unreadNotifications,userId,u
       clearTimeout(reconnectTimer);
       clearInterval(timer);
       window.removeEventListener("focus",recover);
+      window.removeEventListener("online",recover);
       document.removeEventListener("visibilitychange",recoverVisible);
       navigator.serviceWorker?.removeEventListener("message",pushMessage);
       pause();

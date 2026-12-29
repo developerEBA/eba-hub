@@ -14,6 +14,7 @@ import { PwaInstallExperience } from "./pwa-install";
 import { AutomaticNotificationSetup, PushAccountGuard } from "./settings/desktop-notifications";
 import { MessageOfTheDayEntry } from "./good-vibes";
 import { AppPresenceHeartbeat } from "./connect/app-presence";
+import { AppRecovery } from "./app-recovery";
 
 type DashboardRole = "CEO" | "Admin" | "HOD" | "Employee";
 type DashboardActor = Awaited<ReturnType<typeof accountActor>>;
@@ -118,6 +119,7 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
       {!offerSetup&&onboarding}
     </DashboardFrame>
     <AnnouncementPrompt />
+    <AppRecovery/>
     {userId&&<PushAccountGuard userId={userId}/>}
     {userId&&<AppPresenceHeartbeat userId={userId}/>}
     <EbaAssistant role={role} userId={userId} section={section} employeeCalendarAvailable={employeeCalendarAvailable} employeeCalendarAvailablePromise={employeeCalendarAvailablePromise}/>

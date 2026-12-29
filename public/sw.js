@@ -1,6 +1,42 @@
-/* EBA Hub push only. Deliberately has no fetch handler or private response cache. */
+/* EBA Hub push + public navigation recovery. NEVER store dashboard, API,
+   attachment, RSC or authentication responses. Online navigation is network-only. */
 self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
 self.addEventListener("activate",event=>event.waitUntil(self.clients.claim()));
+
+const recoveryPages=new Set(["/","/sign-in","/dashboard","/dashboard/announcements","/dashboard/announcements/history","/dashboard/approvals","/dashboard/calendar","/dashboard/clients","/dashboard/connect","/dashboard/games","/dashboard/insights","/dashboard/my-tasks","/dashboard/notifications/history","/dashboard/projects","/dashboard/requests","/dashboard/settings"]);
+function recoverableNavigation(request){
+  if(request.method!=="GET"||request.mode!=="navigate"||request.destination!=="document")return false;
+  const url=new URL(request.url);
+  if(url.origin!==self.location.origin)return false;
+  return recoveryPages.has(url.pathname)||/^\/dashboard\/clients\/[a-zA-Z0-9-]{1,80}$/.test(url.pathname)||/^\/dashboard\/announcements\/[a-zA-Z0-9-]{1,80}\/recipients$/.test(url.pathname);
+}
+function reconnectResponse(){
+  // The document contains no record, identity, token, cached page or dynamic
+  // request data. Its original URL remains the destination for Retry.
+  const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#052d24"><title>EBA Hub · Reconnecting</title><style>
+*{box-sizing:border-box}html{background:#052d24;color:#f7f1df;color-scheme:dark}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{width:min(100%,340px);text-align:center}strong{display:grid;place-items:center;margin:0 auto 22px;width:76px;height:76px;border:1px solid #e9c574;border-radius:24px;color:#e9c574;font-size:42px;box-shadow:0 0 30px #e9c57420}
+h1{font-size:24px;margin:0 0 8px}p{color:#d2e1d8;margin:0 0 20px}button{min-height:48px;border:0;border-radius:12px;background:#e9c574;color:#123b2e;font:700 15px system-ui;padding:0 26px;cursor:pointer}button:focus-visible{outline:3px solid white;outline-offset:4px}small{display:block;color:#a4c6b7;margin-top:14px;font-size:13px}
+</style></head><body><main><strong aria-hidden="true">E</strong><h1>Connection interrupted</h1><p>EBA Hub will reconnect when your network is available. Your account is unchanged.</p><button id="retry" type="button">Try again</button><small id="status" role="status">Waiting for a connection…</small><noscript><p>Reload this page when you're connected.</p></noscript></main><script>
+(()=>{let timer=0,busy=false,stopped=false,attempts=0;const status=document.getElementById('status');const key='eba-recovery-auto-v1';const reload=()=>{if(stopped)return;stopped=true;clearTimeout(timer);location.reload()};document.getElementById('retry').addEventListener('click',()=>{try{sessionStorage.removeItem(key)}catch{}reload()});
+const schedule=()=>{if(stopped||timer||attempts>=8||document.hidden)return;timer=setTimeout(()=>{timer=0;probe()},5000)};
+const probe=async()=>{if(stopped||busy||document.hidden||attempts>=8)return;if(navigator.onLine===false){status.textContent='You are offline. Waiting for a connection…';return}
+let prior={at:0,count:0};try{prior=JSON.parse(sessionStorage.getItem(key)||'{"at":0,"count":0}')}catch{status.textContent='Tap Try again when connected.';return}if(!prior||!Number.isFinite(prior.at)||!Number.isFinite(prior.count))prior={at:0,count:0};if(prior.count>=3){status.textContent='Tap Try again when connected.';return}if(Date.now()-prior.at<30000){schedule();return}busy=true;attempts++;status.textContent='Checking your connection…';
+try{const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),4000);try{const response=await fetch('/manifest.webmanifest',{method:'HEAD',cache:'no-store',credentials:'omit',signal:controller.signal});if(response.ok&&!document.hidden){try{sessionStorage.setItem(key,JSON.stringify({at:Date.now(),count:prior.count+1}))}catch{status.textContent='Tap Try again when connected.';return}reload();return}}finally{clearTimeout(timeout)}}catch{}finally{busy=false}
+if(!stopped){status.textContent=attempts>=8?'Tap Try again when you are ready.':'Waiting for a connection…';schedule()}};
+const visible=()=>{if(!document.hidden){attempts=0;probe()}else{clearTimeout(timer);timer=0}};window.addEventListener('online',visible);document.addEventListener('visibilitychange',visible);window.addEventListener('pagehide',()=>{stopped=true;clearTimeout(timer)},{once:true});schedule()})();
+</script></body></html>`;
+  return new Response(html,{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
+}
+self.addEventListener("fetch",event=>{
+  if(!recoverableNavigation(event.request))return;
+  event.respondWith((async()=>{
+    try{
+      // Exactly one network request, with the original cookies and headers.
+      return await fetch(event.request);
+    }catch{return reconnectResponse();}
+  })());
+});
 
 function requestSoundReceipt(client,data,allowSound){
   return new Promise(resolve=>{

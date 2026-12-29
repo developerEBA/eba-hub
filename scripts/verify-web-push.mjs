@@ -131,7 +131,8 @@ test("service worker uses generic previews, safe same-origin dashboard routes an
   assert.match(files.worker,/if\(data\.kind==="badge"\)\{refresh\(\);await badgeUpdate;return/);
   assert.match(files.worker,/startsWith\("\/dashboard\/"\)/);
   assert.match(files.worker,/client\.navigate\(target\.href\)/);
-  assert.doesNotMatch(files.worker,/addEventListener\("fetch"/);
+  assert.doesNotMatch(files.worker,/caches\.open|caches\.match|cache\.put/);
+  assert.match(files.worker,/request.mode!=="navigate"/);
   assert.match(files.sender,/Content-Encoding":"aes128gcm/);
   assert.match(files.sender,/redirect:"error"/);
 });
@@ -236,7 +237,8 @@ test("revalidated install metadata keeps one PWA identity and branded icons",()=
   assert.match(files.manifest,/eba-hub-launch-512-20261228\.png/);
   assert.match(files.nextConfig,/source:\s*"\/manifest\.webmanifest"/);
   assert.match(files.nextConfig,/public, max-age=0, s-maxage=300, must-revalidate/);
-  assert.doesNotMatch(files.worker,/addEventListener\("fetch"/);
+  assert.doesNotMatch(files.worker,/caches\.open|caches\.match|cache\.put/);
+  assert.match(files.worker,/request.mode!=="navigate"/);
   assert.match(files.frame,/fetchPriority="high"/);
   assert.doesNotMatch(files.assistant,/\bpriority\s*\/?\s*>/);
   assert.doesNotMatch(files.loading,/\bpriority\s*\/?\s*>/);
