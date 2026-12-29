@@ -82,14 +82,16 @@ export function ApprovalRequestFields({ departments, sender, busy }: {
       <label>Start date<input name="startDate" type="date" required /></label>
       <label>End date<input name="endDate" type="date" required /></label>
     </div>}
-    {type === "leave" && <p className="eba-approval-request-fields__hint">Leave requests require a supporting document. Only you and authorized reviewers can access it.</p>}
-    <details className="eba-approval-request-fields__extras" open={type === "leave" ? true : undefined} onInvalid={event => { event.currentTarget.open = true; }}>
-      <summary>Add link or files {type === "leave" ? "(file required)" : "(optional)"}</summary>
+    <label className="eba-approval-request-fields__files">
+      <span>Attach PDF or files <span className="eba-approval-request-fields__file-status">· {type === "leave" ? "Required" : "Optional"}</span></span>
+      <input type="file" name="files" multiple required={type === "leave"}
+        accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,image/png,image/jpeg,image/webp" />
+      <small>PDF, Word, images or text · Up to 5 files. Only you and authorized reviewers can access attachments.</small>
+    </label>
+    <details className="eba-approval-request-fields__extras" onInvalid={event => { event.currentTarget.open = true; }}>
+      <summary>Add supporting link (optional)</summary>
       <div>
         <label>Supporting HTTPS link<input name="externalUrl" type="url" inputMode="url" placeholder="https://…" /></label>
-        <label>Supporting files {type === "leave" && <span> · Required</span>}
-          <input type="file" name="files" multiple required={type === "leave"} accept="image/png,image/jpeg,image/webp,application/pdf,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
-        </label>
       </div>
     </details>
   </fieldset>;

@@ -6409,3 +6409,26 @@ button.eba-connect__person:hover { text-decoration: underline; }
 [data-theme="dark"] [data-section="connect"] .eba-connect__presence-dot {background:#9ca3af;}
 [data-theme="dark"] [data-section="connect"] .eba-connect__presence-dot[data-online="true"] {background:#53dd91;}
 [data-theme="dark"] [data-section="connect"] .eba-connect__identity small {color:var(--eba-theme-secondary);}
+
+/* Compact, dedicated destructive control for standalone project tasks. */
+.eba-employee-projects .eba-project-task-row__controls { flex-wrap:wrap; }
+.eba-employee-projects .eba-project-task-row__controls .eba-project-task-row__delete-button {
+  flex:0 0 auto; display:grid; place-items:center; width:2.2rem; min-width:2.2rem;
+  color:#a62b29; border-color:#d9a5a1; padding:.4rem;
+}
+.eba-project-task-row__delete-button svg { width:1.05rem; height:1.05rem; }
+.eba-dashboard .eba-project-delete-dialog {
+  position:fixed; inset:0; margin:auto; width:min(23rem,calc(100% - 2rem));
+  max-height:calc(100dvh - 2rem); height:fit-content; border-radius:.85rem;
+}
+.eba-project-delete-dialog__body { display:grid; gap:.7rem; padding:0 1rem 1rem; color:var(--eba-theme-text); overflow-wrap:anywhere; }
+.eba-project-delete-dialog__body p { margin:0; }
+.eba-project-delete-dialog__body footer { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:flex-end; }
+.eba-project-delete-dialog__body footer button { min-height:2.5rem; border:1px solid var(--eba-theme-border); border-radius:.5rem; padding:.45rem .9rem; color:var(--eba-theme-text); background:var(--eba-theme-panel); }
+.eba-project-delete-dialog__body footer .eba-project-delete-dialog__confirm { background:#a62b29; border-color:#a62b29; color:white; }
+[data-theme="dark"] .eba-dashboard .eba-project-task-row__controls .eba-project-task-row__delete-button { color:#ffadaa; border-color:#8c5754; }
+@media(max-width:24rem) {
+  .eba-employee-projects .eba-project-task-row__controls { flex-direction:row; width:100%; max-width:none; }
+  .eba-employee-projects .eba-project-task-row__controls .eba-project-task-row__progress { flex:1 1 8rem; width:auto; }
+  .eba-employee-projects .eba-project-task-row__controls .eba-project-task-row__edit-button { width:2.2rem; flex:0 0 2.2rem; }
+}

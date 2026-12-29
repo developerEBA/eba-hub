@@ -63,7 +63,18 @@ export async function POST(request: Request) {
         p_request: body.requestId, p_task: body.taskId ?? null, p_expected_version: body.version ?? null,
         p_title: body.title.trim(), p_due_date: body.dueDate ?? null, p_assignee: body.assigneeId,
       });
-      if (result.error) return Response.json({ error: /assigner|active|verified|changed|version|request id/i.test(result.error.message) ? result.error.message : "Task could not be saved. Retry shortly." }, { status: 409, headers: employeeHeaders });
+      if (result.error) return Response.json({ error: /assigner|active|verified|changed|version|request id|completed|deleted/i.test(result.error.message) ? result.error.message : "Task could not be saved. Retry shortly." }, { status: 409, headers: employeeHeaders });
+      return Response.json(result.data, { headers: employeeHeaders });
+    }
+    if (body.action === "delete_task") {
+      if (!uuid(body.taskId) || !Number.isSafeInteger(body.version) || Number(body.version) < 1) {
+        return Response.json({ error: "Choose a valid task and current version." }, { status: 400, headers: employeeHeaders });
+      }
+      const result = await access.client.rpc("employee_project_task_delete", { p_task: body.taskId, p_expected_version: body.version });
+      if (result.error) {
+        const conflict = result.error.code === "40001";
+        return Response.json({ error: conflict ? "Task changed; refresh before deleting." : result.error.code === "42501" ? "Only the authorized task assigner can delete this task." : "Task could not be deleted. Retry shortly." }, { status: conflict ? 409 : result.error.code === "42501" ? 403 : 503, headers: employeeHeaders });
+      }
       return Response.json(result.data, { headers: employeeHeaders });
     }
     if (body.action === "update_status") {

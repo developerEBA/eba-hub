@@ -343,7 +343,7 @@ test("Projects picker and save migration support authorized Employee, HOD peer, 
   assert.doesNotMatch(rowStyles,/\.eba-plans__card/);
 });
 
-test("An active assigner still sees a task's current Employee report and unavailable-recipient recovery message", () => {
+test("An archived completed task retains report and authorized delete but is not editable", () => {
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
   const { EmployeeProjects } = require(path.join(root, "src/app/dashboard/projects/employee-projects.tsx"));
@@ -358,12 +358,13 @@ test("An active assigner still sees a task's current Employee report and unavail
     people: [{ user_id: targetId, display_name: "Another Employee" }], userId: targetId, loadError: false, role: "HOD", activeView: "archive",
   }));
   assert.match(html, /Employee-reported completion/);
-  assert.match(html, /Unavailable; edit to reassign to an eligible colleague/);
-  assert.match(html, /aria-label="Edit task: Review campaign"/);
-  assert.match(html, /class="eba-project-task-row__edit-button"[^>]*aria-label="Edit task: Review campaign"[^>]*title="Edit task"[^>]*><svg/);
+  assert.match(html, /Unavailable/);
+  assert.doesNotMatch(html, /edit to reassign/);
+  assert.doesNotMatch(html, /aria-label="Edit task: Review campaign"/);
+  assert.match(html, /aria-label="Delete task: Review campaign"[^>]*title="Delete task"[^>]*><svg/);
   assert.doesNotMatch(html, /<summary>History<\/summary>/);
   assert.doesNotMatch(html, /Standalone task/);
-  assert.match(html, /aria-label="Progress for Review campaign"/);
+  assert.doesNotMatch(html, /aria-label="Progress for Review campaign"/);
   assert.doesNotMatch(html, /Add multiple tasks/);
   assert.match(html, /<dialog/);
   assert.doesNotMatch(html, /Assign a task/);
@@ -478,4 +479,31 @@ test("Projects active lists exclude completed work and Archive filters authorize
   assert.match(source, /hod_completed_at/);
   assert.match(source, /status: result\.status/);
   assert.match(page, /value === "archive"/);
+});
+
+
+test("Delete route validates version, uses one actor-scoped RPC, and distinguishes authorization/conflict", async () => {
+  const {route,calls}=fixture("Employee");
+  const body={action:"delete_task",taskId:targetId,version:3};
+  assert.equal((await post(route,{...body,version:0})).status,400);
+  assert.equal(calls.length,0);
+  assert.equal((await post(route,body)).status,200);
+  assert.deepEqual(calls,[{name:"employee_project_task_delete",args:{p_task:targetId,p_expected_version:3}}]);
+  assert.equal((await post(fixture("Employee",{employee_project_task_delete:{error:{code:"42501"}}}).route,body)).status,403);
+  assert.equal((await post(fixture("Admin",{employee_project_task_delete:{error:{code:"40001"}}}).route,body)).status,409);
+});
+test("My Tasks own standalone has delete and edit while assigned or plan tasks cannot be deleted", () => {
+  const React=require("react"), {renderToStaticMarkup}=require("react-dom/server");
+  const {EmployeeProjects}=require(path.join(root,"src/app/dashboard/projects/employee-projects.tsx"));
+  const own={task_id:requestId,record_type:"employee_task",title:"Own task",status:"not_started",version:1,assignee_user_id:employeeId,assigned_by_user_id:employeeId,is_assignee:true,is_assigner:true,can_update:true,can_edit:true,assignee_available:true};
+  const assigned={...own,task_id:targetId,title:"Assigned task",assigned_by_user_id:targetId,is_assigner:false,can_edit:false};
+  const plan={...own,task_id:employeeId,title:"Plan task",record_type:"department_plan"};
+  const props={initialTasks:[own,assigned,plan],people:[],userId:employeeId,loadError:false,role:"Employee"};
+  const html=renderToStaticMarkup(React.createElement(EmployeeProjects,props));
+  assert.match(html,/Delete task: Own task/);
+  assert.match(html,/Edit task: Own task/);
+  assert.doesNotMatch(html,/Delete task: Plan task|Delete task: Assigned task/);
+  const incoming=renderToStaticMarkup(React.createElement(EmployeeProjects,{...props,activeView:"assigned-to-me"}));
+  assert.match(incoming,/Assigned task/);
+  assert.doesNotMatch(incoming,/aria-label="Delete task:/);
 });

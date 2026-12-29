@@ -72,6 +72,14 @@ export function EmployeeProjects({
   const [bulkText, setBulkText] = useState("");
   const [bulkDrafts, setBulkDrafts] = useState<BulkDraft[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<EmployeeProjectTask | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = deleteDialogRef.current;
+    if (deleteTarget && dialog && !dialog.open) dialog.showModal();
+    if (!deleteTarget && dialog?.open) dialog.close();
+  }, [deleteTarget]);
   const [managedAssignmentsOpen,setManagedAssignmentsOpen]=useState(false);
   const [archiveSearch, setArchiveSearch] = useState("");
   const [archiveFilter, setArchiveFilter] = useState(initialArchiveScope);
@@ -183,7 +191,33 @@ export function EmployeeProjects({
     }
   }
 
+  async function deleteTask() {
+    if (!deleteTarget || busy) return;
+    const task = deleteTarget;
+    setBusy(task.task_id);
+    setDeleteError("");
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch("/dashboard/projects/api", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete_task", taskId: task.task_id, version: task.version }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Task could not be deleted.");
+      setTasks(current => current.filter(item => !(item.record_type === "employee_task" && item.task_id === task.task_id)));
+      setDeleteTarget(null);
+      setNotice("Task deleted.");
+      announceTodayFocusTaskChange(userId);
+    } catch (cause) {
+      setDeleteError(cause instanceof Error ? cause.message : "Task could not be deleted. Retry shortly.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function updateStatus(task: EmployeeProjectTask, status: string) {
+    if (task.status === "completed") return;
     setBusy(task.task_id);
     setError("");
     setNotice("");
@@ -292,12 +326,13 @@ export function EmployeeProjects({
 
   function renderTask(task: EmployeeProjectTask) {
     const personalManagerTask = task.assignee_user_id === userId && task.assigned_by_user_id === userId;
-    const canReopenTask = activeView === "archive" && task.status === "completed" && task.is_assigner && role !== "Employee";
-    const canChangeStatus = task.can_update || canReopenTask;
-    const availableStatuses = canReopenTask ? ["completed", "not_started"] : statuses;
+    const canChangeStatus = task.status !== "completed" && task.can_update;
+    const canEdit = task.status !== "completed" && task.can_edit && task.record_type === "employee_task";
+    const canDelete = task.record_type === "employee_task" && task.is_assigner &&
+      task.assigned_by_user_id === userId && (role !== "Employee" || task.assignee_user_id === userId);
     const missingCurrentRecipient = !assignees.some((person) => person.user_id === task.assignee_user_id) && !personalManagerTask;
     return <article id={`task-${task.task_id}`} className="eba-project-task-row" data-status={task.status} data-overdue={taskIsOverdue(task.due_date,task.status)} key={`${task.record_type}:${task.task_id}`}>
-      {editing === task.task_id && task.can_edit && task.record_type === "employee_task" ? (
+      {editing === task.task_id && canEdit ? (
         <form id={`employee-project-${task.task_id}`} className="eba-project-task-row__edit" onSubmit={(event) => { event.preventDefault(); void saveExistingTask(task, event.currentTarget); }}>
           <label>Task title<input name="title" required maxLength={160} defaultValue={task.title} /></label>
           {role === "Employee" ? <input type="hidden" name="assigneeId" value={task.assignee_user_id} /> : <label>Assign to<select name="assigneeId" defaultValue={task.assignee_user_id} required>
@@ -318,15 +353,16 @@ export function EmployeeProjects({
               {task.assigned_by_user_id !== userId && <span>{task.assigned_by_user_id && task.assigned_by_name ? `Assigned by ${task.assigned_by_name}` : "Assigner unknown"}</span>}
           {task.status === "completed" && task.hod_completed_at && <span>Plan-author-reported completion evidence {new Date(task.hod_completed_at).toLocaleDateString()}{task.hod_completed_by ? ` by ${task.hod_completed_by}` : ""}. Not independently verified.</span>}
           {task.status === "completed" && task.employee_reported_at && <span>Employee-reported completion {new Date(task.employee_reported_at).toLocaleDateString()}.</span>}
-              {task.is_assigner && !task.is_assignee && <span>Assigned to {task.assignee_name}{task.record_type === "employee_task" && !task.assignee_available ? " · Unavailable; edit to reassign to an eligible colleague" : ""}</span>}
+              {task.is_assigner && !task.is_assignee && <span>Assigned to {task.assignee_name}{task.record_type === "employee_task" && !task.assignee_available ? (canEdit ? " · Unavailable; edit to reassign to an eligible colleague" : " · Unavailable") : ""}</span>}
             </div>
           </div>
         </div>
         <div className="eba-project-task-row__controls">
           {canChangeStatus
-            ? <label className="eba-project-task-row__progress"><span className="eba-project-task-row__sr-only">Progress</span><select aria-label={`Progress for ${task.title}`} value={task.status} disabled={busy === task.task_id} onChange={(event) => void updateStatus(task, event.target.value)}>{availableStatuses.map((status) => <option key={status} value={status}>{taskStatusLabel(status)}</option>)}</select></label>
+            ? <label className="eba-project-task-row__progress"><span className="eba-project-task-row__sr-only">Progress</span><select aria-label={`Progress for ${task.title}`} value={task.status} disabled={busy === task.task_id} onChange={(event) => void updateStatus(task, event.target.value)}>{statuses.map((status) => <option key={status} value={status}>{taskStatusLabel(status)}</option>)}</select></label>
             : <span className="eba-project-task-row__status" data-status={task.status}>{taskStatusLabel(task.status)}</span>}
-          {task.can_edit && task.record_type === "employee_task" && <button className="eba-project-task-row__edit-button" type="button" aria-label={`Edit task: ${task.title}`} title="Edit task" disabled={busy === task.task_id} onClick={() => setEditing(task.task_id)}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12.8 3.2 4 4M3.5 16.5l1-4L13.8 3.2a1.8 1.8 0 0 1 2.5 0l.5.5a1.8 1.8 0 0 1 0 2.5L7.5 15.5zM3.5 16.5h4"/></svg></button>}
+          {canEdit && <button className="eba-project-task-row__edit-button" type="button" aria-label={`Edit task: ${task.title}`} title="Edit task" disabled={busy === task.task_id} onClick={() => setEditing(task.task_id)}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12.8 3.2 4 4M3.5 16.5l1-4L13.8 3.2a1.8 1.8 0 0 1 2.5 0l.5.5a1.8 1.8 0 0 1 0 2.5L7.5 15.5zM3.5 16.5h4"/></svg></button>}
+          {canDelete && <button className="eba-project-task-row__edit-button eba-project-task-row__delete-button" type="button" aria-label={`Delete task: ${task.title}`} title="Delete task" disabled={Boolean(busy)} onClick={() => { setDeleteError(""); setDeleteTarget(task); }}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 5.5h13M7 5.5V3h6v2.5M5 5.5l.8 11.5h8.4L15 5.5M8 8.5v5.5M12 8.5v5.5"/></svg></button>}
         </div>
       </>}
     </article>;
@@ -358,6 +394,15 @@ export function EmployeeProjects({
       <div className="eba-project-archive__filters"><label className="sr-only" htmlFor="project-archive-search">Search completed tasks</label><input id="project-archive-search" type="search" value={archiveSearch} onChange={(event) => setArchiveSearch(event.target.value)} placeholder="Search archive" /><label><span className="sr-only">Filter archived tasks</span><select value={archiveFilter} onChange={(event) => setArchiveFilter(event.target.value)}><option value="all">All completed</option><option value="personal">Personal</option><option value="assigned-to-me">Assigned to me</option><option value="assigned-by-me">Assigned by me</option><option value="department-plans">Department plans</option></select></label></div>
       {!visibleArchive.length && !error ? <p>No completed tasks match this filter.</p> : visibleArchive.map(renderTask)}
     </section>}
+
+    <dialog ref={deleteDialogRef} className="eba-project-dialog eba-project-delete-dialog" aria-labelledby="project-delete-title" aria-describedby="project-delete-description" onClose={() => { if (!busy) setDeleteTarget(null); }} onCancel={(event) => { if (busy) event.preventDefault(); }}>
+      <header><div><p className="eba-plans__eyebrow">Projects</p><h2 id="project-delete-title">Delete task?</h2></div></header>
+      {deleteTarget && <div className="eba-project-delete-dialog__body">
+        <p id="project-delete-description">Remove <strong>{deleteTarget.title}</strong> from Projects{deleteTarget.is_assignee ? "" : " for you and the assignee"}. Previous completion evidence is retained.</p>
+        {deleteError && <p role="alert">{deleteError}</p>}
+        <footer><button type="button" autoFocus disabled={Boolean(busy)} onClick={() => setDeleteTarget(null)}>Cancel</button><button className="eba-project-delete-dialog__confirm" type="button" disabled={Boolean(busy)} onClick={() => void deleteTask()}>{busy ? "Deleting…" : "Delete task"}</button></footer>
+      </div>}
+    </dialog>
 
     <dialog ref={dialogRef} className="eba-project-dialog" aria-labelledby="project-dialog-title" onClose={() => setDialogMode(null)} onCancel={(event) => { if (busy) event.preventDefault(); }}>
       <header>

@@ -73,10 +73,18 @@
   font-size: .78rem; font-weight: 650; list-style-position: inside;
 }
 .eba-hod-request .eba-approval-request-fields__extras > div { display: grid; gap: .55rem; padding: 0 .65rem .65rem; }
-.eba-hod-request .eba-approval-request-fields input[type="file"] { padding: .35rem; font-size: .74rem; }
+/* Keep files visible without opening the optional link disclosure. Native
+   file chooser remains keyboard-accessible and can select PDFs on mobile. */
+.eba-hod-request .eba-approval-request-fields .eba-approval-request-fields__files {
+  gap: .35rem; padding: .55rem .65rem; border: 1px solid var(--eba-theme-border);
+  border-radius: .65rem; background: var(--eba-theme-panel-raised); overflow: hidden;
+}
+.eba-approval-request-fields__files small,
+.eba-approval-request-fields__file-status { color: var(--eba-theme-secondary); font-weight: 500; font-size: .72rem; line-height: 1.3; }
+.eba-hod-request .eba-approval-request-fields input[type="file"] { padding: .35rem; font-size: .78rem; min-height: 2.75rem; }
 .eba-hod-request .eba-approval-request-fields input[type="file"]::file-selector-button {
   margin-inline-end: .45rem; padding: .4rem .55rem; border: 0; border-radius: .42rem;
-  background: var(--eba-theme-panel-raised); color: var(--eba-theme-text); font: inherit; font-weight: 650; cursor: pointer;
+  background: var(--eba-theme-accent, #d7ad48); color: #162e24; font: inherit; font-weight: 650; cursor: pointer;
 }
 .eba-hod-request .eba-approval-request-fields__hint,
 .eba-hod-request .eba-approval-request-fields [role="alert"],

@@ -48,6 +48,14 @@ test("Shared Client dialog actually server-renders Employee and HOD forms withou
     assert.doesNotMatch(html, /<select/);
     assert.match(html, /Graphics/);
     assert.match(html, /Submit request/);
+    assert.match(html, /Attach PDF or files/);
+    const picker = html.match(/<input type="file"[^>]*>/)?.[0];
+    assert.ok(picker);
+    assert.match(picker, /name="files"/);
+    assert.match(picker, /multiple=""/);
+    assert.match(picker, /accept="[^"]*\.pdf/);
+    assert.match(picker, /application\/pdf/);
+    assert.ok(html.indexOf('name="files"') < html.indexOf('<summary>Add supporting link (optional)</summary>'));
   }
 });
 
@@ -77,7 +85,9 @@ test("approval popups are centered, bounded, have independently scrolling bodies
   assert.match(fields,/<CompactChoice name="requestType"/);
   assert.match(fields,/<CompactChoice name="assignedReviewerId"/);
   assert.doesNotMatch(fields,/<select/);
-  assert.match(fields,/type === "leave" \? true : undefined/);
+  assert.match(fields,/required=\{type === "leave"\}/);
+  assert.match(fields,/<summary>Add supporting link \(optional\)<\/summary>/);
+  assert.ok(fields.indexOf('name="files"') < fields.indexOf('<details'));
   const picker=read("src/app/dashboard/approvals/compact-choice.tsx");
   assert.match(picker,/showModal\(\)/);
   assert.match(picker,/onCancel=\{event => \{ event.stopPropagation\(\)/);
