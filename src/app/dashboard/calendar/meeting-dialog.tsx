@@ -12,6 +12,7 @@ import {
 import { MeetStatus } from "./meet-status";
 import { MeetingVisibility } from "./meeting-visibility";
 import { MeetingEndControls } from "./meeting-end-controls";
+import { ImportedParticipantEditor } from "./imported-participant-editor";
 
 export function MeetingDialog({
   meeting,
@@ -37,7 +38,8 @@ export function MeetingDialog({
   const dialog = useRef<HTMLDialogElement>(null),
     requestId = useRef<string | null>(null);
   const [editing, setEditing] = useState(!meeting),
-    [cancelling, setCancelling] = useState(false);
+    [cancelling, setCancelling] = useState(false),
+    [editingParticipants, setEditingParticipants] = useState(false);
   const [scope, setScope] = useState("one"),
     [frequency, setFrequency] = useState(meeting?.frequency ?? "once");
   const [pending, setPending] = useState(false),
@@ -56,6 +58,7 @@ export function MeetingDialog({
     meeting?.source !== "google" &&
     organizer &&
     (!meeting || (meeting.status === "scheduled" && new Date(meeting.ends_at) > new Date()));
+  const canEditImportedParticipants = Boolean(canEdit && organizer && meeting?.source === "google" && (role === "Admin" || role === "CEO") && meeting.status === "scheduled" && !meeting.joining_closed_at && new Date(meeting.ends_at) > new Date());
   const [defaults] = useState(() => {
     const start =
       meeting?.starts_at ??
@@ -116,10 +119,27 @@ export function MeetingDialog({
       setPending(false);
     }
   }
+  async function saveImportedParticipants(add: string[], remove: string[]) {
+    if (!meeting || pending || !canEditImportedParticipants || !directory.ready) return;
+    setPending(true);
+    setError("");
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 32000);
+    try {
+      const response = await fetch(`/dashboard/calendar/api/${meeting.id}/participants`, {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({version:meeting.version,add,remove}),signal:controller.signal,
+      });
+      const value = await response.json();
+      if (!response.ok) throw Error(value.error ?? "Participants could not be saved.");
+      onSaved(value.message ?? "Participants updated.",meeting.id);
+    } catch (failure) {
+      setError(controller.signal.aborted ? "Google took too long to respond. Refresh the meeting before retrying." : failure instanceof Error ? failure.message : "Check your connection and try again.");
+    } finally { clearTimeout(timer);setPending(false); }
+  }
   return (
     <dialog
       ref={dialog}
-      className="cal-dialog"
+      className={editingParticipants ? "cal-dialog cal-dialog--participants" : "cal-dialog"}
       aria-labelledby="meeting-dialog-title"
       onCancel={(event) => {
         if (pending) event.preventDefault();
@@ -140,6 +160,8 @@ export function MeetingDialog({
           <h2 id="meeting-dialog-title">
             {cancelling
               ? "Cancel meeting"
+              : editingParticipants
+                ? "Edit participants"
               : editing
                 ? meeting
                   ? "Edit meeting"
@@ -173,7 +195,11 @@ export function MeetingDialog({
           </select>
         </label>
       )}
-      {cancelling ? (
+      {editingParticipants && meeting && canEditImportedParticipants ? (
+        <ImportedParticipantEditor meeting={meeting} directory={directory} userId={userId} pending={pending}
+          onCancel={()=>{setEditingParticipants(false);setError("");}}
+          onSave={(add,remove)=>void saveImportedParticipants(add,remove)}/>
+      ) : cancelling ? (
         <div className="cal-cancel">
           <p>
             Cancel <strong>{meeting?.title}</strong>
@@ -463,6 +489,13 @@ export function MeetingDialog({
             {meeting.status === "cancelled" && (
               <p className="cal-alert">This occurrence is cancelled.</p>
             )}
+            {canEditImportedParticipants && (
+              <footer className="cal-participant-actions">
+                <button type="button" className="cal-primary" disabled={!directory.ready} onClick={()=>{setError("");setEditingParticipants(true);}}>
+                  Edit participants
+                </button>
+              </footer>
+            )}
             {canChange ? (
               <footer>
                 <button
@@ -479,7 +512,9 @@ export function MeetingDialog({
             ) : (
               <p className="cal-readonly">
                 {meeting.source === "google"
-                  ? "Imported from Google Calendar. Edit or cancel it in Google; changes will sync automatically."
+                  ? canEditImportedParticipants
+                    ? "Imported from Google Calendar. Use Edit participants for invitations. To change its date, time or cancel, use Google Calendar."
+                    : "Imported from Google Calendar. Edit or cancel it in Google; changes will sync automatically."
                   : organizer
                     ? "Past and cancelled occurrences are read-only."
                     : "Only the organizer can edit or cancel this meeting."}

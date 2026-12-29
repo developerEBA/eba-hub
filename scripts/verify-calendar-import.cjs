@@ -182,7 +182,7 @@ test("Real importer awaits atomic finish and rechecks known deleted events outsi
     else process.env.GOOGLE_IMPORT_OWNER_EMAIL = oldOwner;
   }
 });
-test("Actual detail dialog keeps imported organizer read-only and suppresses retry", () => {
+test("Imported organizer can edit only participants and cannot recreate or cancel the meeting", () => {
   const React = require("react"),
     { renderToStaticMarkup } = require("react-dom/server");
   require.extensions[".css"] = () => {};
@@ -213,9 +213,14 @@ test("Actual detail dialog keeps imported organizer read-only and suppresses ret
     }),
   );
   assert.match(html, /Imported from Google Calendar/);
+  assert(html.includes(">Edit participants</button>"));
   assert(!html.includes("Edit meeting"));
   assert(!html.includes("Cancel meeting"));
   assert.match(html, /No retry/);
+  for(const props of [{userId:"other",role:"Admin"},{userId:"admin",role:"Employee"},{userId:"admin",role:"HOD"},{userId:"admin",role:"Admin",meeting:{...meeting,status:"cancelled"}},{userId:"admin",role:"Admin",meeting:{...meeting,joining_closed_at:"2030-11-20T11:10:00Z"}}]){
+    const restricted=renderToStaticMarkup(React.createElement(MeetingDialog,{meeting,userId:"admin",directory:{people:[],requiredParticipants:[],departments:[],ready:true},onClose(){},onSaved(){},...props}));
+    assert(!restricted.includes(">Edit participants</button>"));
+  }
 });
 test("SQL contract isolates source, validates active accounts, leases and no outbound jobs", () => {
   const sql = fs.readFileSync(
@@ -338,4 +343,87 @@ test("Strict default import mode sends no inferred owner mapping", async () => {
     if (oldGoogle === undefined) delete process.env.GOOGLE_ORGANIZER_EMAIL;
     else process.env.GOOGLE_ORGANIZER_EMAIL = oldGoogle;
   }
+});
+
+
+test("Participant patch preserves existing external guests and responses and fails closed", () => {
+  const { importedParticipantPatch } = require("../src/lib/calendar-google/participant-edit.ts");
+  const original = {...event(),etag:'"revision"',attendees:[{email:"required@enibrand.com",responseStatus:"accepted"},{email:"guest@example.com",responseStatus:"tentative",optional:true},{email:"old@enibrand.com",responseStatus:"accepted"}]};
+  const result=importedParticipantPatch(original,email,["new@enibrand.com"],["old@enibrand.com"]);
+  assert.deepEqual(result.attendees,[...original.attendees.slice(0,2),{email:"new@enibrand.com",responseStatus:"needsAction"}]);
+  assert(result.changed);
+  assert(!importedParticipantPatch({...original,attendees:result.attendees},email,["new@enibrand.com"],["old@enibrand.com"]).changed);
+  assert.throws(()=>importedParticipantPatch({...original,attendeesOmitted:true},email,["new@enibrand.com"],[]));
+  assert.throws(()=>importedParticipantPatch({...original,organizer:{email:"other@example.com"}},email,[],[]));
+  assert.throws(()=>importedParticipantPatch(original,email,[],[email]));
+  assert.throws(()=>importedParticipantPatch({...original,attendees:[{email:"new@enibrand.com",responseStatus:"declined"}]},email,["new@enibrand.com"],[]),/declined/);
+});
+
+test("Participant-only API acts on verified owner and provider occurrence; no live Google access", async () => {
+  const id="12345678-1234-4234-8234-123456789abc", actor="11111111-1111-4111-8111-111111111111",
+    required="22222222-2222-4222-8222-222222222222", old="33333333-3333-4333-8333-333333333333", added="44444444-4444-4444-8444-444444444444";
+  const oldEmail=process.env.GOOGLE_ORGANIZER_EMAIL,oldOwner=process.env.GOOGLE_IMPORT_OWNER_EMAIL;
+  process.env.GOOGLE_ORGANIZER_EMAIL=email;process.env.GOOGLE_IMPORT_OWNER_EMAIL="admin@enibrand.com";
+  const previous = {...event(),etag:'"v1"',attendees:[{email:"ceo@enibrand.com",responseStatus:"accepted"},{email:"old@enibrand.com"},{email:"guest@example.com",responseStatus:"tentative"}]};
+  let currentEvent,meeting,role,owner,patches,calls,providerFailure,finishFailure,staleGoogle,connectionVersion;
+  const reset=()=>{currentEvent=structuredClone(previous);meeting={id,organizer_id:actor,source:"google",title:previous.summary,agenda:null,starts_at:previous.start.dateTime,ends_at:previous.end.dateTime,join_url:previous.hangoutLink,status:"scheduled",version:1,attendee_ids:[required,old],joining_closed_at:null};role="Admin";owner=actor;patches=[];calls=[];providerFailure=false;finishFailure=false;staleGoogle=false;connectionVersion=5;};
+  reset();
+  class HTTP extends Error{constructor(status){super("provider error");this.status=status;}}
+  class Provider {
+    constructor(access){this.access=access;}
+    async getEvent(providerId){await this.access();assert.equal(providerId,"google-fixture");return staleGoogle?{...currentEvent,start:{dateTime:"2030-11-20T10:00:00Z"}}:currentEvent;}
+    async patchEvent(providerId,etag,body){await this.access();assert.equal(providerId,"google-fixture");assert.equal(etag,'"v1"');patches.push(body);if(providerFailure)throw new HTTP(412);currentEvent={...currentEvent,attendees:body.attendees};return currentEvent;}
+  }
+  const db={
+    rpc(name,data){
+      calls.push({name,data});
+      const result=(data,error=null)=>{const promise=Promise.resolve({data,error});promise.abortSignal=()=>promise;return promise;};
+      if(name==="calendar_google_import_owner")return result(owner);
+      if(name==="calendar_google_people")return result(data.p_ids.map(user_id=>({user_id,email:user_id===old?"old@enibrand.com":"new@enibrand.com"})));
+      if(name==="calendar_required_participant_emails")return result(["ceo@enibrand.com"]);
+      if(name==="calendar_google_import"){
+        if(data.p_action==="claim")return result({lease:"fixture-lease",page:"next-page"});
+        if(data.p_action==="reset")return result({});
+        if(data.p_action==="finish"){
+          if(data.p_data.events.length&&finishFailure)return result(null,{message:"fixture failure"});
+          if(data.p_data.events.length){
+            const e=data.p_data.events[0];
+            assert.equal(e.id,previous.id);assert.equal(e.start,previous.start.dateTime);assert.equal(e.end,previous.end.dateTime);assert.equal(e.url,previous.hangoutLink);
+            assert(!("recording_status" in e));assert.deepEqual(e.preexisting_attendees,e.attendees);assert.equal(data.p_data.page,"next-page");
+            meeting={...meeting,attendee_ids:[required,...(e.attendees.includes("new@enibrand.com")?[added]:[]),...(e.attendees.includes("old@enibrand.com")?[old]:[])],version:2};
+          }
+          return result({imported:data.p_data.events.length});
+        }
+      }
+      throw Error("Unexpected DB call "+name);
+    },
+    from(name){
+      if(name==="calendar_google_import_state")return {select(){return this},eq(column,value){assert.equal(column,"singleton");assert.equal(value,true);return this},async maybeSingle(){return {data:{owner_id:actor,email,connection_version:5,lease:"fixture-lease",lease_until:"2030-11-20T10:00:00Z"},error:null}}};
+      assert.equal(name,"calendar_occurrences");return {select(){return this},eq(column,value){assert.equal(column,"id");assert.equal(value,id);return this},async maybeSingle(){return {data:{...meeting,provider_calendar_id:email,provider_event_id:previous.id},error:null}}};},
+  };
+  const directory={ready:true,requiredParticipants:[{user_id:required}],people:[{user_id:required},{user_id:old},{user_id:added}],departments:[]};
+  const route=load("src/app/dashboard/calendar/api/[id]/participants/route.ts",{
+    "../../../server":{calendarAdmin:()=>db,calendarAuth:async()=>({role,user:{id:actor},client:{}}),calendarHeaders:{},loadDirectory:async()=>directory,findMeeting:async()=>({data:meeting,error:null})},
+    "../../../../../../lib/calendar-google/provider":{CalendarGoogleProvider:Provider,GoogleHttpError:HTTP},
+    "../../../../../../lib/google-organizer/server":{organizerAccess:async()=>({accessToken:"not-real",version:connectionVersion})},
+  });
+  const request=(body={version:1,add:[added],remove:[old]},origin="http://localhost:3000")=>new Request("http://localhost:3000/dashboard/calendar/api/"+id+"/participants",{method:"POST",headers:{origin},body:JSON.stringify(body)});
+  const run=(...args)=>route.POST(request(...args),{params:Promise.resolve({id})});
+  try{
+    let response=await run();assert.equal(response.status,200,JSON.stringify(await response.clone().json()));
+    assert.deepEqual(patches,[{attendees:[previous.attendees[0],previous.attendees[2],{email:"new@enibrand.com",responseStatus:"needsAction"}]}]);
+    assert.deepEqual(meeting.attendee_ids,[required,added]);
+    assert(calls.some(c=>c.data?.p_action==="finish"));
+    reset();role="Employee";assert.equal((await run()).status,403);assert.equal(calls.length,0);
+    reset();role="HOD";assert.equal((await run()).status,403);assert.equal(patches.length,0);
+    reset();owner=old;assert.equal((await run()).status,403);assert.equal(patches.length,0);
+    reset();assert.equal((await run({version:1,add:[],remove:[required]})).status,400);assert.equal(patches.length,0);
+    reset();meeting.version=2;assert.equal((await run()).status,409);assert.equal(patches.length,0);
+    reset();assert.equal((await run({version:1,add:[added],remove:[old]},"https://foreign.example")).status,403);assert.equal(patches.length,0);
+    reset();staleGoogle=true;assert.equal((await run()).status,409);assert.equal(patches.length,0);
+    reset();connectionVersion=6;assert.equal((await run()).status,503);assert.equal(patches.length,0);
+    reset();providerFailure=true;assert.equal((await run()).status,409);assert(calls.some(c=>c.data?.p_action==="reset"));
+    reset();finishFailure=true;response=await run();assert.equal(response.status,200);assert.match((await response.json()).message,/syncing/);assert.equal(patches.length,1);
+    finishFailure=false;response=await run();assert.equal(response.status,200);assert.equal(patches.length,1,"retry must not send duplicate invitation");
+  }finally{if(oldEmail===undefined)delete process.env.GOOGLE_ORGANIZER_EMAIL;else process.env.GOOGLE_ORGANIZER_EMAIL=oldEmail;if(oldOwner===undefined)delete process.env.GOOGLE_IMPORT_OWNER_EMAIL;else process.env.GOOGLE_IMPORT_OWNER_EMAIL=oldOwner;}
 });
