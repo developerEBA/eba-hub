@@ -2,7 +2,6 @@ import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { DashboardIcon, navigationForRole, type DashboardSection } from "./navigation";
 import { DashboardFrame } from "./dashboard-frame";
-import { OfficeQuote } from "./office-quote";
 import { NotificationBell } from "./notifications/bell";
 import { AnnouncementPrompt } from "./announcements/prompt";
 import { EbaAssistant } from "./assistant/assistant";
@@ -110,7 +109,7 @@ export async function DashboardShell({ role, section, banner, focus, fullScreen,
         <DashboardAccount role={role} actor={actor?.role === role ? actor : null}/>
       </Suspense>}
       banner={banner}
-      greeting={greeting ?? <><h1 id="dashboard-welcome">Welcome to EBA Hub</h1><OfficeQuote /></>}
+      greeting={greeting ?? <h1 id="dashboard-welcome">Welcome to EBA Hub</h1>}
       focus={focus}
     >
       {offerSetup&&onboarding}

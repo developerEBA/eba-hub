@@ -10,15 +10,8 @@ import { LoungeWelcome, PersonalGameRecord } from "./lounge-overview";
 import type { loadLounge } from "./server";
 
 type LoungeData = Awaited<ReturnType<typeof loadLounge>>;
-const dateLabel = (value: string) =>
-  new Intl.DateTimeFormat("en-NG", {
-    timeZone: "Africa/Lagos",
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
 export function GamesLounge({
   initial,
-  role,
   userId,
   sessionId: initialSessionId,
 }: {
@@ -166,7 +159,6 @@ export function GamesLounge({
     (room) =>
       (!sessionId || room.session_id === sessionId) && (filter === "all" || room.game === filter),
   );
-  const featured = session ?? data.sessions[0];
   const maxInvitees = create === "ludo" || create === "trivia" ? 3 : 1;
   const eligibleMembers = data.members.filter((member) => member.user_id !== userId);
   const visibleMembers = eligibleMembers.filter((member) => member.display_name.toLocaleLowerCase().includes(memberSearch.trim().toLocaleLowerCase()));
@@ -371,110 +363,10 @@ export function GamesLounge({
           </ul>
         )}
       </section>
-      <section className="lounge-night" aria-labelledby="game-night-title">
-        <div className="lounge-night__mark" aria-hidden="true">
-          ✦
-        </div>
-        <div>
-          <h2 id="game-night-title">{featured?.title ?? "Friday Game Night"}</h2>
-          <p>
-            {featured
-              ? `${dateLabel(featured.starts_at)} · Africa/Lagos`
-              : "Good games are better together. Watch this space for the next Game Night."}
-          </p>
-        </div>
-        {featured && (
-          <Link className="eba-games__primary" href={`/dashboard/games?session=${featured.id}`}>
-            Join Game Night →
-          </Link>
-        )}
-      </section>
       <p className="lounge-social-note">
         A friendly space to unwind. Game results are separate from employee performance and
         recognition.
       </p>
-      {role === "Admin" && (
-        <details className="lounge-panel lounge-schedule">
-          <summary>Plan Friday Game Night</summary>
-          <p>
-            Choose the date and time in Africa/Lagos. Create associated rooms from the game cards
-            after scheduling.
-          </p>
-          <form
-            className="lounge-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              const form = new FormData(event.currentTarget);
-              void submit({
-                command: "schedule",
-                title: form.get("title"),
-                startsAt: `${form.get("date")}T${form.get("time")}:00+01:00`,
-                games: form.getAll("games"),
-              });
-            }}
-          >
-            <label>
-              Session title
-              <input name="title" defaultValue="Friday Game Night" maxLength={100} required />
-            </label>
-            <label>
-              Date
-              <input name="date" type="date" required />
-            </label>
-            <label>
-              Time · Africa/Lagos
-              <input name="time" type="time" defaultValue="17:00" required />
-            </label>
-            <fieldset>
-              <legend>Games to include</legend>
-              {gameCatalog.map((game) => (
-                <label key={game.id} className="lounge-checkbox">
-                  <input
-                    type="checkbox"
-                    name="games"
-                    value={game.id}
-                    disabled={game.id === "chess" && !data.chessReady}
-                  />
-                  {game.name}
-                </label>
-              ))}
-            </fieldset>
-            <button type="submit" className="eba-games__primary" disabled={pending || !data.ready}>
-              {pending ? "Saving…" : "Schedule Game Night"}
-            </button>
-          </form>
-          {data.sessions.map((night) => (
-            <div className="lounge-session-control" key={night.id}>
-              <span>
-                {night.title} · {dateLabel(night.starts_at)}
-              </span>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() =>
-                  submit({ command: "session-status", session: night.id, status: "completed" })
-                }
-              >
-                Mark completed
-              </button>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => {
-                  if (window.confirm("Cancel this session? Existing rooms will be retained."))
-                    void submit({
-                      command: "session-status",
-                      session: night.id,
-                      status: "cancelled",
-                    });
-                }}
-              >
-                Cancel session
-              </button>
-            </div>
-          ))}
-        </details>
-      )}
     </div>
   );
 }

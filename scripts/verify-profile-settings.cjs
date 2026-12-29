@@ -262,11 +262,15 @@ test("Uploaded profile photos stay in a private bucket behind authenticated serv
   );
 });
 
-test("Quote control has no pause affordance and notification sounds use browser audio and device notification preferences", () => {
-  assert.doesNotMatch(
-    source("src/app/dashboard/office-quote.tsx"),
-    /Pause quotes|Resume quotes|setPaused/,
-  );
+test("Overview has no rotating quote or Friday Game Night promotion; regular Games and Good Vibes remain", () => {
+  const shell = source("src/app/dashboard/dashboard-shell.tsx");
+  const lounge = source("src/app/dashboard/games/lounge.tsx");
+  assert.doesNotMatch(shell, /OfficeQuote|office-quote/);
+  assert.match(shell, /MessageOfTheDayEntry userId=\{userId\}/);
+  assert.doesNotMatch(lounge, /Friday Game Night|Join Game Night|Schedule Game Night|lounge-night|lounge-schedule/);
+  assert.match(lounge, /GameRoomClient/);
+  assert.match(lounge, /Sudoku/);
+  assert.match(lounge, /sessionId.*data\.sessions\.find/);
   assert.match(
     source("src/app/dashboard/notifications/notification-chime.tsx"),
     /linearRampToValueAtTime\(0?\.48/,
