@@ -134,3 +134,24 @@ test("shared inbox and history styles pin readable colors and responsive unread 
  for(const [foreground,background] of [["#ffffff","#064432"],["#ffdf89","#064432"],["#202a24","#edf6ef"],["#064432","#edf6ef"],["#4c5b52","#ffffff"]])
   assert.ok(contrast(foreground,background)>=4.5,`${foreground} on ${background} must meet WCAG AA text contrast`);
 });
+
+test("compact notifications put links, meeting actions and metadata in the same flexible column",()=>{
+ const bell=read("src","app","dashboard","notifications","bell-client.tsx");
+ const history=read("src","app","dashboard","notifications","history","client.tsx");
+ const join=read("src","app","dashboard","calendar","notification-join.tsx");
+ const css=read("src","app","dashboard","notifications","inbox.css");
+ const layout=read("src","app","dashboard","layout.tsx");
+ for(const component of [bell,history]){
+  assert.match(component,/className="eba-notification-row"/);
+  assert.match(component,/className="eba-notification-row__copy"[\s\S]*?className="eba-notification-row__link"[\s\S]*?className="eba-notification-row__actions"[\s\S]*?<NotificationJoin meeting=\{item\.meeting\}/);
+ }
+ assert.match(history,/eba-notification-row__meta[\s\S]*?eba-notification-history__unread-label/);
+ assert.match(join,/href=\{\u0060\/dashboard\/calendar\/api\/\$\{meeting\.id\}\/join\u0060\}/);
+ assert.match(join,/className="eba-notification-row__meeting-status"/);
+ assert.match(join,/joining\.state === "expired" \? "Meeting ended"/);
+ assert.match(css,/grid-template-columns:1\.75rem minmax\(0,1fr\) \.55rem/);
+ assert.match(css,/\.eba-notification-row__join \{[^}]*white-space:nowrap; overflow-wrap:normal/s);
+ assert.match(css,/@media\(max-width:48rem\)[\s\S]*?\.eba-notifications__filters \{ display:none; \}/);
+ assert.match(css,/\.eba-notification-history__unread-label \{ color:var\(--eba-theme-accent\) !important; \}/);
+ assert.match(layout,/import "\.\/notifications\/inbox\.css";/);
+});

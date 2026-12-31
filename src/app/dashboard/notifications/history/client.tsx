@@ -52,16 +52,19 @@ export function NotificationHistoryClient({ initialItems, initialNextBefore, loa
     <header><div><p>YOUR INBOX</p><h1 id="notification-history-title">Notification history</h1></div></header>
     {historyError && <div className="eba-notification-history__error" role="alert">{historyError}{!retryItemId && (loadError || nextBefore !== null) && <button type="button" onClick={() => loadError ? router.refresh() : void loadMore()}>Retry</button>}</div>}
     {items.length === 0 && !historyError ? <p className="eba-notification-history__empty">No notifications yet. New updates for you will appear here.</p> : <ul className="eba-notification-history__list">
-        {items.map((item) => <li key={item.id} data-unread={!item.readAt} data-category={notificationCategory(item.href)}>
+        {items.map((item) => <li className="eba-notification-row" key={item.id} data-unread={!item.readAt} data-category={notificationCategory(item.href)}>
         <span className="eba-notification-history__category-icon" aria-hidden="true"><NotificationCategoryIcon category={notificationCategory(item.href)}/></span>
-        <span className="eba-notification-history__indicator" aria-label={item.readAt ? "Read" : "Unread"} title={item.readAt ? "Read" : "Unread"}/>
-        <Link href={item.href} prefetch={false} onClick={(event) => { if (!item.readAt) { event.preventDefault(); void open(item); } }}>
-          <span>{item.title}</span><time dateTime={item.createdAt}>{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(item.createdAt))}</time>
+        <div className="eba-notification-row__copy">
+        <Link className="eba-notification-row__link" href={item.href} prefetch={false} onClick={(event) => { if (!item.readAt) { event.preventDefault(); void open(item); } }}>
+          <span className="eba-notifications__title">{item.title}</span><span className="eba-notification-row__meta"><time dateTime={item.createdAt}>{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(item.createdAt))}</time>{!item.readAt && <span className="eba-notification-history__unread-label">Unread</span>}</span>
         </Link>
+        {(item.meeting || busyId === item.id || retryItemId === item.id) && <div className="eba-notification-row__actions">
         {item.meeting && <NotificationJoin meeting={item.meeting}/>}
-        {!item.readAt && <span className="eba-notification-history__unread-label">Unread</span>}
         {busyId === item.id && <span role="status">Opening…</span>}
         {retryItemId === item.id && <button type="button" onClick={() => void open(item)} disabled={busyId !== null}>Retry</button>}
+        </div>}
+        </div>
+        <span className="eba-notification-history__indicator" aria-label={item.readAt ? "Read" : "Unread"} title={item.readAt ? "Read" : "Unread"}/>
       </li>)}
     </ul>}
     {nextBefore !== null && <button className="eba-notification-history__more" type="button" onClick={() => void loadMore()} disabled={loading}>{loading ? "Loading…" : "Load more"}</button>}

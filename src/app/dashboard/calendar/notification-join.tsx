@@ -56,23 +56,16 @@ export function NotificationJoin({
     joining = joinWindow(current, now);
   return !denied && joining.state === "open" ? (
     <a
+      className="eba-notification-row__join eba-notification-row__join-primary"
       href={`/dashboard/calendar/api/${meeting.id}/join`}
       target="_blank"
       rel="noopener noreferrer"
     >
-      Join Meeting ↗
+      Join Meeting <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12 12 4M5 4h7v7"/></svg>
     </a>
   ) : (
-    <button
-      type="button"
-      disabled
-      title={
-        joining.state === "waiting"
-          ? "Opens at scheduled start"
-          : "Joining closed for this occurrence"
-      }
-    >
-      Join Meeting
-    </button>
+    <span className="eba-notification-row__meeting-status" data-join-state={denied ? "unavailable" : joining.state}>
+      {denied ? "Meeting unavailable" : joining.state === "waiting" ? "Opens at scheduled start" : joining.state === "cancelled" ? "Meeting cancelled" : joining.state === "expired" ? "Meeting ended" : "Joining closed"}
+    </span>
   );
 }

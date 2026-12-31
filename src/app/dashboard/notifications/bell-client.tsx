@@ -84,28 +84,32 @@ export function NotificationBellClient({ userId, initialItems, initialCount, ini
       <header className="eba-notifications__header">
         <strong>Notifications</strong>
         <div>
-          <button type="button" onClick={() => void mark("all")} disabled={busy || count === 0 && items.length === 0}>Mark all as read</button>
+          <button type="button" onClick={() => void mark("all")} disabled={busy || count === 0 && items.length === 0} aria-label="Mark all as read">Mark all read</button>
           <button type="button" onClick={() => { setOpen(false); router.push("/dashboard/notifications/history"); }}>History</button>
-          <button type="button" className="eba-notifications__close" aria-label="Close notifications" onClick={() => { setOpen(false); button.current?.focus(); }}>Close</button>
+          <button type="button" className="eba-notifications__close" aria-label="Close notifications" onClick={() => { setOpen(false); button.current?.focus(); }}><span aria-hidden="true">×</span></button>
         </div>
       </header>
       <nav className="eba-notifications__filters" aria-label="Filter notifications">{(["all", "needs-action", "message", "approval", "task", "meeting", "game", "mentions"] as const).map((key) => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)}>{key === "all" ? "All" : key === "needs-action" ? "Needs action" : key === "message" ? "Messages" : key === "approval" ? "Approvals" : key === "task" ? "Tasks" : key === "meeting" ? "Meetings" : key === "game" ? "Games" : "Mentions"}</button>)}</nav>
-      <label className="eba-notifications__category-select">Categories<select aria-label="Notification category" value={filter} onChange={event => setFilter(event.target.value as NotificationFilter)}>{(["all", "needs-action", "message", "approval", "task", "meeting", "game", "mentions"] as const).map(key=><option key={key} value={key}>{key === "all" ? "All" : key === "needs-action" ? "Needs action" : key === "message" ? "Messages" : key === "approval" ? "Approvals" : key === "task" ? "Tasks" : key === "meeting" ? "Meetings" : key === "game" ? "Games" : "Mentions"}</option>)}</select></label>
+      <label className="eba-notifications__category-select">Filter<select aria-label="Notification category" value={filter} onChange={event => setFilter(event.target.value as NotificationFilter)}>{(["all", "needs-action", "message", "approval", "task", "meeting", "game", "mentions"] as const).map(key=><option key={key} value={key}>{key === "all" ? "All" : key === "needs-action" ? "Needs action" : key === "message" ? "Messages" : key === "approval" ? "Approvals" : key === "task" ? "Tasks" : key === "meeting" ? "Meetings" : key === "game" ? "Games" : "Mentions"}</option>)}</select></label>
       <div className="eba-notifications__body" aria-live="polite">
         {unreadCountError && <p className="eba-notifications__caught-up" role="status">Unread count is unavailable. Retry the page to check it again.</p>}
         {listError ? <div className="eba-notifications__state" role="alert">{listError}<button type="button" onClick={() => router.refresh()}>Retry</button></div>
           : <>
           {actionError && <div className="eba-notifications__state" role="alert">{actionError}<button type="button" onClick={retry} disabled={busy}>Retry</button></div>}
           {visibleItems.length === 0 ? <p className="eba-notifications__caught-up" role="status">{filter === "needs-action" ? "No notifications need action" : items.length ? "No notifications in this category" : "You’re all caught up"}</p>
-          : <ul>{visibleItems.map((item) => <li key={item.id} data-unread="true" data-category={item.category ?? notificationCategory(item.href)}>
+          : <ul>{visibleItems.map((item) => <li className="eba-notification-row" key={item.id} data-unread="true" data-category={item.category ?? notificationCategory(item.href)}>
             <span className="eba-notification__category-icon" aria-hidden="true"><NotificationCategoryIcon category={item.category ?? notificationCategory(item.href)}/></span>
-            <Link href={item.href} prefetch={false} onClick={(event) => { event.preventDefault(); void mark(item.id, item.href); }}>
+            <div className="eba-notification-row__copy">
+            <Link className="eba-notification-row__link" href={item.href} prefetch={false} onClick={(event) => { event.preventDefault(); void mark(item.id, item.href); }}>
               <span className="eba-notifications__title">{item.title}</span><time dateTime={item.createdAt}>{new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Lagos" }).format(new Date(item.createdAt))}</time>
             </Link>
-            <span className="eba-notifications__unread-dot" aria-label="Unread" title="Unread"/>
+            {(item.meeting || item.workflowStatus && item.workflowStatus !== "pending" || item.gameRoomId && item.actionable) && <div className="eba-notification-row__actions">
             {item.gameRoomId&&item.actionable&&<GameInvitationActions roomId={item.gameRoomId}/>}
             {item.workflowStatus&&item.workflowStatus!=="pending"&&<span className="eba-notifications__workflow-status" role="status">{item.workflowStatus === "accepted" ? "Accepted" : item.workflowStatus === "declined" ? "Declined" : item.workflowStatus === "expired" ? "Expired" : item.workflowStatus === "cancelled" ? "Cancelled" : item.workflowStatus === "completed" ? "Completed" : item.workflowStatus}</span>}
             {item.meeting && <NotificationJoin meeting={item.meeting}/>}
+            </div>}
+            </div>
+            <span className="eba-notifications__unread-dot" aria-label="Unread" title="Unread"/>
           </li>)}</ul>}
           </>}
       </div>
