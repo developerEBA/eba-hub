@@ -1,13 +1,21 @@
 /* EBA Hub push + public navigation recovery. NEVER store dashboard, API,
    attachment, RSC or authentication responses. Online navigation is network-only. */
 self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
-self.addEventListener("activate",event=>event.waitUntil(self.clients.claim()));
+self.addEventListener("activate",event=>event.waitUntil((async()=>{
+  // Start GET navigation while a stopped worker wakes on cold app launch.
+  // Feature detection keeps this safe on older Android/iPhone browsers.
+  try{await self.registration.navigationPreload?.enable();}catch{/* Network-only fallback remains available. */}
+  await self.clients.claim();
+})()));
 
 const recoveryPages=new Set(["/","/sign-in","/dashboard","/dashboard/announcements","/dashboard/announcements/history","/dashboard/approvals","/dashboard/calendar","/dashboard/clients","/dashboard/connect","/dashboard/games","/dashboard/insights","/dashboard/my-tasks","/dashboard/notifications/history","/dashboard/projects","/dashboard/requests","/dashboard/settings"]);
+function sameOriginGetNavigation(request){
+  if(request.method!=="GET"||request.mode!=="navigate")return false;
+  return new URL(request.url).origin===self.location.origin;
+}
 function recoverableNavigation(request){
-  if(request.method!=="GET"||request.mode!=="navigate"||request.destination!=="document")return false;
+  if(!sameOriginGetNavigation(request)||request.destination!=="document")return false;
   const url=new URL(request.url);
-  if(url.origin!==self.location.origin)return false;
   return recoveryPages.has(url.pathname)||/^\/dashboard\/clients\/[a-zA-Z0-9-]{1,80}$/.test(url.pathname)||/^\/dashboard\/announcements\/[a-zA-Z0-9-]{1,80}\/recipients$/.test(url.pathname);
 }
 function reconnectResponse(){
@@ -28,14 +36,41 @@ const visible=()=>{if(!document.hidden){attempts=0;probe()}else{clearTimeout(tim
 </script></body></html>`;
   return new Response(html,{status:503,headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
 }
+const navigationDeadlineMs=12000;
+async function networkNavigation(event,signal){
+  // A preload is the browser's original network navigation; do not fetch a
+  // second copy. If it rejects, let recovery handle the error rather than
+  // replay a request which may already have reached the server.
+  const preloaded=await event.preloadResponse;
+  if(preloaded)return preloaded;
+  if(signal?.aborted)throw new Error("Navigation expired");
+  return signal?fetch(event.request,{signal}):fetch(event.request);
+}
+async function recoverNavigation(event){
+  const controller=new AbortController();
+  let timeout;
+  try{
+    // Return normal responses (including streaming, redirects, and server
+    // errors) immediately. Only a stalled initial response hits the deadline.
+    const deadline=new Promise(resolve=>{
+      timeout=setTimeout(()=>{controller.abort();resolve(reconnectResponse());},navigationDeadlineMs);
+    });
+    return await Promise.race([networkNavigation(event,controller.signal),deadline]);
+  }catch{return reconnectResponse();}
+  finally{clearTimeout(timeout);}
+}
 self.addEventListener("fetch",event=>{
-  if(!recoverableNavigation(event.request))return;
-  event.respondWith((async()=>{
-    try{
-      // Exactly one network request, with the original cookies and headers.
-      return await fetch(event.request);
-    }catch{return reconnectResponse();}
-  })());
+  if(recoverableNavigation(event.request)){
+    event.respondWith(recoverNavigation(event));
+    return;
+  }
+  // Navigation preload is registration-wide. Forward an existing preload
+  // for other same-origin GET documents unchanged, including OAuth redirects
+  // and file/join URLs. Never replace errors with the app's recovery HTML or
+  // retry such a navigation. All non-navigation requests and POSTs pass through.
+  if(self.registration.navigationPreload&&sameOriginGetNavigation(event.request)){
+    event.respondWith(networkNavigation(event));
+  }
 });
 
 function requestSoundReceipt(client,data,allowSound){
