@@ -18,7 +18,25 @@ export async function proxy(request: NextRequest) {
     },
   }, staffSessionCookie);
 
-  await client?.auth.getClaims();
+  // The installed app launches a full document at /dashboard. The proxy
+  // only maintains cookies; it has never used claims as an access decision.
+  // The protected Overview ALWAYS calls getVerifiedStaffSession (Auth
+  // getUser) and checks the current active staff membership before rendering
+  // any private data. For this exact navigation, refresh cookies if necessary
+  // using the SDK, discard the untrusted session result, and let that existing
+  // verified server gate perform identity verification once. All other
+  // paths, API requests, actions and RSC requests retain getClaims.
+  const isOverviewDocument = request.method === "GET"
+    && request.nextUrl.pathname === "/dashboard" && !request.nextUrl.search
+    && request.headers.get("sec-fetch-mode") === "navigate"
+    && request.headers.get("sec-fetch-dest") === "document"
+    && !request.headers.has("rsc") && !request.headers.has("next-action");
+  const sessionStart = performance.now();
+  if (isOverviewDocument) await client?.auth.getSession();
+  else await client?.auth.getClaims();
+  if (isOverviewDocument) {
+    response.headers.set("Server-Timing", `eba-session;dur=${Math.round(performance.now() - sessionStart)}`);
+  }
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
