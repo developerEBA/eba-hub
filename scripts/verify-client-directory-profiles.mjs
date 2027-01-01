@@ -124,6 +124,11 @@ test("actual client workspace renders distinct role controls and private directo
   new Function("require","module","exports",out)(fakeRequire,runtimeModule,runtimeModule.exports);
   const render=async(params={})=>renderToStaticMarkup(await runtimeModule.exports.Workspace({id,searchParams:Promise.resolve(params)}));
   const admin=await render();
+  const filtered=await render({q:"sample",type:"personal",status:"active"});
+  assert.match(filtered,/class="eba-client-directory__search-field"><input[^>]*aria-label="Search clients"[^>]*value="sample"[^>]*><button/);
+  assert.match(filtered,/class="eba-client-directory__filter-actions"><button[^>]*>Apply filters<\/button><a[^>]*>Clear filters<\/a>/);
+  assert.doesNotMatch(admin,/Clear filters/);
+  assert.match(read("../src/app/dashboard/dashboard.css"),/\.eba-dashboard \.eba-client-workspace \.eba-client-workspace__tabs\s*\{[^}]*flex-wrap:\s*wrap;[^}]*gap:\s*\.45rem;/s);
   for(const label of ["Personal brands","Company brands","Founder","Contact &amp; online presence","Brand identity","Team &amp; servicing","Add client","Edit details","Delete client"])assert.ok(admin.includes(label),label);
   role="CEO"; const ceo=await render(); assert.ok(ceo.includes("Internal access"));assert.ok(!ceo.includes("Delete client"));
   role="HOD";const hod=await render({type:"personal",status:"active"});assert.ok(hod.includes("Brand assets"));assert.ok(!hod.includes("Add client"));assert.ok(!hod.includes("Edit details"));assert.ok(!hod.includes("Internal access"));assert.ok(!hod.includes("Delete client"));

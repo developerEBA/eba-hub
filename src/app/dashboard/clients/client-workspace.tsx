@@ -82,18 +82,19 @@ async function Workspace({ searchParams, id }: { searchParams: Promise<Query>; i
           <aside className="eba-client-workspace__roster" aria-label="Client directory" id="client-directory">
             <h2 className="eba-client-workspace__roster-title">Directory</h2>
             <form action={clientDirectoryPath} className="eba-clients__search">
-              <label className="sr-only" htmlFor="client-search">Search clients</label>
-              <div>
-                <input type="search" name="q" id="client-search" maxLength={clientLimits.name} defaultValue={search} key={search} placeholder="Search clients" />
+              <div className="eba-client-directory__search-field">
+                <input type="search" name="q" id="client-search" aria-label="Search clients" maxLength={clientLimits.name} defaultValue={search} key={search} placeholder="Search clients" />
                 <button className="eba-client-workspace__search-button" type="submit" aria-label="Search clients">
                   <DashboardIcon path="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm5 12 5 5" />
                 </button>
-                {(search || typeFilter || statusFilter) && <Link href={clientDirectoryPath}>Clear</Link>}
               </div>
               <div className="eba-client-directory__filters">
                 <label>Type<select name="type" defaultValue={typeFilter} key={typeFilter} aria-label="Filter by client type"><option value="">All types</option>{Object.entries(clientTypes).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
                 <label>Status<select name="status" defaultValue={statusFilter} key={statusFilter} aria-label="Filter by client status"><option value="">All statuses</option>{Object.entries(clientStatuses).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-                <button className="eba-client-workspace__edit" type="submit">Apply filters</button>
+                <div className="eba-client-directory__filter-actions">
+                  <button className="eba-client-workspace__edit" type="submit">Apply filters</button>
+                  {(search || typeFilter || statusFilter) && <Link className="eba-client-directory__clear" href={clientDirectoryPath}>Clear filters</Link>}
+                </div>
               </div>
             </form>
             <div className="eba-clients__list">
