@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireDashboardAccess, requireOverviewAccess } from "../access";
-import { clientDirectoryPath, clientLimits, isClientId } from "./directory";
+import { clientDirectoryPath, clientLimits, isClientId, isClientType, isClientStatus } from "./directory";
 import { clientAssetMimeTypes, validateUploadContent } from "../../../lib/upload-validation.mjs";
 
 function field(form: FormData, key: string) {
@@ -16,6 +16,13 @@ export async function saveClient(id: string | null, _previous: string | null, fo
   if (id === null && role !== "CEO" && role !== "Admin") return "Only CEO or Admin can add a client.";
   if (id !== null && (typeof id !== "string" || !isClientId(id))) return "Client unavailable.";
 
+  const clientType = field(form, "client_type");
+  const clientStatus = field(form, "client_status");
+  if (!isClientType(clientType) || !isClientStatus(clientStatus)) return "Choose a client type and status.";
+  const profileFields = ["founder", "brand_colours", "brand_fonts", "services", "assigned_team"] as const;
+  const profile = Object.fromEntries(profileFields.map((key) => [key, field(form, key) || null]));
+  if (profileFields.some((key) => (profile[key]?.length ?? 0) > clientLimits[key])) return "Keep profile fields within the displayed limits.";
+  const management = role === "CEO" || role === "Admin";
   const name = field(form, "name");
   const primaryContact = field(form, "primary_contact");
   const email = field(form, "email");
@@ -72,6 +79,8 @@ export async function saveClient(id: string | null, _previous: string | null, fo
     name, primary_contact: primaryContact || null, email: email || null, phone: phone || null, notes: notes || null,
     website: safeUrl(website), contacts, social_handles: socials, public_links: links,
     brand_instructions: brandInstructions, brand_dos_donts: brandDosDonts, servicing_notes: servicingNotes,
+    ...profile, client_type: clientType, client_status: clientStatus,
+    ...(management && form.has("hod_visibility_present") ? { hod_visible: form.get("hod_visible") === "yes" } : {}),
   };
   const table = client.from("client_directory");
   const mutation = id === null ? table.insert(values) : table.update(values).eq("id", id);
@@ -88,9 +97,10 @@ export async function uploadClientAsset(clientId: string, _previous: string | nu
   const { client, user } = await requireOverviewAccess();
   if (!isClientId(clientId)) return "Client unavailable.";
   const file = form.get("file"), assetType = form.get("asset_type");
-  const allowedAssetTypes = ["logo", "background", "brand_guide", "brand_asset", "media_kit", "portfolio", "reference"];
+  const allowedAssetTypes = ["logo", "background", "brand_guide", "brand_asset", "media_kit", "portfolio", "reference", "photo", "design_file"];
   if (!(file instanceof File) || !(await validateUploadContent(file, clientAssetMimeTypes, 10_000_000))) return "Choose a valid PDF or image up to 10 MB.";
   if (typeof assetType !== "string" || !allowedAssetTypes.includes(assetType)) return "Choose an asset type.";
+  if (["logo", "background", "photo"].includes(assetType) && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) return "Choose a JPG, PNG or WebP image for this asset type.";
   const id = crypto.randomUUID();
   const path = `${clientId}/${id}`;
   const upload = await client.storage.from("client-reference-assets").upload(path, file, { contentType: file.type, upsert: false });

@@ -19,15 +19,15 @@ function GrantForm({ clientId, options }: { clientId: string; options: StaffOpti
   </form>;
 }
 
-export function ClientReferenceAccess({ clientId, options, grants }: { clientId: string; options: StaffOption[]; grants: Grant[] }) {
+export function ClientReferenceAccess({ clientId, options, grants, hodVisible }: { clientId: string; options: StaffOption[]; grants: Grant[]; hodVisible: boolean }) {
   const names = new Map(options.map((person) => [person.user_id, person.display_name]));
   return <section className="eba-client-reference__access" aria-labelledby="client-reference-access-title">
-    <h3 id="client-reference-access-title">Internal access</h3>
+    <h3 id="client-reference-access-title">Internal access</h3><p>{hodVisible ? "Active HODs have view access. Editing requires a separate grant." : "HODs require an individual or department grant."}</p>
     {grants.length ? <ul>{grants.map((grant) => <li key={grant.id}>
       <span>{grant.user_id ? names.get(grant.user_id) ?? "Staff member" : departments[grant.department as keyof typeof departments] ?? grant.department}</span>
       <span>{grant.can_edit ? "Can edit" : "View only"}</span>
       <form action={revokeClientAccess.bind(null, clientId, grant.id)}><button type="submit">Remove access</button></form>
-    </li>)}</ul> : <p>No staff access granted.</p>}
+    </li>)}</ul> : <p>No additional individual or department grants.</p>}
     <GrantForm clientId={clientId} options={options} />
   </section>;
 }

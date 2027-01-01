@@ -3,22 +3,16 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { saveClient } from "./actions";
-import { clientDirectoryPath, clientLimits, type ClientRecord } from "./directory";
+import { clientDirectoryPath, clientLimits, clientStatuses, clientTypes, type ClientRecord } from "./directory";
 
-const fields = [
-  { key: "name", label: "Client or organization name", type: "text" },
-  { key: "primary_contact", label: "Primary contact", type: "text" },
-  { key: "email", label: "Email", type: "email" },
-  { key: "phone", label: "Phone", type: "tel" },
-] as const;
-
-export function ClientForm({ record }: { record?: ClientRecord }) {
+export function ClientForm({ record, management }: { record?: ClientRecord; management: boolean }) {
   const lines = (values: { [key: string]: string }[]) => values.map((value) => Object.values(value).join(" | ")).join("\n");
   const [draft, setDraft] = useState({
     name: record?.name ?? "",
     primary_contact: record?.primary_contact ?? "",
     email: record?.email ?? "",
     phone: record?.phone ?? "",
+    founder: record?.founder ?? "",
     notes: record?.notes ?? "",
     website: record?.website ?? "",
     contacts: record ? lines(record.contacts.map(({ name, role, email, phone }) => ({ name, role, email, phone }))) : "",
@@ -27,36 +21,62 @@ export function ClientForm({ record }: { record?: ClientRecord }) {
     brand_instructions: record?.brand_instructions ?? "",
     brand_dos_donts: record?.brand_dos_donts ?? "",
     servicing_notes: record?.servicing_notes ?? "",
+    brand_colours: record?.brand_colours ?? "",
+    brand_fonts: record?.brand_fonts ?? "",
+    services: record?.services ?? "",
+    assigned_team: record?.assigned_team ?? "",
+    client_type: record?.client_type ?? "unclassified",
+    client_status: record?.client_status ?? "active",
+    hod_visible: record?.hod_visible ?? true,
   });
   const [error, action, pending] = useActionState(saveClient.bind(null, record?.id ?? null), null);
   const cancel = record ? clientDirectoryPath + "/" + record.id : clientDirectoryPath;
-
+  type Key = Exclude<keyof typeof draft, "hod_visible">;
+  const change = (key: Key, value: string) => setDraft((previous) => ({ ...previous, [key]: value }));
+  const input = (key: Key, label: string, max: number, type = "text", placeholder?: string) => (
+    <label>{label}<input name={key} type={type} required={key === "name"} maxLength={max} value={draft[key]} readOnly={pending} placeholder={placeholder}
+      onChange={(event) => change(key, event.target.value)} /></label>
+  );
+  const area = (key: Key, label: string, max: number, hint?: string, rows = 3) => (
+    <label>{label}{hint && <small>{hint}</small>}<textarea name={key} rows={rows} maxLength={max} value={draft[key]} readOnly={pending}
+      onChange={(event) => change(key, event.target.value)} /></label>
+  );
   return (
-    <form className="eba-clients__form" action={action}>
-      {fields.map(({ key, label, type }) => (
-        <label key={key}>{label}{key === "name" ? " (required)" : ""}
-          <input name={key} type={type} required={key === "name"} maxLength={clientLimits[key]}
-            value={draft[key]} readOnly={pending}
-            onChange={(event) => setDraft({ ...draft, [key]: event.target.value })} />
-        </label>
-      ))}
-      <label>Internal notes
-        <textarea name="notes" rows={4} maxLength={clientLimits.notes} value={draft.notes}
-          readOnly={pending} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} />
-      </label>
-      <label>Website<input name="website" type="url" inputMode="url" placeholder="https://example.com" maxLength={2048} value={draft.website} readOnly={pending} onChange={(event) => setDraft({ ...draft, website: event.target.value })} /></label>
-      <label>Key contacts, including founder <small>One per line: name | role | email | phone</small>
-        <textarea name="contacts" rows={4} maxLength={10000} value={draft.contacts} readOnly={pending} onChange={(event) => setDraft({ ...draft, contacts: event.target.value })} />
-      </label>
-      <label>Social handles <small>One per line: platform | handle</small>
-        <textarea name="social_handles" rows={3} maxLength={6000} value={draft.social_handles} readOnly={pending} onChange={(event) => setDraft({ ...draft, social_handles: event.target.value })} />
-      </label>
-      <label>Approved public links <small>One per line: label | HTTPS URL</small>
-        <textarea name="public_links" rows={3} maxLength={10000} value={draft.public_links} readOnly={pending} onChange={(event) => setDraft({ ...draft, public_links: event.target.value })} />
-      </label>
-      <label>Brand instructions<textarea name="brand_instructions" rows={4} maxLength={8000} value={draft.brand_instructions} readOnly={pending} onChange={(event) => setDraft({ ...draft, brand_instructions: event.target.value })} /></label>
-      <label>Brand dos and don’ts<textarea name="brand_dos_donts" rows={4} maxLength={8000} value={draft.brand_dos_donts} readOnly={pending} onChange={(event) => setDraft({ ...draft, brand_dos_donts: event.target.value })} /></label>
-      <label>Servicing notes<textarea name="servicing_notes" rows={4} maxLength={8000} value={draft.servicing_notes} readOnly={pending} onChange={(event) => setDraft({ ...draft, servicing_notes: event.target.value })} /></label>
+    <form className="eba-clients__form eba-client-profile-form" action={action}>
+      <fieldset><legend>Client identity</legend>
+        <div className="eba-client-profile-form__fields">
+          {input("name", "Client or organization name (required)", clientLimits.name)}
+          <label>Client type<select name="client_type" value={draft.client_type} onChange={(e) => change("client_type", e.target.value)}>{Object.entries(clientTypes).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          <label>Status<select name="client_status" value={draft.client_status} onChange={(e) => change("client_status", e.target.value)}>{Object.entries(clientStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          {input("founder", "Founder", clientLimits.founder)}
+        </div>
+        {management && <label className="eba-client-reference__edit-check"><input type="hidden" name="hod_visibility_present" value="yes" /><input type="checkbox" name="hod_visible" value="yes" checked={draft.hod_visible} onChange={(e) => setDraft({...draft, hod_visible:e.target.checked})} /> Share this profile with active HODs (view only unless separately granted editing)</label>}
+      </fieldset>
+      <fieldset><legend>Contact &amp; online presence</legend>
+        <div className="eba-client-profile-form__fields">
+          {input("primary_contact", "Primary contact", clientLimits.primary_contact)}
+          {input("email", "Email", clientLimits.email, "email")}
+          {input("phone", "Phone", clientLimits.phone, "tel")}
+          {input("website", "Website", 2048, "url", "https://example.com")}
+        </div>
+        {area("contacts", "Other key contacts", 10000, "One per line: name | role | email | phone")}
+        {area("social_handles", "Social media handles", 6000, "One per line: platform | handle")}
+        {area("public_links", "Approved links and media references", 10000, "One per line: label | HTTPS URL. Use authorized links for videos or large source design files.")}
+      </fieldset>
+      <fieldset><legend>Brand identity &amp; guidelines</legend>
+        <div className="eba-client-profile-form__fields">
+          {area("brand_colours", "Brand colours", clientLimits.brand_colours, "Names or hex codes")}
+          {area("brand_fonts", "Brand fonts", clientLimits.brand_fonts)}
+        </div>
+        {area("brand_instructions", "Brand instructions", 8000)}
+        {area("brand_dos_donts", "Brand dos and don’ts", 8000)}
+      </fieldset>
+      <fieldset><legend>Team &amp; servicing</legend>
+        {area("services", "Services EBA provides", clientLimits.services)}
+        {area("assigned_team", "Assigned department and team members", clientLimits.assigned_team, "Reference only. Permissions are managed in Internal access.")}
+        {area("servicing_notes", "Servicing notes", 8000)}
+        {area("notes", "Internal notes", clientLimits.notes)}
+      </fieldset>
       {error && <p role="alert">{error}</p>}
       <div>
         <button className="eba-clients__primary" type="submit" disabled={pending}>{pending ? "Saving…" : "Save client"}</button>
